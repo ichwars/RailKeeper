@@ -278,10 +278,11 @@ export function useArticleEditorController({
     setSubtypeEntriesError("");
   };
 
+  const hasUnsavedDraft = mode !== "view" && (
+    isArticleEditorDirty(form, initialForm) || pendingArticleImages.length > 0 || Object.values(subdraftDirty).some(Boolean)
+  );
   const requestClose = () => {
-    const formDirty = mode !== "view" && (isArticleEditorDirty(form, initialForm) || pendingArticleImages.length > 0);
-    const writableSubdraftDirty = mode !== "view" && Object.values(subdraftDirty).some(Boolean);
-    if (formDirty || writableSubdraftDirty) {
+    if (hasUnsavedDraft) {
       setCloseConfirmationOpen(true);
       return;
     }
@@ -464,6 +465,7 @@ export function useArticleEditorController({
     subtypeEntriesError,
     duplicateCandidates,
     closeConfirmationOpen,
+    hasUnsavedDraft,
     loading,
     saving,
     error: error || resourceError,

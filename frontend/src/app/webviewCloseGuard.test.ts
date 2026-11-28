@@ -59,4 +59,17 @@ it("protects edits across editor tabs and covers custom controls in an editing s
   vehicleEditor.removeAttribute("data-railkeeper-editing");
   expect(hasEdits()).toBe(false);
   vehicleEditor.remove();
+
+  const articleEditor = document.createElement("form");
+  const selector = document.createElement("div");
+  articleEditor.append(selector);
+  document.body.append(articleEditor);
+  selector.dispatchEvent(new Event("railkeeper:draft-input", { bubbles: true }));
+  expect(hasEdits()).toBe(true);
+  selector.remove();
+  await Promise.resolve();
+  expect(hasEdits()).toBe(true);
+  articleEditor.remove();
+  await Promise.resolve();
+  expect(hasEdits()).toBe(false);
 });

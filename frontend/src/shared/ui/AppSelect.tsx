@@ -17,6 +17,7 @@ import {
   useState
 } from "react";
 import { createPortal } from "react-dom";
+import { reportDraftInput } from "./reportDraftInput";
 
 export type AppSelectChangeEvent = { target: { value: string } };
 
@@ -140,6 +141,7 @@ export function AppSelect({ value, children, onChange, className = "", disabled,
 
   const choose = (option: OptionModel) => {
     if (option.disabled || disabled) return;
+    if (onChange && option.value !== value) reportDraftInput(rootRef.current);
     onChange?.({ target: { value: option.value } });
     setOpen(false);
     rootRef.current?.querySelector("button")?.focus();

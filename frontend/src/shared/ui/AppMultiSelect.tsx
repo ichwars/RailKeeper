@@ -11,6 +11,7 @@ import {
   useRef,
   useState
 } from "react";
+import { reportDraftInput } from "./reportDraftInput";
 
 export type AppMultiSelectOption = {
   value: string;
@@ -127,6 +128,7 @@ export const AppMultiSelect = forwardRef<HTMLButtonElement, AppMultiSelectProps>
     const next = value.includes(option.value)
       ? value.filter((selectedValue) => selectedValue !== option.value)
       : [...value, option.value];
+    if (onValueChange) reportDraftInput(rootRef.current);
     onValueChange?.(next);
   };
 
