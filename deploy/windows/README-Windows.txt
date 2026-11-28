@@ -30,19 +30,20 @@ Entpacken Sie das ZIP-Archiv vollstaendig auf Ihren Rechner, zum Beispiel:
 
 C:\Users\<IhrName>\Documents\RailKeeper
 
-Oeffnen Sie anschliessend "Start RailKeeper.exe" im Explorer.
-RailKeeper oeffnet ein eigenes Fenster. Die Konsole startet minimiert.
-Schliessen Sie das RailKeeper-Fenster ueber X oder Alt+F4. RailKeeper
-schliesst die Konsole automatisch, sobald das Programm beendet ist.
+Oeffnen Sie anschliessend "Start RailKeeper.exe" im Explorer. Nur diese
+Datei oeffnet das eigene RailKeeper-Fenster. "RailKeeper.exe" ist der
+Server. Schliessen Sie das RailKeeper-Fenster mit X oder Alt+F4. Die
+Konsole startet minimiert und schliesst sich, sobald RailKeeper beendet ist.
 
 Fehlt WebView2, installieren Sie die Evergreen Runtime von Microsoft:
 https://developer.microsoft.com/microsoft-edge/webview2/#download-section
 Alternativ starten Sie start-railkeeper.bat im Terminal. Dann oeffnet sich
 RailKeeper im Standardbrowser. Strg+C im Terminal beendet diese Instanz.
 
-Open "Start RailKeeper.exe" in File Explorer. RailKeeper opens its own
-window and starts its console minimized. Close the RailKeeper window
-with X or Alt+F4. The console closes automatically when RailKeeper exits.
+Open "Start RailKeeper.exe" in File Explorer. Only this file opens the
+dedicated RailKeeper window. "RailKeeper.exe" runs the server. Close the
+window with X or Alt+F4. The console starts minimized and closes when
+RailKeeper exits.
 
 If WebView2 is missing, install the Evergreen Runtime from Microsoft:
 https://developer.microsoft.com/microsoft-edge/webview2/#download-section

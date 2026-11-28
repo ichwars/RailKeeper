@@ -21,7 +21,8 @@ Choose where your collection will live: a Windows PC or your own server. RailKee
 
 The default is `%LOCALAPPDATA%\RailKeeper\data`, outside the replaceable application folder. An old `data` folder next to the EXE is migrated according to the [update safety rules](system-operations). Do not combine databases.
 
-Packages with WebView2 open a dedicated RailKeeper window. Close it with **X** or **Alt+F4**.
+In packages with WebView2, only `Start RailKeeper.exe` opens the dedicated RailKeeper window.
+`RailKeeper.exe` runs the server. Close the application window with **X** or **Alt+F4**.
 The minimized console closes once RailKeeper has exited. If WebView2 is missing, install the
 [Evergreen Runtime from Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/#download-section)
 or run `start-railkeeper.bat` in a terminal to open RailKeeper in your default browser.
