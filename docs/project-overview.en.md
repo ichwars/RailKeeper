@@ -92,10 +92,10 @@ Does RailKeeper help you? Support the project with a [star on GitHub](https://gi
 ### Windows Standalone (no installation required)
 
 Download the Windows x64 ZIP from a release, extract it completely, and open
-`Start RailKeeper.exe` in File Explorer. The starter opens its own RailKeeper window using the
-Microsoft Edge WebView2 Evergreen Runtime. The console starts minimized and closes once RailKeeper
-has exited after **X** or **Alt+F4**. If WebView2 is missing, install the runtime from Microsoft or
-run `start-railkeeper.bat` in a terminal. The batch launcher opens your default browser and stops
+`Start RailKeeper.exe` in File Explorer. In packages with WebView2, only this file opens the
+dedicated RailKeeper window. `RailKeeper.exe` runs the server. Close the window with **X** or
+**Alt+F4**. The console starts minimized and closes when RailKeeper exits. If the Microsoft Edge
+WebView2 Evergreen Runtime is missing, install it or run `start-railkeeper.bat` in a terminal. The batch launcher opens your default browser and stops
 when you press **Ctrl+C** in that terminal.
 
 By default, persistent data is stored outside

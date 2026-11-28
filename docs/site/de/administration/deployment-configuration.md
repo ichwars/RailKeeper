@@ -21,8 +21,9 @@ Wähle zuerst, wo dein Bestand liegen soll: auf einem Windows-PC oder auf einem 
 
 Der Standard ist `%LOCALAPPDATA%\RailKeeper\data`. Er liegt außerhalb des austauschbaren Programmordners. Bei einem alten `data`-Ordner neben der EXE übernimmt RailKeeper die Daten nur nach den [Sicherheitsregeln für Updates](system-operations). Vermische keine Datenbanken.
 
-Bei Paketen mit WebView2 öffnet der Starter ein eigenes RailKeeper-Fenster. Schließe es über
-**X** oder **Alt+F4**. Die minimierte Konsole schließt sich, sobald RailKeeper beendet ist.
+Bei Paketen mit WebView2 öffnet nur `Start RailKeeper.exe` das eigene RailKeeper-Fenster.
+`RailKeeper.exe` ist der Server. Schließe das Programmfenster über **X** oder **Alt+F4**.
+Die minimierte Konsole schließt sich, sobald RailKeeper beendet ist.
 Fehlt WebView2, installiere die [Evergreen Runtime von Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/#download-section)
 oder starte `start-railkeeper.bat` im Terminal, um RailKeeper im Standardbrowser zu öffnen.
 Ein Start im Browser, auch bei älteren Paketen, endet über **Strg+C** in der Konsole.
