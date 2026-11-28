@@ -2,6 +2,7 @@ import { Calendar, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { CSSProperties, InputHTMLAttributes, KeyboardEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useI18n } from "../i18n";
+import { reportDraftInput } from "./reportDraftInput";
 
 export type AppDateInputChangeEvent = { target: { value: string } };
 
@@ -130,6 +131,7 @@ export function AppDateInput({ value = "", onChange, className = "", disabled, r
   const days = useMemo(() => monthGrid(visibleMonth), [visibleMonth]);
 
   const commit = (nextValue: string) => {
+    if (onChange && nextValue !== value) reportDraftInput(rootRef.current);
     onChange?.({ target: { value: nextValue } });
     setDraft(displayDate(nextValue));
   };

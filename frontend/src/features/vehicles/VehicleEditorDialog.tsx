@@ -127,6 +127,7 @@ export function VehicleEditorDialog({
       }
     }} role={mode === "create" ? undefined : "dialog"}
       aria-modal={mode === "create" ? undefined : "true"}
+      data-railkeeper-editing={mode === "view" ? undefined : ""}
       aria-label={mode === "create" ? undefined : t("vehicles.modal.aria")}>
       {mode === "create" ? (
         <VehicleCreateWizard

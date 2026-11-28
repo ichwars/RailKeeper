@@ -85,6 +85,7 @@ export type ArticleEditorDialogProps = {
   onRetryArticleTypeEntries: () => Promise<void>;
   onRetrySubtypeEntries: () => Promise<void>;
   onRetryCoreMasterData?: () => Promise<void>;
+  hasUnsavedDraft: boolean;
   onSubdraftDirty: (scope: string, dirty: boolean) => void;
 };
 
@@ -277,7 +278,7 @@ export function ArticleEditorDialog(props: ArticleEditorDialogProps) {
   };
 
   return <div ref={layerRef} className="modal-layer article-editor-layer" role="dialog" aria-modal="true"
-    aria-label={title} onKeyDown={trapFocus}>
+    aria-label={title} data-railkeeper-editing={props.hasUnsavedDraft ? "" : undefined} onKeyDown={trapFocus}>
     <section className="vehicle-modal article-editor-dialog">
       <header className="modal-head">
         <div><h2>{title}</h2>{props.article ? <p>{props.article.manufacturer} · {props.article.articleNumber}</p> : null}</div>
