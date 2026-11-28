@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/sha256"
+	_ "embed"
 	"fmt"
 	"net/url"
 	"os"
@@ -18,32 +19,8 @@ import (
 
 const runtimeDownload = "https://developer.microsoft.com/microsoft-edge/webview2/#download-section"
 
-// Track edits until their controls leave the document or the form is reset.
-// Some views save asynchronously, so a still-mounted editor is treated conservatively.
-const watchEdits = `(() => {
-  if (window.top !== window) return;
-  const edited = new Set();
-  const mark = (event) => {
-    const field = event.target;
-    if (field instanceof Element &&
-        field.matches('input:not([type=search]), textarea, select, [contenteditable]')) {
-      edited.add(field);
-    }
-  };
-  document.addEventListener('input', mark, true);
-  document.addEventListener('change', mark, true);
-  document.addEventListener('reset', (event) => {
-    for (const field of edited) {
-      if (field.form === event.target) edited.delete(field);
-    }
-  }, true);
-  new MutationObserver(() => {
-    for (const field of edited) {
-      if (!field.isConnected) edited.delete(field);
-    }
-  }).observe(document, { childList: true, subtree: true });
-  Object.defineProperty(window, '__railKeeperHasEdits', { value: () => edited.size > 0 });
-})();`
+//go:embed watch_edits.js
+var watchEdits string
 
 func webViewProfile() (string, error) {
 	if version, err := webviewloader.GetAvailableCoreWebView2BrowserVersionString(""); err != nil || version == "" {
@@ -281,6 +258,8 @@ func (w *desktopWindow) confirmClose(request uintptr, confirm bool) {
 	if !w.closePending || request != w.closeRequest || w.stopping {
 		return
 	}
+	// Claim the request before MessageBox pumps messages on this thread.
+	w.closeRequest++
 	killTimer.Call(uintptr(w.hwnd), request)
 	defer func() { w.closePending = false }()
 	if confirm {

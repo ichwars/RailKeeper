@@ -1,0 +1,24 @@
+(() => {
+  if (window.top !== window) return;
+
+  // The controls of an editor can be replaced while its draft is still open.
+  // Keep the whole form or dialog dirty until it is reset or closed.
+  const edited = new Set();
+  const mark = (event) => {
+    const field = event.target;
+    if (field instanceof Element &&
+        field.matches('input:not([type=search]), textarea, select, [contenteditable]')) {
+      edited.add(field.closest("form, [role=dialog]") ?? field);
+    }
+  };
+
+  document.addEventListener("input", mark, true);
+  document.addEventListener("change", mark, true);
+  document.addEventListener("reset", (event) => edited.delete(event.target), true);
+  new MutationObserver(() => {
+    for (const owner of edited) {
+      if (!owner.isConnected) edited.delete(owner);
+    }
+  }).observe(document, { childList: true, subtree: true });
+  Object.defineProperty(window, "__railKeeperHasEdits", { value: () => edited.size > 0 });
+})();
