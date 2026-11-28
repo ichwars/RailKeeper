@@ -20,5 +20,8 @@
       if (!owner.isConnected) edited.delete(owner);
     }
   }).observe(document, { childList: true, subtree: true });
-  Object.defineProperty(window, "__railKeeperHasEdits", { value: () => edited.size > 0 });
+  // Some editor controls update their draft directly without DOM input events.
+  Object.defineProperty(window, "__railKeeperHasEdits", {
+    value: () => edited.size > 0 || document.querySelector("[data-railkeeper-editing]") !== null
+  });
 })();

@@ -6,7 +6,7 @@ const watchEdits = readFileSync(resolve(
   import.meta.dirname, "../../../backend/cmd/railkeeper-launcher/watch_edits.js"
 ), "utf8");
 
-it("keeps a vehicle draft dirty when its previous tab's controls unmount", async () => {
+it("protects edits across editor tabs and covers custom controls in an editing session", async () => {
   window.eval(watchEdits);
   const hasEdits = Reflect.get(window, "__railKeeperHasEdits") as () => boolean;
   const dialog = document.createElement("div");
@@ -40,4 +40,23 @@ it("keeps a vehicle draft dirty when its previous tab's controls unmount", async
   dialog.remove();
   await Promise.resolve();
   expect(hasEdits()).toBe(false);
+
+  // The vehicle editor exposes edit mode even when a custom control changes
+  // React state with a click and never dispatches input or change.
+  const vehicleEditor = document.createElement("section");
+  const option = document.createElement("button");
+  vehicleEditor.append(option);
+  document.body.append(vehicleEditor);
+  expect(hasEdits()).toBe(false);
+
+  let manufacturer = "";
+  option.onclick = () => { manufacturer = "Example manufacturer"; };
+  vehicleEditor.setAttribute("data-railkeeper-editing", "");
+  option.click();
+  expect(manufacturer).toBe("Example manufacturer");
+  expect(hasEdits()).toBe(true);
+
+  vehicleEditor.removeAttribute("data-railkeeper-editing");
+  expect(hasEdits()).toBe(false);
+  vehicleEditor.remove();
 });
