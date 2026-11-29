@@ -22,6 +22,22 @@ function VehicleSelection({ onEscape, containMenu = false }: { onEscape: () => v
 }
 
 describe("AppSelect in a dialog", () => {
+  it("reports an actual selection from the field even when the menu is portaled", async () => {
+    const user = userEvent.setup();
+    render(<VehicleSelection onEscape={vi.fn()} />);
+    const dialog = screen.getByRole("dialog");
+    const changed = vi.fn();
+    dialog.addEventListener("railkeeper:draft-input", changed);
+    const trigger = screen.getByRole("button", { name: "Fahrzeug" });
+    await user.click(trigger);
+    await user.click(screen.getByRole("option", { name: "RK-1 · Lok" }));
+    expect(changed).not.toHaveBeenCalled();
+    await user.click(trigger);
+    await user.click(screen.getByRole("option", { name: "RK-2 · Wagen" }));
+    expect(changed).toHaveBeenCalledOnce();
+    expect(trigger).toHaveTextContent("RK-2 · Wagen");
+  });
+
   it("keeps a wide selector and its menu inside a short mobile viewport", async () => {
     vi.stubGlobal("innerWidth", 320);
     vi.stubGlobal("innerHeight", 240);

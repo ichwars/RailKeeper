@@ -84,6 +84,7 @@ function props(overrides: Partial<ArticleEditorDialogProps> = {}): ArticleEditor
     tabErrors: {},
     duplicateCandidates: [],
     closeConfirmationOpen: false,
+    hasUnsavedDraft: false,
     permissions: { canEdit: true, canManageStock: true, canReserve: true, canInstall: true },
     resources: {
       locations: [], stock: null, movements: [], assets: [], purchases: [], documents: [],
@@ -142,6 +143,13 @@ function AutomationHarness({
 }
 
 describe("ArticleEditorDialog", () => {
+  it("exposes the accessory draft state to desktop close protection", () => {
+    const { rerender } = render(<ArticleEditorDialog {...props({ mode: "edit" })} />);
+    expect(screen.getByRole("dialog")).not.toHaveAttribute("data-railkeeper-editing");
+    rerender(<ArticleEditorDialog {...props({ mode: "edit", hasUnsavedDraft: true })} />);
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-railkeeper-editing");
+  });
+
   it("updates an automatically derived scale until the scale is edited manually", async () => {
     const user = userEvent.setup();
     render(<AutomationHarness initialForm={emptyArticleEditorForm()} />);

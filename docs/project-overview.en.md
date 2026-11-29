@@ -92,11 +92,13 @@ Does RailKeeper help you? Support the project with a [star on GitHub](https://gi
 ### Windows Standalone (no installation required)
 
 Download the Windows x64 ZIP from a release, extract it completely, and open
-`Start RailKeeper.exe` in File Explorer. The console starts minimized. To stop RailKeeper,
-restore the console from the taskbar and press **Ctrl+C**. It closes when RailKeeper exits.
-Use `start-railkeeper.bat` from an existing terminal or with older packages.
+`Start RailKeeper.exe` in File Explorer. In packages with WebView2, only this file opens the
+dedicated RailKeeper window. `RailKeeper.exe` runs the server. Close the window with **X** or
+**Alt+F4**. The console starts minimized and closes when RailKeeper exits. If the Microsoft Edge
+WebView2 Evergreen Runtime is missing, install it or run `start-railkeeper.bat` in a terminal. The batch launcher opens your default browser and stops
+when you press **Ctrl+C** in that terminal.
 
-RailKeeper runs locally without additional software. By default, persistent data is stored outside
+By default, persistent data is stored outside
 the replaceable program folder at `%LOCALAPPDATA%\RailKeeper\data`. The ZIP deliberately contains
 no database, uploads, backups, or `data` directory. Replacing the extracted program folder therefore
 does not replace the active user data.

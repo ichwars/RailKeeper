@@ -267,6 +267,7 @@ export function AccessoriesView({
         coreMasterDataError={coreMasterData.error}
         duplicateCandidates={editor.duplicateCandidates}
         closeConfirmationOpen={editor.closeConfirmationOpen}
+        hasUnsavedDraft={editor.hasUnsavedDraft}
         permissions={editor.permissions}
         resources={editor.resources}
         resourcesStale={editor.resourcesStale}
