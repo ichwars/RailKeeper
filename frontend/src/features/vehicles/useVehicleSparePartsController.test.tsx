@@ -8,10 +8,18 @@ import {
   type Vehicle,
   type VehicleSparePart
 } from "../../shared/api";
+import {
+  articleSearchSettingKey, saveSparePartLookupPreference, sparePartLookupSettingKey
+} from "../../shared/articleSearch/articleSearchPreferences";
 import { vehicleFixture } from "../../test/fixtures/vehicles";
 import { useVehicleSparePartsController } from "./useVehicleSparePartsController";
 
 const timestamp = "2026-07-23T08:00:00Z";
+
+beforeEach(() => {
+  window.localStorage.clear();
+  saveSparePartLookupPreference(true);
+});
 
 function sparePart(overrides: Partial<VehicleSparePart> = {}): VehicleSparePart {
   return {
@@ -73,8 +81,6 @@ function renderController(selected: Vehicle | null = vehicleFixture({
 }
 
 describe("useVehicleSparePartsController", () => {
-  beforeEach(() => window.localStorage.clear());
-
   afterEach(() => {
     vi.unstubAllGlobals();
     document.body.replaceChildren();
@@ -139,7 +145,7 @@ describe("useVehicleSparePartsController", () => {
       manufacturer: "Piko",
       articleNumber: "ET-56123",
       fields: expect.objectContaining({ sparePartLookup: "piko", vehicleArticleNumber: "50600" })
-    }));
+    }), expect.any(AbortSignal));
     expect(result.current.state.lookupResults[part.id]?.[0]).toMatchObject({
       price: "12,99 EUR",
       availability: "lieferbar"
@@ -195,6 +201,63 @@ describe("useVehicleSparePartsController", () => {
 });
 
 describe("spare part failure and retry contracts", () => {
+  it.each([null, "true"])("keeps lookups off without a spare-part choice (legacy web search: %s)", async legacy => {
+    window.localStorage.removeItem(sparePartLookupSettingKey);
+    if (legacy) window.localStorage.setItem(articleSearchSettingKey, legacy);
+    const search = vi.spyOn(api, "articleSearch").mockResolvedValue(searchResponse());
+    const { result, unmount } = renderController(undefined, true);
+    await act(async () => {
+      await result.current.commands.searchSingle(sparePart());
+      await result.current.commands.runSearch();
+      await result.current.commands.importAll();
+    });
+    expect(search).not.toHaveBeenCalled();
+
+    act(() => { saveSparePartLookupPreference(true); });
+    await waitFor(() => expect(search).toHaveBeenCalledOnce());
+    unmount();
+    const reopened = renderController(undefined, true);
+    await waitFor(() => expect(search).toHaveBeenCalledTimes(2));
+    act(() => { saveSparePartLookupPreference(false); });
+    reopened.unmount();
+    renderController(undefined, true);
+    expect(search).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores unreadable and malformed spare-part preferences", async () => {
+    const search = vi.spyOn(api, "articleSearch").mockResolvedValue(searchResponse());
+    window.localStorage.setItem(sparePartLookupSettingKey, "1");
+    const { result, unmount } = renderController(undefined, true);
+    await act(() => result.current.commands.searchSingle(sparePart()));
+    unmount();
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("Storage blocked"); });
+    const blocked = renderController(undefined, true);
+    await act(() => blocked.result.current.commands.runSearch());
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it("aborts a running batch and does not start queued lookups after disabling in another tab", async () => {
+    let finishLookup!: (response: ArticleSearchResponse) => void;
+    const inFlight = new Promise<ArticleSearchResponse>(resolve => { finishLookup = resolve; });
+    const search = vi.spyOn(api, "articleSearch").mockReturnValue(inFlight);
+    const parts = Array.from({ length: 4 }, (_, i) => sparePart({ id: `part-${i}`, articleNumber: `ET-${i}` }));
+    const { result } = renderController(vehicleFixture({ spareParts: parts }));
+    let run!: Promise<void>;
+    act(() => { run = result.current.commands.runSearch(); });
+    expect(search).toHaveBeenCalledTimes(3);
+    const signal = search.mock.calls[0][1];
+    expect(signal?.aborted).toBe(false);
+    act(() => {
+      window.localStorage.removeItem(sparePartLookupSettingKey);
+      window.dispatchEvent(new StorageEvent("storage", { key: sparePartLookupSettingKey }));
+    });
+    expect(signal?.aborted).toBe(true);
+    expect(result.current.state.searchLoading).toBe(false);
+    await act(async () => { finishLookup(searchResponse()); await run; });
+    expect(search).toHaveBeenCalledTimes(3);
+    expect(result.current.state.foundParts).toEqual([]);
+  });
+
   it("blocks remote searches when disabled and retains manual input", async () => {
     window.localStorage.setItem("railkeeper.articleSearchEnabled", "false");
     const search = vi.spyOn(api, "articleSearch").mockResolvedValue(searchResponse());
