@@ -28,7 +28,8 @@ attach_console = api(kernel, "AttachConsole", win.BOOL, win.DWORD)
 free_console = api(kernel, "FreeConsole", win.BOOL)
 console_window = api(kernel, "GetConsoleWindow", win.HWND)
 console_processes = api(kernel, "GetConsoleProcessList", win.DWORD, ct.POINTER(win.DWORD), win.DWORD)
-ignore_ctrl_c = api(kernel, "SetConsoleCtrlHandler", win.BOOL, ct.c_void_p, win.BOOL)
+console_handler_callback = ct.WINFUNCTYPE(win.BOOL, win.DWORD)
+set_console_handler = api(kernel, "SetConsoleCtrlHandler", win.BOOL, console_handler_callback, win.BOOL)
 send_ctrl_event = api(kernel, "GenerateConsoleCtrlEvent", win.BOOL, win.DWORD, win.DWORD)
 open_process = api(kernel, "OpenProcess", win.HANDLE, win.DWORD, win.BOOL, win.DWORD)
 process_path = api(kernel, "QueryFullProcessImageNameW", win.BOOL,
@@ -280,12 +281,18 @@ def assert_server_lifecycle(package, address, launcher, *, shutdown, browser):
         close_handle(process)
 
 
+@console_handler_callback
+def swallow_probe_interrupt(event):
+    return event == CTRL_C_EVENT
+
+
 def send_console_interrupt(pid):
     attached = (win.DWORD * 8)()
     count = console_processes(attached, len(attached))
     require(count == 2 and set(attached[:count]) == {pid, os.getpid()},
             "Refusing to send Ctrl+C to a console shared with other processes.")
-    require_win32(ignore_ctrl_c(None, True), "Keep the console probe alive during Ctrl+C")
+    # A handler lasts until FreeConsole. The null-handler flag would be inherited by later launches.
+    require_win32(set_console_handler(swallow_probe_interrupt, True), "Keep the console probe alive during Ctrl+C")
     require_win32(send_ctrl_event(CTRL_C_EVENT, 0), "Send Ctrl+C to the RailKeeper console")
 
 
