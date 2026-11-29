@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useSyncExternalStore } from "react";
 import { ArrowUpDown, ExternalLink, PackageSearch, Pencil, Save, Search, Trash2 } from "lucide-react";
 import type {
   ArticleSearchSparePart,
@@ -6,6 +6,9 @@ import type {
   VehicleSparePart,
   VehicleSparePartInput
 } from "../../shared/api";
+import {
+  externalSparePartLookupsAllowed, observeSparePartLookupPreferences
+} from "../../shared/articleSearch/articleSearchPreferences";
 import { useI18n } from "../../shared/i18n";
 
 export function sparePartResultKey(part: ArticleSearchSparePart, index: number) {
@@ -143,6 +146,7 @@ export function VehicleSparePartsTab({
   onToggleSparePartSort: (key: SparePartSortKey) => void;
 }) {
   const { t } = useI18n();
+  const lookupsAllowed = useSyncExternalStore(observeSparePartLookupPreferences, externalSparePartLookupsAllowed);
   const storedParts = selected?.spareParts || [];
   const sortedStoredParts = [...storedParts].sort((left, right) => {
     const result = sparePartSortValue(left, sparePartSort.key).localeCompare(sparePartSortValue(right, sparePartSort.key), "de-DE", {
@@ -218,13 +222,17 @@ export function VehicleSparePartsTab({
             type="button"
             className="secondary-button compact-action"
             onClick={onImportAllSpareParts}
-            disabled={!canImportAllSpareParts || readonly || saving || importAllSparePartsLoading}
-            title={importAllSparePartsTitle}
+            disabled={!lookupsAllowed || !canImportAllSpareParts || readonly || saving || importAllSparePartsLoading}
+            title={lookupsAllowed ? importAllSparePartsTitle : t("vehicles.spareParts.searchDisabledSettings")}
           >
             <PackageSearch size={15} aria-hidden="true" />
             {importAllSparePartsLoading ? t("vehicles.spareParts.importAllLoading") : t("vehicles.spareParts.importAll")}
           </button>
         </div>
+        {selected && !lookupsAllowed && <p className="spare-part-lookup-note">
+          {t("vehicles.spareParts.searchDisabledSettings")}{" "}
+          <a href="/settings?tab=general" target="_blank" rel="noreferrer">{t("vehicles.spareParts.openLookupSettings")}</a>
+        </p>}
         {selected && storedParts.length === 0 && <p className="empty-state compact">{t("vehicles.spareParts.empty")}</p>}
         {storedParts.length > 0 && (
           <div className="compact-table">
@@ -267,7 +275,7 @@ export function VehicleSparePartsTab({
                             <button type="button" className="icon-button" onClick={() => bestLookupResult && onApplySparePartLookup(part, bestLookupResult)} disabled={readonly || saving || !bestLookupResult} aria-label={t("vehicles.spareParts.applyFirstResult")} title={t("vehicles.spareParts.applyFirstResult")}>
                               <Save size={15} />
                             </button>
-                            <button type="button" className="icon-button" onClick={() => onSearchSparePart(part)} disabled={readonly || saving || lookupLoading || !part.articleNumber} aria-label={t("vehicles.spareParts.searchOne")} title={t("vehicles.spareParts.searchOne")}>
+                            <button type="button" className="icon-button" onClick={() => onSearchSparePart(part)} disabled={!lookupsAllowed || readonly || saving || lookupLoading || !part.articleNumber} aria-label={t("vehicles.spareParts.searchOne")} title={t("vehicles.spareParts.searchOne")}>
                               <Search size={15} />
                             </button>
                             <span className="icon-button passive" title={statusTitle}>

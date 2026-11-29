@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../shared/api";
+import { externalSparePartLookupsAllowed } from "../../shared/articleSearch/articleSearchPreferences";
 import { setLanguage } from "../../shared/i18n";
 import { defaultSidebarOrder, sidebarPrefsKey } from "../../app/sidebarPreferences";
 import { PersonalViewWelcome } from "./PersonalViewWelcome";
@@ -13,6 +14,27 @@ describe("personal view offered after setup", () => {
     setLanguage("de");
     vi.spyOn(api,"profileSettings").mockResolvedValue({ settings: {} });
     vi.spyOn(api,"updateProfileSettings").mockResolvedValue({ settings: {} });
+  });
+
+  it("offers an unchecked choice and grants permission only after confirming setup", async () => {
+    const complete = vi.fn();
+    render(<PersonalViewWelcome username="first-owner" onComplete={complete} />);
+    const choice = screen.getByRole("checkbox", { name: /Externe Ersatzteilabfragen zulassen/ });
+    expect(choice).not.toBeChecked();
+    await userEvent.click(choice);
+    expect(externalSparePartLookupsAllowed()).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "Mit dieser Ansicht starten" }));
+    await waitFor(() => expect(complete).toHaveBeenCalledOnce());
+    expect(externalSparePartLookupsAllowed()).toBe(true);
+  });
+
+  it("keeps spare-part lookups off when setup choices are skipped", async () => {
+    const complete = vi.fn();
+    render(<PersonalViewWelcome username="first-owner" onComplete={complete} />);
+    await userEvent.click(screen.getByRole("checkbox", { name: /Externe Ersatzteilabfragen zulassen/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Vorerst bisherige Ansicht behalten" }));
+    expect(complete).toHaveBeenCalledOnce();
+    expect(externalSparePartLookupsAllowed()).toBe(false);
   });
 
   it("offers Collection without writing until explicitly confirmed and preserves unrelated data", async () => {

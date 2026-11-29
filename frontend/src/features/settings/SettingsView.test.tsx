@@ -3,6 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api, type MasterDataEntry } from "../../shared/api";
+import {
+  articleSearchSettingKey, externalSparePartLookupsAllowed
+} from "../../shared/articleSearch/articleSearchPreferences";
 import { SettingsView } from "./SettingsView";
 import { readSettingsLocation } from "./settingsDataModel";
 import {
@@ -34,6 +37,22 @@ describe("SettingsView data navigation", () => {
 
   it("keeps article management out of the main settings tabs", () => {
     expect(settingsTabs.map((tab) => tab.id)).not.toContain("articleManagement");
+  });
+
+  it("stores spare-part permission locally and honors the general web-search switch", async () => {
+    const saveProfile = vi.spyOn(api, "updateProfileSettings").mockResolvedValue({ settings: {} });
+    window.localStorage.setItem(articleSearchSettingKey, "true");
+    const { unmount } = render(<SettingsView username="viewer" />);
+    const choice = screen.getByRole("checkbox", { name: /Externe Ersatzteilabfragen zulassen/ });
+    expect(choice).not.toBeChecked();
+    await userEvent.click(choice);
+    expect(externalSparePartLookupsAllowed()).toBe(true);
+    expect(saveProfile).not.toHaveBeenCalled();
+    unmount();
+    render(<SettingsView username="viewer" />);
+    expect(screen.getByRole("checkbox", { name: /Externe Ersatzteilabfragen zulassen/ })).toBeChecked();
+    await userEvent.click(screen.getByRole("checkbox", { name: /Websuche aktiv/ }));
+    expect(externalSparePartLookupsAllowed()).toBe(false);
   });
 
   it("keeps master-data transfer in Settings", () => {

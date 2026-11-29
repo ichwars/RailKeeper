@@ -1,4 +1,8 @@
+import { useState, useSyncExternalStore } from "react";
 import { AppChoiceInput } from "../../shared/ui/AppChoiceInput";
+import {
+  observeSparePartLookupPreferences, saveSparePartLookupPreference, sparePartLookupEnabled
+} from "../../shared/articleSearch/articleSearchPreferences";
 import { useI18n } from "../../shared/i18n";
 import { Database } from "lucide-react";
 import { articleSearchSourceOptions } from "./settingsModel";
@@ -6,6 +10,8 @@ import type { SettingsPreferencesController } from "./useSettingsPreferences";
 
 export function SettingsArticleSearchCard({ preferences }: { preferences: SettingsPreferencesController }) {
   const { t } = useI18n();
+  const allowSparePartLookups = useSyncExternalStore(observeSparePartLookupPreferences, sparePartLookupEnabled);
+  const [lookupPreferenceFailed, setLookupPreferenceFailed] = useState(false);
   const {
     articleSearchEnabled,
     articleSearchSources,
@@ -29,6 +35,18 @@ export function SettingsArticleSearchCard({ preferences }: { preferences: Settin
           <span />
         </span>
       </label>
+      <label className="settings-toggle-row">
+        <span>
+          <strong>{t("settings.articleSearch.sparePartLookup")}</strong>
+          <small>{t("settings.articleSearch.sparePartLookupHelp")}</small>
+        </span>
+        <span className="switch-field">
+          <input type="checkbox" checked={allowSparePartLookups}
+            onChange={event => setLookupPreferenceFailed(!saveSparePartLookupPreference(event.target.checked))} />
+          <span />
+        </span>
+      </label>
+      {lookupPreferenceFailed && <p role="alert">{t("settings.articleSearch.sparePartLookupSaveFailed")}</p>}
       <div className="article-source-grid" aria-label={t("settings.articleSearch.sources")}>
         {articleSearchSourceOptions.map((option) => (
           <label key={option.id} className="article-source-option">

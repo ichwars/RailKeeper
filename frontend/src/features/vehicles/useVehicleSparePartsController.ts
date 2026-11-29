@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 
 import {
   api,
@@ -8,6 +8,9 @@ import {
   type VehicleSparePart,
   type VehicleSparePartInput
 } from "../../shared/api";
+import {
+  externalSparePartLookupsAllowed, observeSparePartLookupPreferences
+} from "../../shared/articleSearch/articleSearchPreferences";
 import {
   sparePartResultKey,
   strictCleanSparePartDescription,
@@ -20,15 +23,15 @@ import {
   sparePartLookupCandidates,
   sparePartLookupMode,
   sparePartSearchSourcesForLookup,
-  sparePartStatusCandidate,
   visibleSparePartUrl
 } from "./vehicleSpareParts";
 import {
-  articleSearchEnabled,
   articleSearchSources,
   emptySparePartForm
 } from "./vehicleViewModel";
-import { buildSparePartImportPlan, searchStoredSpareParts } from "./vehicleSparePartSearch";
+import {
+  buildSparePartImportPlan, requestSparePartLookup, searchLinkedSparePartStatuses, searchStoredSpareParts
+} from "./vehicleSparePartSearch";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
@@ -71,6 +74,37 @@ export function useVehicleSparePartsController({
   const [statuses, setStatuses] = useState<Record<string, ArticleSearchSparePart>>({});
   const [importAllLoading, setImportAllLoading] = useState(false);
   const statusCheckKeyRef = useRef("");
+
+  const lookupScope = useRef<AbortController | null>(null);
+  const lookupsAllowed = useSyncExternalStore(observeSparePartLookupPreferences, externalSparePartLookupsAllowed);
+
+  function startLookup() {
+    if (!externalSparePartLookupsAllowed()) return null;
+    lookupScope.current ??= new AbortController();
+    return lookupScope.current.signal;
+  }
+
+  useEffect(() => {
+    const cancelLookups = () => {
+      lookupScope.current?.abort();
+      lookupScope.current = null;
+    };
+    const unsubscribe = observeSparePartLookupPreferences(() => {
+      if (externalSparePartLookupsAllowed()) return;
+      cancelLookups();
+      statusCheckKeyRef.current = "";
+      setStatusLoading({});
+      setStatuses({});
+      setLookupLoadingId("");
+      setSearchLoading(false);
+      setImportAllLoading(false);
+    });
+    return () => {
+      unsubscribe();
+      cancelLookups();
+      statusCheckKeyRef.current = "";
+    };
+  }, []);
 
   const updateForm = (patch: Partial<VehicleSparePartInput>) => {
     setForm((current) => ({ ...current, ...patch }));
@@ -179,84 +213,42 @@ export function useVehicleSparePartsController({
       url: part.url || ""
     }));
 
-  const refreshStatuses = async (vehicle: Vehicle) => {
-    const linkedParts = (vehicle.spareParts || []).filter((part) => visibleSparePartUrl(part));
-    if (linkedParts.length === 0 || !articleSearchEnabled()) return;
-    setStatusLoading((current) => ({
+  const refreshStatuses = useEffectEvent((vehicle: Vehicle, parts: VehicleSparePart[]) => {
+    const signal = startLookup();
+    if (!signal) return;
+    setStatusLoading(current => ({
       ...current,
-      ...Object.fromEntries(linkedParts.map((part) => [part.id, true]))
+      ...Object.fromEntries(parts.map(part => [part.id, true]))
     }));
-    try {
-      const lookupMode = sparePartLookupMode(vehicle);
-      if (lookupMode) {
-        const response = await api.articleSearch({
-          manufacturer: vehicle.manufacturer,
-          articleNumber: vehicle.articleNumber || linkedParts[0]?.articleNumber || "",
-          name: "",
-          gauge: "",
-          searchSources: sparePartSearchSourcesForLookup(),
-          fields: {
-            manufacturer: vehicle.manufacturer || "",
-            articleNumber: vehicle.articleNumber || linkedParts[0]?.articleNumber || "",
-            vehicleArticleNumber: vehicle.articleNumber || "",
-            sparePartLookup: lookupMode
-          }
+    searchLinkedSparePartStatuses(vehicle, parts, signal)
+      .then(next => {
+        if (!signal.aborted) setStatuses(current => ({ ...current, ...next }));
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!signal.aborted) setStatusLoading(current => {
+          const next = { ...current };
+          parts.forEach(part => delete next[part.id]);
+          return next;
         });
-        const nextStatuses: Record<string, ArticleSearchSparePart> = {};
-        linkedParts.forEach((part) => {
-          const candidate = sparePartStatusCandidate(part, response);
-          if (candidate?.availability || candidate?.price || candidate?.url) nextStatuses[part.id] = candidate;
-        });
-        setStatuses((current) => ({ ...current, ...nextStatuses }));
-        return;
-      }
-
-      const batch = linkedParts.filter((part) => part.articleNumber?.trim()).slice(0, 4);
-      const results = await Promise.allSettled(batch.map((part) => api.articleSearch({
-        manufacturer: vehicle.manufacturer,
-        articleNumber: part.articleNumber || "",
-        name: "",
-        gauge: "",
-        searchSources: sparePartSearchSourcesForLookup(),
-        fields: {
-          manufacturer: vehicle.manufacturer || "",
-          articleNumber: part.articleNumber || "",
-          vehicleArticleNumber: vehicle.articleNumber || "",
-          sparePartLookup: lookupMode
-        }
-      }).then((response) => ({ part, response }))));
-      const nextStatuses: Record<string, ArticleSearchSparePart> = {};
-      results.forEach((result) => {
-        if (result.status !== "fulfilled") return;
-        const candidate = sparePartStatusCandidate(result.value.part, result.value.response);
-        if (candidate?.availability || candidate?.price || candidate?.url) {
-          nextStatuses[result.value.part.id] = candidate;
-        }
       });
-      setStatuses((current) => ({ ...current, ...nextStatuses }));
-    } finally {
-      setStatusLoading((current) => {
-        const next = { ...current };
-        linkedParts.forEach((part) => delete next[part.id]);
-        return next;
-      });
-    }
-  };
+  });
 
   useEffect(() => {
-    if (!active || !selected) return;
-    const linkedParts = (selected.spareParts || []).filter((part) => visibleSparePartUrl(part));
+    if (!lookupsAllowed || !active || !selected) return;
+    const linkedParts = (selected.spareParts || []).filter(part => visibleSparePartUrl(part));
     if (linkedParts.length === 0) return;
     const statusKey = `${selected.id}|${selected.articleNumber}|${selected.manufacturer}|${linkedParts
-      .map((part) => `${part.id}:${part.articleNumber}:${part.url}`).join("|")}`;
+      .map(part => `${part.id}:${part.articleNumber}:${part.url}`).join("|")}`;
     if (statusCheckKeyRef.current === statusKey) return;
     statusCheckKeyRef.current = statusKey;
-    refreshStatuses(selected).catch(() => setStatusLoading({}));
-  }, [active, selected]);
+    refreshStatuses(selected, linkedParts);
+  }, [active, selected, lookupsAllowed]);
 
   const searchSingle = async (part: VehicleSparePart) => {
     if (!selected || !part.articleNumber?.trim()) return;
-    if (!articleSearchEnabled()) {
+    const signal = startLookup();
+    if (!signal) {
       setLookupErrors((current) => ({ ...current, [part.id]: t("vehicles.spareParts.searchDisabledSettings") }));
       setLookupResults((current) => ({ ...current, [part.id]: [] }));
       return;
@@ -265,7 +257,7 @@ export function useVehicleSparePartsController({
     setLookupErrors((current) => ({ ...current, [part.id]: "" }));
     setLookupResults((current) => ({ ...current, [part.id]: [] }));
     try {
-      const response = await api.articleSearch({
+      const response = await requestSparePartLookup({
         manufacturer: selected.manufacturer,
         articleNumber: part.articleNumber || "",
         name: "",
@@ -277,15 +269,15 @@ export function useVehicleSparePartsController({
           vehicleArticleNumber: selected.articleNumber || "",
           sparePartLookup: sparePartLookupMode(selected)
         }
-      });
+      }, signal);
       setLookupResults((current) => ({ ...current, [part.id]: sparePartLookupCandidates(part, response) }));
     } catch (error) {
-      setLookupErrors((current) => ({
+      if (!signal.aborted) setLookupErrors((current) => ({
         ...current,
         [part.id]: error instanceof Error ? error.message : String(error)
       }));
     } finally {
-      setLookupLoadingId("");
+      if (!signal.aborted) setLookupLoadingId("");
     }
   };
 
@@ -323,14 +315,15 @@ export function useVehicleSparePartsController({
     if (!selected) return;
     const lookupMode = sparePartLookupMode(selected);
     if (!lookupMode || !selected.articleNumber?.trim()) return;
-    if (!articleSearchEnabled()) {
+    const signal = startLookup();
+    if (!signal) {
       onMessage(t("vehicles.spareParts.searchDisabledSettings"));
       return;
     }
     setImportAllLoading(true);
     onMessage("");
     try {
-      const response = await api.articleSearch({
+      const response = await requestSparePartLookup({
         manufacturer: selected.manufacturer,
         articleNumber: selected.articleNumber || "",
         name: "",
@@ -342,7 +335,7 @@ export function useVehicleSparePartsController({
           vehicleArticleNumber: selected.articleNumber || "",
           sparePartLookup: lookupMode
         }
-      });
+      }, signal);
       const { creates, updates } = buildSparePartImportPlan(selected, response);
       if (creates.size === 0 && updates.size === 0) {
         onMessage(t("vehicles.spareParts.importAllNone"));
@@ -357,9 +350,9 @@ export function useVehicleSparePartsController({
       await refreshSelectedVehicle(selected.id);
       onMessage(t("vehicles.spareParts.importAllDone", { count: creates.size + updates.size }));
     } catch (error) {
-      onMessage(error instanceof Error ? error.message : String(error));
+      if (!signal.aborted) onMessage(error instanceof Error ? error.message : String(error));
     } finally {
-      setImportAllLoading(false);
+      if (!signal.aborted) setImportAllLoading(false);
     }
   };
 
@@ -421,7 +414,8 @@ export function useVehicleSparePartsController({
       setSearchRan(true);
       return;
     }
-    if (!articleSearchEnabled()) {
+    const signal = startLookup();
+    if (!signal) {
       setSearchError(t("vehicles.spareParts.searchDisabledSettings"));
       setSearchRan(true);
       return;
@@ -434,7 +428,7 @@ export function useVehicleSparePartsController({
     const configuredSources = articleSearchSources().filter((source) => source === "manufacturer" || source === "catalogs");
     const searchSources = configuredSources.length > 0 ? configuredSources : ["manufacturer", "catalogs"];
     try {
-      const { parts, failedSearches } = await searchStoredSpareParts(selected, storedParts, searchSources);
+      const { parts, failedSearches } = await searchStoredSpareParts(selected, storedParts, searchSources, signal);
       setFoundParts(parts);
       setSelectedFoundParts({});
       if (failedSearches > 0 && parts.length === 0) setSearchError(t("vehicles.spareParts.searchFailed"));
@@ -442,9 +436,9 @@ export function useVehicleSparePartsController({
         setSearchError(t("vehicles.spareParts.searchPartialFailed", { count: failedSearches }));
       }
     } catch (error) {
-      setSearchError(error instanceof Error ? error.message : String(error));
+      if (!signal.aborted) setSearchError(error instanceof Error ? error.message : String(error));
     } finally {
-      setSearchLoading(false);
+      if (!signal.aborted) setSearchLoading(false);
     }
   };
 

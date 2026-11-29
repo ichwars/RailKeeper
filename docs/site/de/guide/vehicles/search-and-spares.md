@@ -220,8 +220,14 @@ unverändert. Die Verfügbarkeit wird angezeigt, aber nicht gespeichert. Fehlt d
 Kandidaten ein Preis, kann der stabile Controller Preis und URL eines anderen bepreisten
 Kandidaten derselben Ergebnisliste übernehmen.
 
-Beim Öffnen des Tabs prüft RailKeeper verlinkte Ersatzteile einmal für den aktuellen
-Fahrzeugzustand. Piko und Roco verwenden eine gemeinsame Herstellerübersichtsabfrage. Bei anderen
+Externe Ersatzteilabfragen sind ausgeschaltet, bis du **Externe Ersatzteilabfragen zulassen**
+bei der Ersteinrichtung oder unter **Einstellungen > Allgemein > Artikeldaten-Websuche** einschaltest.
+Die Option startet auch nach einem Upgrade ausgeschaltet. Sie gilt für das aktuelle Browserprofil
+und die RailKeeper-Adresse. Die allgemeine Websuche muss ebenfalls aktiv sein. Bei ausgeschalteten
+Abfragen kannst du gespeicherte Ersatzteile weiterhin ansehen, bearbeiten und lokal aus Beilagen extrahieren.
+
+Sind externe Abfragen aktiviert, prüft RailKeeper beim Öffnen des Tabs verlinkte Ersatzteile einmal
+für den aktuellen Fahrzeugzustand. Piko und Roco verwenden eine gemeinsame Herstellerübersichtsabfrage. Bei anderen
 Herstellern werden nur die ersten vier extern verlinkten Ersatzteile geprüft, die auch eine
 Artikelnummer besitzen. Der Indikator ordnet erkennbaren Text als verfügbar, begrenzt, nicht
 verfügbar oder unbekannt ein. Er bleibt ein aktueller externer Vorschlag, kein lokaler Bestand und
@@ -234,10 +240,8 @@ keine Lieferzusage.
 - das Fahrzeug ist gespeichert;
 - sein Herstellername enthält Piko oder Roco;
 - die Fahrzeug-Artikelnummer ist nicht leer;
-- der Benutzer hat als Admin oder Editor Zugriff auf den bearbeitbaren Dialog.
-
-Die Schaltfläche kann auch bei deaktivierter Artikelsuche gewählt werden. RailKeeper bricht dann
-vor der externen Anfrage ab, zeigt den Hinweis auf die Einstellungen und speichert nichts.
+- der Benutzer hat als Admin oder Editor Zugriff auf den bearbeitbaren Dialog;
+- externe Ersatzteilabfragen und die allgemeine Websuche sind eingeschaltet.
 
 RailKeeper durchsucht die Herstellerübersicht und erstellt einen zurückhaltenden Importplan. Die
 Zuordnung bevorzugt normalisierte Ersatzteil-Artikelnummer, dann Beschreibung, dann URL. Wiederholte

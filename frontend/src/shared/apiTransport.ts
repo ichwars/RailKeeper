@@ -56,13 +56,14 @@ export async function request<T>(path: string, init: RequestInit = {}, options: 
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+    const signal = init.signal ? AbortSignal.any([init.signal, controller.signal]) : controller.signal;
 
     try {
       const response = await fetch(`/api/v1${path}`, {
         credentials: "include",
         ...init,
         headers,
-        signal: init.signal || controller.signal
+        signal
       });
 
       if (!response.ok) {
@@ -91,12 +92,14 @@ export async function request<T>(path: string, init: RequestInit = {}, options: 
 
       return response.json() as Promise<T>;
     } catch (error) {
-      if (attempt + 1 < attempts && error instanceof DOMException && error.name === "AbortError") {
+      init.signal?.throwIfAborted();
+      const timedOut = controller.signal.aborted || (error instanceof DOMException && error.name === "AbortError");
+      if (attempt + 1 < attempts && timedOut) {
         continue;
       }
-      if (error instanceof DOMException && error.name === "AbortError") {
+      if (timedOut) {
         notifyRequestFailure({
-          category: "timeout", errorClass: error.name, problemCode: "request_timeout", method,
+          category: "timeout", errorClass: "AbortError", problemCode: "request_timeout", method,
           route: abstractRequestRoute(path), status: null
         });
         throw new Error("Die Anfrage hat zu lange gedauert. Bitte erneut versuchen.");

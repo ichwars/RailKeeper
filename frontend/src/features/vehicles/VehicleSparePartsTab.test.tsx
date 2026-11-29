@@ -4,6 +4,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api, type VehicleSparePart } from "../../shared/api";
+import { saveSparePartLookupPreference } from "../../shared/articleSearch/articleSearchPreferences";
 import { useI18n } from "../../shared/i18n";
 import { vehicleFixture } from "../../test/fixtures/vehicles";
 import { VehicleSparePartsTab } from "./VehicleSparePartsTab";
@@ -38,7 +39,19 @@ describe("Stored spare parts and explicit source adoption", () => {
     else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
   });
   beforeEach(() => {
+    saveSparePartLookupPreference(true);
     Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
+  });
+
+  it("keeps local editing available while showing why remote lookups are off", () => {
+    saveSparePartLookupPreference(false);
+    render(<Workspace />);
+    expect(screen.getByText("Externe Ersatzteilabfragen sind ausgeschaltet.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Einstellungen zur Artikeldaten-Websuche öffnen" }))
+      .toHaveAttribute("href", "/settings?tab=general");
+    expect(screen.getByRole("button", { name: "Dieses Ersatzteil suchen" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Verfügbare Ersatzteile suchen" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Ersatzteil bearbeiten" })).toBeEnabled();
   });
 
   it("keeps rejected edits, trims only on save and preserves the stored article identity", async () => {

@@ -5,6 +5,7 @@ import {
 } from "../../app/sidebarPreferences";
 import { saveSidebarPreference, sidebarSaveState } from "../../app/sidebarSaving";
 import { api, captureSessionGuard } from "../../shared/api";
+import { saveSparePartLookupPreference } from "../../shared/articleSearch/articleSearchPreferences";
 import { observeAction } from "../../shared/asyncAction";
 import { useI18n } from "../../shared/i18n";
 import { AppChoiceInput } from "../../shared/ui/AppChoiceInput";
@@ -29,6 +30,8 @@ export function PersonalViewWelcome({ username, onComplete }: { username: string
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const [loadRevision, setLoadRevision] = useState(0);
+  const [allowSparePartLookups, setAllowSparePartLookups] = useState(false);
+  const [lookupPreferenceFailed, setLookupPreferenceFailed] = useState(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
@@ -44,6 +47,15 @@ export function PersonalViewWelcome({ username, onComplete }: { username: string
     return () => { current = false; };
   }, [username, loadRevision]);
 
+  function complete(allowLookups: boolean) {
+    const saved = saveSparePartLookupPreference(allowLookups);
+    if (allowLookups && !saved) {
+      setLookupPreferenceFailed(true);
+      return;
+    }
+    onComplete();
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!preferences || saving || loading) return;
@@ -57,7 +69,7 @@ export function PersonalViewWelcome({ username, onComplete }: { username: string
       if (!current()) return;
       window.localStorage.setItem(key, JSON.stringify(next));
       window.dispatchEvent(new Event(sidebarOrderChangedEvent));
-      if (mounted.current) onComplete();
+      if (mounted.current) complete(allowSparePartLookups);
     });
     if (mounted.current) {
       setSaving(false);
@@ -78,13 +90,22 @@ export function PersonalViewWelcome({ username, onComplete }: { username: string
         </label>)}
       </fieldset>
       <p>{t("setup.personalView.changeLater")}</p>
+      <label className="personal-view-choice">
+        <AppChoiceInput type="checkbox" checked={allowSparePartLookups} disabled={saving}
+          onChange={event => setAllowSparePartLookups(event.target.checked)} />
+        <span>
+          <strong>{t("settings.articleSearch.sparePartLookup")}</strong>
+          <small>{t("settings.articleSearch.sparePartLookupHelp")}</small>
+        </span>
+      </label>
+      {lookupPreferenceFailed && <p role="alert">{t("settings.articleSearch.sparePartLookupSaveFailed")}</p>}
       {loading && <p role="status">{t("app.init")}</p>}
       {failed && <div role="alert"><p>{t("setup.personalView.failed")}</p>
         <button type="button" className="secondary-button" disabled={saving} onClick={() => setLoadRevision(value => value + 1)}>{t("common.refresh")}</button>
       </div>}
       <div className="personal-view-actions">
         <button type="submit" className="primary-button" disabled={saving || loading || !preferences}>{t(saving ? "settings.sidebarProfile.saving" : "setup.personalView.start")}</button>
-        <button type="button" className="secondary-button" disabled={saving} onClick={onComplete}>{t("setup.personalView.later")}</button>
+        <button type="button" className="secondary-button" disabled={saving} onClick={() => complete(false)}>{t("setup.personalView.later")}</button>
       </div>
     </form>
   </section></main>;

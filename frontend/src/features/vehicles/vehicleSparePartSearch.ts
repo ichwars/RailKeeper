@@ -1,20 +1,63 @@
 import {
   api,
+  type ArticleSearchInput,
   type ArticleSearchResponse,
   type ArticleSearchSparePart,
   type Vehicle,
   type VehicleSparePart,
   type VehicleSparePartInput
 } from "../../shared/api";
+import { externalSparePartLookupsAllowed } from "../../shared/articleSearch/articleSearchPreferences";
 import { sourceDisplayName } from "./articleSearch";
 import { strictCleanSparePartDescription } from "./VehicleSparePartsTab";
-import { sparePartCatalogKey, sparePartSearchCandidateMatches } from "./vehicleSpareParts";
+import {
+  sparePartCatalogKey, sparePartLookupMode, sparePartSearchCandidateMatches,
+  sparePartSearchSourcesForLookup, sparePartStatusCandidate
+} from "./vehicleSpareParts";
 import { sanitizeArticleSearchResponse } from "./vehicleViewModel";
 
 type SparePartImportPlan = {
   creates: Map<string, VehicleSparePartInput>;
   updates: Map<string, { id: string; input: VehicleSparePartInput }>;
 };
+
+export async function requestSparePartLookup(input: ArticleSearchInput, signal: AbortSignal) {
+  signal.throwIfAborted();
+  if (!externalSparePartLookupsAllowed()) throw new DOMException("", "AbortError");
+  const response = await api.articleSearch(input, signal);
+  signal.throwIfAborted();
+  return response;
+}
+
+export async function searchLinkedSparePartStatuses(vehicle: Vehicle, parts: VehicleSparePart[], signal: AbortSignal) {
+  const mode = sparePartLookupMode(vehicle);
+  const search = (articleNumber: string) => requestSparePartLookup({
+    manufacturer: vehicle.manufacturer,
+    articleNumber,
+    name: "",
+    gauge: "",
+    searchSources: sparePartSearchSourcesForLookup(),
+    fields: {
+      manufacturer: vehicle.manufacturer || "",
+      articleNumber,
+      vehicleArticleNumber: vehicle.articleNumber || "",
+      sparePartLookup: mode
+    }
+  }, signal);
+  const statuses: Record<string, ArticleSearchSparePart> = {};
+  const addStatus = (part: VehicleSparePart, response: ArticleSearchResponse) => {
+    const status = sparePartStatusCandidate(part, response);
+    if (status?.availability || status?.price || status?.url) statuses[part.id] = status;
+  };
+  if (mode) {
+    const response = await search(vehicle.articleNumber || parts[0]?.articleNumber || "");
+    parts.forEach(part => addStatus(part, response));
+  } else {
+    const batch = parts.filter(part => part.articleNumber?.trim()).slice(0, 4);
+    await Promise.allSettled(batch.map(async part => addStatus(part, await search(part.articleNumber || ""))));
+  }
+  return statuses;
+}
 
 export function buildSparePartImportPlan(
   vehicle: Pick<Vehicle, "spareParts">,
@@ -69,26 +112,29 @@ export function buildSparePartImportPlan(
 export async function searchStoredSpareParts(
   vehicle: Pick<Vehicle, "manufacturer">,
   storedParts: VehicleSparePart[],
-  searchSources: string[]
+  searchSources: string[],
+  signal: AbortSignal
 ) {
   const responses: { part: VehicleSparePart; response: ArticleSearchResponse }[] = [];
   let failedSearches = 0;
   for (let index = 0; index < storedParts.length; index += 3) {
+    signal.throwIfAborted();
     const batchResults = await Promise.allSettled(storedParts.slice(index, index + 3).map((part) =>
-      api.articleSearch({
+      requestSparePartLookup({
         manufacturer: vehicle.manufacturer,
         articleNumber: part.articleNumber || "",
         name: "",
         gauge: "",
         searchSources,
         fields: { manufacturer: vehicle.manufacturer || "", articleNumber: part.articleNumber || "" }
-      }).then((response) => ({ part, response }))
+      }, signal).then((response) => ({ part, response }))
     ));
     batchResults.forEach((result) => {
       if (result.status === "fulfilled") responses.push(result.value);
       else failedSearches += 1;
     });
   }
+  signal.throwIfAborted();
 
   const parts = new Map<string, ArticleSearchSparePart>();
   responses.forEach(({ part, response }) => {

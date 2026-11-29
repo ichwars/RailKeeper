@@ -25,8 +25,15 @@ Der Standard ist `%LOCALAPPDATA%\RailKeeper\data`. Er liegt außerhalb des austa
 Bei Paketen mit WebView2 öffnet nur `Start RailKeeper.exe` das eigene RailKeeper-Fenster.
 `RailKeeper.exe` ist der Server. Schließe das Programmfenster über **X** oder **Alt+F4**.
 Die minimierte Konsole schließt sich, sobald RailKeeper beendet ist.
+
+Beim ersten Start mit Datenschutzhinweis zeigt `Start RailKeeper.exe` den Hinweis vor WebView2
+an. Du kannst **Im RailKeeper-Fenster starten**, **Im Standardbrowser starten** oder
+**Abbrechen** wählen. Beide Startwege nutzen denselben Datenordner. RailKeeper merkt
+sich den Hinweis pro Windows-Konto und Textfassung, sobald du das RailKeeper-Fenster
+wählst und WebView2 verfügbar ist.
+
 Fehlt WebView2, installiere die [Evergreen Runtime von Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/#download-section)
-oder starte `start-railkeeper.bat` im Terminal, um RailKeeper im Standardbrowser zu öffnen.
+oder öffne RailKeeper über die Browseroption im Dialog oder per `start-railkeeper.bat` im Terminal.
 Ein Start im Browser, auch bei älteren Paketen, endet über **Strg+C** in der Konsole.
 
 ## Docker: auf deinem eigenen Rechner oder Server

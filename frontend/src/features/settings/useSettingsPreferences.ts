@@ -4,6 +4,7 @@ import { availableStartView } from "../../app/navigationAvailability";
 import { applySidebarProfile, type SidebarProfile } from "../../app/sidebarPreferences";
 import { captureSidebarRead, saveSidebarPreference, sidebarSaveChangedEvent, sidebarSaveState } from "../../app/sidebarSaving";
 import { api, captureSessionGuard, type SystemPrinters } from "../../shared/api";
+import { notifyArticleSearchPreferences } from "../../shared/articleSearch/articleSearchPreferences";
 import { observeAction } from "../../shared/asyncAction";
 import {
   applyStoredThemeOptions, applyThemePreference, readThemePreference, themePreferenceKey,
@@ -93,7 +94,10 @@ export function useSettingsPreferences(username: string) {
         store(localSettingKeys.lightAccent, setLightAccent);
         store(localSettingKeys.lightStyle, setLightStyle);
         applyStoredThemeOptions();
-        store(articleSearchSettingKey, (value) => setArticleSearchEnabled(value !== "false"));
+        store(articleSearchSettingKey, (value) => {
+          setArticleSearchEnabled(value !== "false");
+          notifyArticleSearchPreferences();
+        });
         const sourceValue = settings[articleSearchSourcesSettingKey];
         if (sourceValue) {
           try {
@@ -192,6 +196,7 @@ export function useSettingsPreferences(username: string) {
   const updateArticleSearchEnabled = (enabled: boolean) => {
     setArticleSearchEnabled(enabled);
     window.localStorage.setItem(articleSearchSettingKey, String(enabled));
+    notifyArticleSearchPreferences();
     saveProfileSetting(articleSearchSettingKey, String(enabled));
   };
   const updateArticleSearchSource = (source: string, enabled: boolean) => {

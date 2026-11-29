@@ -1101,6 +1101,19 @@
   padding: 6px 0 2px;
 }
 
+.spare-part-lookup-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-copy);
+}
+
+.spare-part-lookup-note a {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .spare-parts-section .compact-action {
   min-height: 34px;
   padding: 0 12px;
