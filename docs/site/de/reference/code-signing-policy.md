@@ -47,9 +47,8 @@ die beteiligten Konten auf GitHub und beim Signaturdienst geprüft.
    nennen den Herausgeber aus dem Zertifikat und verlinken die verfügbaren Nachweise.
    [GitHub-Releases](https://github.com/ichwars/RailKeeper/releases)
 
-Nach Aufnahme und Aktivierung nennen die Downloads [SignPath.io](https://about.signpath.io/)
-als kostenlosen Signaturdienst und die [SignPath Foundation](https://signpath.org/)
-als Zertifikatsinhaber.
+Nach Aufnahme und Aktivierung erscheint auf der Start- und Downloadseite der Hinweis
+„Free code signing provided by SignPath.io, certificate by SignPath Foundation“.
 [GitHub-Integration von SignPath](https://docs.signpath.io/trusted-build-systems/github)
 
 ## Einen signierten Download prüfen
@@ -69,15 +68,34 @@ Bei einer Abweichung lass die Datei geschlossen und nutze den privaten Meldeweg.
 
 ## Datenschutzhinweise zu externen Verbindungen
 
+### Erster Start unter Windows
+
+`Start RailKeeper.exe` zeigt den nativen Datenschutzhinweis, bevor WebView2 oder der
+RailKeeper-Server startet. Du kannst **Im RailKeeper-Fenster starten**,
+**Im Standardbrowser starten** oder **Abbrechen** wählen. **X** und **Escape** brechen
+ebenfalls ab, ohne den Server zu starten. Der Browserweg nutzt denselben Datenordner
+und kommt ohne RailKeepers WebView2-Fenster aus. Für den Standardbrowser gelten dessen
+eigene Datenschutzeinstellungen. Wenn die Runtime fehlt, bietet der Starter den
+Browserweg und einen Link zum Microsoft-Download an.
+
+Bei Wahl des RailKeeper-Fensters und verfügbarer Runtime speichert der Starter die
+angezeigte Textfassung lokal pro Windows-Konto, außerhalb der Datenbank und des Backups.
+Der Hinweis erscheint erneut, wenn dieser Eintrag fehlt, ungültig ist oder eine ältere
+Textfassung enthält. Browserwahl und Abbruch speichern keinen Eintrag. Microsofts
+Datenschutzerklärung öffnet sich erst beim Klick auf den Link im Dialog.
+[Windows-Start im Handbuch](../administration/deployment-configuration)
+
+### Welche Verbindungen entstehen?
+
 - **WebView2, Diagnosedaten und SmartScreen.** `Start RailKeeper.exe` verwendet die auf dem PC
-  vorhandene Microsoft Edge WebView2 Evergreen Runtime für das Programmfenster. Das ZIP liefert
-  die Runtime nicht mit. Microsoft erhebt erforderliche Diagnosedaten für den Betrieb der Runtime,
+  vorhandene Microsoft Edge WebView2 Evergreen Runtime für das Programmfenster. Die Runtime wird
+  separat bereitgestellt und vom Starter nicht installiert. Microsoft erhebt erforderliche Diagnosedaten,
   auch wenn optionale Diagnosedaten in Windows ausgeschaltet sind. Optionale Diagnosedaten
   steuerst du unter **Einstellungen > Datenschutz und Sicherheit > Diagnose und Feedback** in Windows 11.
   Bei einem Absturz der Runtime können Absturzdaten an Microsoft gesendet werden.
   Microsoft Defender SmartScreen ist in WebView2 standardmäßig aktiv. SmartScreen erhebt
   Informationen und sendet sie zur Prüfung der Reputation von Webinhalten an Microsoft.
-  Mit `start-railkeeper.bat` öffnet RailKeeper die Oberfläche im Standardbrowser.
+  Die Browserwahl ändert keine Windows-Diagnose- oder SmartScreen-Einstellungen.
   [WebView2-Datenschutz](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy) ·
   [Datenschutzerklärung von Microsoft](https://www.microsoft.com/de-de/privacy/privacystatement)
 - **Updates und Downloads.** Eine manuelle Updatesuche ruft öffentliche Release-Daten
@@ -85,14 +103,22 @@ Bei einer Abweichung lass die Datei geschlossen und nutze den privaten Meldeweg.
   Der Browser lädt das ausgewählte ZIP direkt von GitHub.
   [Updates und Betrieb](../administration/system-operations) ·
   [Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
-- **Artikelsuche.** Bei einer gestarteten Suche verarbeitet RailKeeper die Suchangaben,
+- **Artikelsuche.** Bei einer allgemeinen Artikelsuche verarbeitet RailKeeper die Suchangaben,
   etwa Hersteller, Artikelnummer oder EAN. Je nach gewählten Quellen gehen daraus
   abgeleitete Suchbegriffe an DuckDuckGo, und RailKeeper ruft externe Anbieter-, Ergebnis-
   oder Dokumentseiten ab. Die Artikelsuche kann im jeweiligen Browser deaktiviert werden.
   [Artikelsuche und Einstellungen](../guide/vehicles/search-and-spares) ·
   [Datenschutzerklärung von DuckDuckGo](https://duckduckgo.com/privacy)
-- **Freiwillige Fehlerberichte.** Ist das Formular eingerichtet, werden abgesendete Berichte
-  als GitHub-Issue angelegt. Prüfe die Vorschau vor dem Absenden. Diagnosedaten lassen sich
+- **Externe Ersatzteilabfragen.** Automatische Preis- und Verfügbarkeitsabfragen, Einzel- und
+  Sammelsuchen können Hersteller und Artikelnummern an externe Quellen senden. Sie sind
+  auch nach einem Upgrade standardmäßig aus. Die Freigabe erfolgt in der Ersteinrichtung
+  oder unter **Einstellungen > Allgemein > Artikeldaten-Websuche** und gilt pro Browserprofil
+  und RailKeeper-Adresse. Eine ausgeschaltete allgemeine Websuche sperrt sie ebenfalls.
+  [Ersatzteilsuche und Einstellungen](../guide/vehicles/search-and-spares#ein-gespeichertes-ersatzteil-nachschlagen)
+- **Freiwillige Fehlerberichte.** Richtet der Betreiber die GitHub-Anbindung ein, prüft
+  der Server beim Start die konfigurierten GitHub-Berechtigungen. Beim Absenden wird der
+  Berichtsinhalt übertragen und als GitHub-Issue angelegt. Prüfe die Vorschau vorher.
+  Diagnosedaten lassen sich
   abwählen und Screenshots sind freiwillig. Für weitere Felder und die Sichtbarkeit der Daten
   gilt die Anleitung zum Meldeformular.
   [Fehlerberichte und übermittelte Daten](../guide/settings/bug-reporting) ·
@@ -102,11 +128,13 @@ Bei einer Abweichung lass die Datei geschlossen und nutze den privaten Meldeweg.
 
 1. Prüfe unter **Einstellungen > Allgemein** den aktiven Datenordner. Wenn du deine Daten
    behalten möchtest, speichere ein Backup außerhalb des Programmordners.
-2. Beende RailKeeper mit **X** im Programmfenster oder beim Start per Batch-Datei mit
+2. Beende RailKeeper mit **X** im Programmfenster oder beim Browserstart mit
    **Strg+C** in der Konsole. Lösche dann den entpackten Programmordner. Liegt ein Datenordner
    darin, verschiebe oder sichere ihn vorher.
 3. Der separate Datenordner liegt standardmäßig unter `%LOCALAPPDATA%\RailKeeper\data`.
    Lösche ihn oder den von dir gewählten Datenordner nur, wenn du die lokalen Daten entfernen möchtest.
    Unter `%LOCALAPPDATA%\RailKeeper\WebView2` liegen die Fensterprofile für RailKeeper.
    Lösche diesen Ordner nur, wenn du alle RailKeeper-Fensterprofile dieses Windows-Kontos
-   entfernen möchtest. Die gemeinsam genutzte Microsoft WebView2 Runtime kann installiert bleiben.
+   entfernen möchtest. Lösche bei Bedarf auch die Datei
+   `%LOCALAPPDATA%\RailKeeper\webview2-privacy-notice`, um den lokalen Hinweisstatus zu entfernen.
+   Die gemeinsam genutzte Microsoft WebView2 Runtime kann installiert bleiben.
