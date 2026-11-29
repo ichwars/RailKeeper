@@ -144,9 +144,9 @@ def startup_dialog(launcher, address, cache):
     deadline = time.monotonic() + 5
     while True:
         texts = dialog_texts(dialog)
-        if any(labels <= texts for labels in choices) and any("SmartScreen" in label for label in texts):
+        if any(labels <= texts for labels in choices):
             break
-        require(time.monotonic() < deadline, f"Privacy notice choices or Microsoft disclosure missing: {ascii(sorted(texts))}")
+        require(time.monotonic() < deadline, f"Privacy notice choices missing: {ascii(sorted(texts))}")
         time.sleep(0.1)
     require(not (cache / "RailKeeper" / "WebView2").exists(),
             "WebView2 created a profile before a startup choice.")
@@ -314,8 +314,33 @@ def assert_batch_failure_returns_to_prompt(package, working_dir):
     print("The batch launcher returned exit code 1 and restored the calling Command Prompt's directory.")
 
 
+def assert_packaged_disclosures(package):
+    # Windows draws the task dialog's body without exposing it through WM_GETTEXT.
+    # Check that the real packaged starter contains both versions of the notice.
+    executable = (package / "Start RailKeeper.exe").read_bytes()
+    for disclosure in (
+        "Microsoft erhält erforderliche Diagnosedaten",
+        "Bei Abstürzen können Absturzdaten an Microsoft gehen.",
+        "Microsoft Defender SmartScreen prüft Webinhalte",
+        "Microsoft receives required diagnostic data",
+        "Crashes may send crash data to Microsoft.",
+        "Microsoft Defender SmartScreen checks web content",
+    ):
+        require(disclosure.encode() in executable, f"Missing disclosure in the packaged starter: {ascii(disclosure)}")
+    print("The packaged launcher contains the German and English Microsoft disclosures.")
+
+
+def use_isolated_address():
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        address = f"127.0.0.1:{listener.getsockname()[1]}"
+    os.environ["RAILKEEPER_ADDR"] = address
+    return address
+
+
 def main():
     package = Path(sys.argv[1]).resolve(strict=True)
+    assert_packaged_disclosures(package)
     require_win32(free_console(), "Detach from the test runner console")
     with tempfile.TemporaryDirectory(prefix="railkeeper-launcher-data-") as root:
         root = Path(root)
@@ -325,34 +350,32 @@ def main():
         os.environ.update(LOCALAPPDATA=str(cache), RAILKEEPER_OPEN_BROWSER="false")
         data = root / "Shared collection"
         data.mkdir()
-        with socket.socket() as listener:
-            listener.bind(("127.0.0.1", 0))
-            address = f"127.0.0.1:{listener.getsockname()[1]}"
-        os.environ.update(RAILKEEPER_ADDR=address, RAILKEEPER_DATA_DIR=str(data))
+        os.environ["RAILKEEPER_DATA_DIR"] = str(data)
+        address = use_isolated_address()
         assert_privacy_cancellation(package, address, data, cache, receipt, action="Cancel")
         receipt.write_bytes(b"0\n")
         assert_privacy_cancellation(package, address, data, cache, receipt, action="X")
         receipt.write_bytes(b"invalid")
         assert_privacy_cancellation(package, address, data, cache, receipt, action="Escape")
         receipt.unlink()
-        assert_launcher_lifecycle(package, address, data, shutdown="Ctrl+C", cache=cache, choice=START_BROWSER)
+        assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown="Ctrl+C",
+                                  cache=cache, choice=START_BROWSER)
         require(not receipt.exists(), "Browser mode recorded an acknowledgement for WebView2.")
+        address = use_isolated_address()
         no_runtime = dict(os.environ, WEBVIEW2_BROWSER_EXECUTABLE_FOLDER=str(root / "Missing runtime"))
-        assert_launcher_lifecycle(package, address, data, shutdown="Ctrl+C", cache=cache, choice=START_BROWSER,
-                                  env=no_runtime)
+        assert_launcher_lifecycle(package, address, data, shutdown="Ctrl+C", cache=cache,
+                                  choice=START_BROWSER, env=no_runtime)
         require(not receipt.exists(), "Browser mode with a runtime override recorded an acknowledgement.")
-        assert_launcher_lifecycle(package, address, data, shutdown="window X", cache=cache, choice=START_DESKTOP)
+        assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown="window X",
+                                  cache=cache, choice=START_DESKTOP)
         require(receipt.read_bytes() == b"1\n", "The desktop choice did not record the current notice version.")
-        assert_launcher_lifecycle(package, address, data, shutdown="window X")
+        assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown="window X")
         print("Desktop mode reused the browser's data and skipped the acknowledged notice on restart.")
         for shutdown in ("Ctrl+C", "pipe"):
             data = Path(root) / shutdown
             data.mkdir()
-            with socket.socket() as listener:
-                listener.bind(("127.0.0.1", 0))
-                address = f"127.0.0.1:{listener.getsockname()[1]}"
-            os.environ.update(RAILKEEPER_ADDR=address, RAILKEEPER_DATA_DIR=str(data))
-            assert_launcher_lifecycle(package, address, data, shutdown=shutdown)
+            os.environ["RAILKEEPER_DATA_DIR"] = str(data)
+            assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown=shutdown)
         assert_batch_failure_returns_to_prompt(package, Path(root))
 
 
