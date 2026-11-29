@@ -25,15 +25,17 @@ In packages with WebView2, only `Start RailKeeper.exe` opens the dedicated RailK
 `RailKeeper.exe` runs the server. Close the application window with **X** or **Alt+F4**.
 The minimized console closes once RailKeeper has exited.
 
-On the first launch with the privacy notice, `Start RailKeeper.exe` shows it before loading
-WebView2. Choose **Start in the RailKeeper window**, **Start in the default browser**, or
-**Cancel**. Both launch paths use the same data folder. RailKeeper remembers the notice per
-Windows account and notice version when you choose the RailKeeper window and WebView2 is present.
+In packages with the full privacy notice, `Start RailKeeper.exe` shows it offline before
+starting the server or loading WebView2. You can scroll through it and switch between
+German and English. The ZIP also includes `PRIVACY-Windows.de.txt` and
+`PRIVACY-Windows.en.txt`, including for direct browser launches via `start-railkeeper.bat`.
 
-If WebView2 is missing, install the
-[Evergreen Runtime from Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/#download-section)
-or use the browser option in the dialog or `start-railkeeper.bat` in a terminal.
-For browser-based starts, including older packages, press **Ctrl+C** in the console to exit.
+Choose **Start in the RailKeeper window**, **Start in the default browser**, or **Cancel**.
+**X** and **Esc** also cancel startup. Both start options use the same data folder. The browser
+option opens the local address in your current Windows default browser and is available even
+if WebView2 is missing. RailKeeper remembers the displayed notice version per Windows account
+when you choose the RailKeeper window and WebView2 is available. If the text changes, the notice
+appears again. For browser-based starts, press **Ctrl+C** in the console to exit.
 
 ## Docker: on your computer or server
 

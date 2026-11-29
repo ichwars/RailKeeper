@@ -11,6 +11,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+from textwrap import dedent
 import time
 import urllib.error
 import urllib.request
@@ -25,6 +26,7 @@ def api(dll, name, result, *args):
 
 kernel = ct.WinDLL("kernel32", use_last_error=True)
 user = ct.WinDLL("user32", use_last_error=True)
+shell = ct.WinDLL("shlwapi", use_last_error=True)
 attach_console = api(kernel, "AttachConsole", win.BOOL, win.DWORD)
 free_console = api(kernel, "FreeConsole", win.BOOL)
 console_window = api(kernel, "GetConsoleWindow", win.HWND)
@@ -41,7 +43,6 @@ terminate_process = api(kernel, "TerminateProcess", win.BOOL, win.HANDLE, win.UI
 close_handle = api(kernel, "CloseHandle", win.BOOL, win.HANDLE)
 enum_windows_callback = ct.WINFUNCTYPE(win.BOOL, win.HWND, win.LPARAM)
 enum_windows = api(user, "EnumWindows", win.BOOL, enum_windows_callback, win.LPARAM)
-enum_child_windows = api(user, "EnumChildWindows", win.BOOL, win.HWND, enum_windows_callback, win.LPARAM)
 window_pid = api(user, "GetWindowThreadProcessId", win.DWORD, win.HWND, ct.POINTER(win.DWORD))
 get_window_class = api(user, "GetClassNameW", ct.c_int, win.HWND, win.LPWSTR, ct.c_int)
 get_window_text = api(user, "GetWindowTextW", ct.c_int, win.HWND, win.LPWSTR, ct.c_int)
@@ -49,6 +50,13 @@ is_visible = api(user, "IsWindowVisible", win.BOOL, win.HWND)
 post_message = api(user, "PostMessageW", win.BOOL, win.HWND, win.UINT, win.WPARAM, win.LPARAM)
 is_window = api(user, "IsWindow", win.BOOL, win.HWND)
 is_minimized = api(user, "IsIconic", win.BOOL, win.HWND)
+get_dialog_item = api(user, "GetDlgItem", win.HWND, win.HWND, ct.c_int)
+get_next_tab_item = api(user, "GetNextDlgTabItem", win.HWND, win.HWND, win.HWND, win.BOOL)
+get_window_style = api(user, "GetWindowLongW", win.LONG, win.HWND, ct.c_int)
+get_window_rect = api(user, "GetWindowRect", win.BOOL, win.HWND, ct.POINTER(win.RECT))
+get_dpi = api(user, "GetDpiForWindow", win.UINT, win.HWND)
+assoc_query_string = api(shell, "AssocQueryStringW", win.LONG, win.DWORD, win.DWORD,
+                         win.LPCWSTR, win.LPCWSTR, win.LPWSTR, ct.POINTER(win.DWORD))
 send_message_timeout = api(user, "SendMessageTimeoutW", win.LPARAM, win.HWND, win.UINT, win.WPARAM,
                            win.LPARAM, win.UINT, win.UINT, ct.POINTER(ct.c_size_t))
 
@@ -61,11 +69,26 @@ CTRL_C_EVENT = 0
 WM_CLOSE = 0x0010
 WM_GETTEXT = 0x000D
 WM_KEYDOWN = 0x0100
+WM_COMMAND = 0x0111
+EM_SCROLL = 0x00B5
+EM_GETFIRSTVISIBLELINE = 0x00CE
+SB_PAGEDOWN = 3
+GWL_STYLE = -16
+ES_READONLY = 0x0800
+WS_VSCROLL = 0x00200000
+ASSOCF_IS_PROTOCOL = 0x1000
+ASSOCSTR_EXECUTABLE = 2
 VK_ESCAPE = 0x1B
-TDM_CLICK_BUTTON = 0x0400 + 102
 START_DESKTOP = 100
 START_BROWSER = 101
 CANCEL_START = 2
+PRIVACY_TEXT = 102
+PRIVACY_GERMAN = 104
+PRIVACY_ENGLISH = 105
+CHOICES = {
+    "de": ("Im RailKeeper-Fenster starten", "Im Standardbrowser starten", "Abbrechen"),
+    "en": ("Start in the RailKeeper window", "Start in the default browser", "Cancel"),
+}
 
 
 def require(ok, message):
@@ -120,36 +143,37 @@ def health(address):
         return False
 
 
-def dialog_texts(dialog):
-    texts = set()
+def dialog_message(hwnd, message, value=0, arg=0):
+    result = ct.c_size_t()
+    require_win32(send_message_timeout(hwnd, message, value, arg, 2, 1000, ct.byref(result)),
+                  f"Send dialog message {message:#x}")
+    return result.value
 
-    @enum_windows_callback
-    def read_control(hwnd, _):
-        text = ct.create_unicode_buffer(4096)
-        length = ct.c_size_t()
-        if send_message_timeout(hwnd, WM_GETTEXT, len(text), ct.addressof(text), 2, 500, ct.byref(length)):
-            if length.value:
-                texts.add(text.value)
-        return True
 
-    enum_child_windows(dialog, read_control, 0)
-    return texts
+def control_text(hwnd):
+    text = ct.create_unicode_buffer(16384)
+    dialog_message(hwnd, WM_GETTEXT, len(text), ct.addressof(text))
+    return text.value
+
+
+def dialog_control(dialog, identifier):
+    control = get_dialog_item(dialog, identifier)
+    require(control and is_visible(control), f"Missing visible dialog control {identifier}")
+    return control
+
+
+def window_rect(hwnd):
+    bounds = win.RECT()
+    require_win32(get_window_rect(hwnd, ct.byref(bounds)), "Read the dialog control bounds")
+    return bounds
 
 
 def startup_dialog(launcher, address, cache):
     wait_until(lambda: find_window(launcher.pid, "#32770"), "The native startup dialog did not appear.")
     dialog = find_window(launcher.pid, "#32770")
-    choices = (
-        {"Im RailKeeper-Fenster starten", "Im Standardbrowser starten", "Abbrechen"},
-        {"Start in the RailKeeper window", "Start in the default browser", "Cancel"},
-    )
-    deadline = time.monotonic() + 5
-    while True:
-        texts = dialog_texts(dialog)
-        if any(labels <= texts for labels in choices):
-            break
-        require(time.monotonic() < deadline, f"Privacy notice choices missing: {ascii(sorted(texts))}")
-        time.sleep(0.1)
+    text = dialog_control(dialog, PRIVACY_TEXT)
+    wait_until(lambda: control_text(text).startswith("RailKeeper"),
+               "The native dialog did not populate the notice.")
     require(not (cache / "RailKeeper" / "WebView2").exists(),
             "WebView2 created a profile before a startup choice.")
     require(not health(address), "RailKeeper started listening before a startup choice.")
@@ -162,14 +186,123 @@ def startup_dialog(launcher, address, cache):
     return dialog
 
 
-def assert_privacy_cancellation(package, address, data, cache, receipt, *, action):
+def capture_notice(dialog, locale):
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    output = Path("output/windows-baseline-launcher").resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    bounds = window_rect(dialog)
+    script = dedent(f"""
+    $ErrorActionPreference = "Stop"
+    Add-Type -AssemblyName System.Drawing
+    Add-Type -TypeDefinition @'
+    using System;
+    using System.Runtime.InteropServices;
+    public static class RailKeeperCapture {{
+        [DllImport("user32.dll")]
+        public static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
+    }}
+    '@
+    $bitmap = [Drawing.Bitmap]::new({bounds.right - bounds.left}, {bounds.bottom - bounds.top})
+    $graphics = [Drawing.Graphics]::FromImage($bitmap)
+    try {{
+        $dc = $graphics.GetHdc()
+        try {{
+            if (-not [RailKeeperCapture]::PrintWindow([IntPtr]::new({dialog}), $dc, 2)) {{ exit 1 }}
+        }} finally {{ $graphics.ReleaseHdc($dc) }}
+        $bitmap.Save($env:RK_TEST_NOTICE_SCREENSHOT, [Drawing.Imaging.ImageFormat]::Png)
+    }} finally {{
+        $graphics.Dispose()
+        $bitmap.Dispose()
+    }}
+    """)
+    result = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
+        env=dict(os.environ, RK_TEST_NOTICE_SCREENSHOT=str(output / f"native-notice-{locale}.png")),
+        creationflags=subprocess.CREATE_NO_WINDOW, timeout=20,
+    )
+    if result.returncode:
+        print(f"Could not capture the {locale} native notice (exit {result.returncode}).")
+
+
+def assert_visible_disclosures(dialog, package):
+    text = dialog_control(dialog, PRIVACY_TEXT)
+    style = get_window_style(text, GWL_STYLE)
+    require(style & (ES_READONLY | WS_VSCROLL) == ES_READONLY | WS_VSCROLL,
+            "The notice text must be read-only and vertically scrollable.")
+    actions = [dialog_control(dialog, action) for action in (START_DESKTOP, START_BROWSER, CANCEL_START)]
+    require(get_next_tab_item(dialog, text, False) == actions[0] and
+            get_next_tab_item(dialog, actions[0], False) == actions[1],
+            "Tab order does not lead from the notice to both startup choices.")
+    bounds = window_rect(dialog)
+    for action in actions:
+        button = window_rect(action)
+        require(bounds.left < button.left < button.right < bounds.right and
+                window_rect(text).bottom < button.top < button.bottom < bounds.bottom,
+                "A startup action is clipped or overlaps the notice.")
+    for locale, identifier in (("de", PRIVACY_GERMAN), ("en", PRIVACY_ENGLISH)):
+        dialog_message(dialog, WM_COMMAND, identifier)
+        notice = (package / f"PRIVACY-Windows.{locale}.txt").read_text(encoding="utf-8").rstrip("\n")
+        require(control_text(text).replace("\r\n", "\n") == notice,
+                f"The visible {locale} notice differs from the full offline ZIP text.")
+        require(tuple(map(control_text, actions)) == CHOICES[locale],
+                f"The {locale} notice did not show all startup choices.")
+        capture_notice(dialog, locale)
+        before = dialog_message(text, EM_GETFIRSTVISIBLELINE)
+        dialog_message(text, EM_SCROLL, SB_PAGEDOWN)
+        require(dialog_message(text, EM_GETFIRSTVISIBLELINE) > before,
+                f"The {locale} notice did not scroll to its later paragraphs.")
+    print(f"Both complete ZIP notices are visible and scrollable at {get_dpi(dialog)} DPI, with all choices in bounds.")
+
+
+def default_browser_executable():
+    path = ct.create_unicode_buffer(32768)
+    size = win.DWORD(len(path))
+    result = assoc_query_string(ASSOCF_IS_PROTOCOL, ASSOCSTR_EXECUTABLE, "http", None, path, ct.byref(size))
+    require(result == 0 and path.value, f"Could not resolve the runner's default HTTP browser: {result:#x}")
+    return Path(path.value)
+
+
+def assert_default_browser_connection(port):
+    browser = default_browser_executable()
+    # Only query sockets to this run's isolated address. Match the actual executable resolved by
+    # Windows rather than assuming a particular browser or accepting a connection from the probe.
+    result = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+         f"""
+         $deadline = [DateTime]::UtcNow.AddSeconds(40)
+         do {{
+           $connections = Get-NetTCPConnection -RemoteAddress 127.0.0.1 -RemotePort {port} -State Established -ErrorAction SilentlyContinue
+           foreach ($connection in $connections) {{
+             $process = Get-Process -Id $connection.OwningProcess -ErrorAction SilentlyContinue
+             if ($process.Path -ieq $env:RK_TEST_DEFAULT_BROWSER) {{
+               $process.Path
+               exit 0
+             }}
+           }}
+           Start-Sleep -Milliseconds 200
+         }} while ([DateTime]::UtcNow -lt $deadline)
+         exit 1
+         """],
+        capture_output=True, text=True, timeout=55, creationflags=subprocess.CREATE_NO_WINDOW,
+        env=dict(os.environ, RK_TEST_DEFAULT_BROWSER=str(browser)),
+    )
+    require(result.returncode == 0 and Path(result.stdout.strip()) == browser,
+            f"The registered HTTP browser ({browser}) did not connect to 127.0.0.1:{port}: {result.stderr.strip()}")
+    print(f"The registered HTTP browser ({browser.name}) connected to 127.0.0.1:{port}.")
+
+
+def assert_privacy_cancellation(package, address, data, cache, receipt, *, action, check_text=False):
     previous = receipt.read_bytes() if receipt.exists() else None
     with subprocess.Popen([str(package / "Start RailKeeper.exe")], cwd=data) as launcher:
         try:
             dialog = startup_dialog(launcher, address, cache)
-            message, value = {"Cancel": (TDM_CLICK_BUTTON, CANCEL_START),
+            if check_text:
+                assert_visible_disclosures(dialog, package)
+            message, value = {"Cancel": (WM_COMMAND, CANCEL_START),
                               "X": (WM_CLOSE, 0), "Escape": (WM_KEYDOWN, VK_ESCAPE)}[action]
-            require_win32(post_message(dialog, message, value, 1 if action == "Escape" else 0),
+            target = dialog_control(dialog, PRIVACY_TEXT) if action == "Escape" else dialog
+            require_win32(post_message(target, message, value, 1 if action == "Escape" else 0),
                           f"Dismiss the startup dialog with {action}")
             require(launcher.wait(timeout=10) == 0, f"{action} did not exit the launcher cleanly.")
             require(not health(address) and not (data / "railkeeper.db").exists(),
@@ -187,7 +320,7 @@ def assert_launcher_lifecycle(package, address, working_dir, *, shutdown, cache=
     try:
         if choice is not None:
             dialog = startup_dialog(launcher, address, cache)
-            require_win32(post_message(dialog, TDM_CLICK_BUTTON, choice, 0), "Select the startup mode")
+            require_win32(post_message(dialog, WM_COMMAND, choice, 0), "Select the startup mode")
         browser = choice == START_BROWSER
         assert_server_lifecycle(package, address, launcher, shutdown=shutdown, browser=browser)
         if browser:
@@ -238,6 +371,8 @@ def assert_server_lifecycle(package, address, launcher, *, shutdown, browser):
         require(setup["setupRequired"] and setup["setupCodeRequired"] is False,
                 "The local Windows launcher did not offer setup without a code.")
         if browser:
+            if os.environ["RAILKEEPER_OPEN_BROWSER"] == "true":
+                assert_default_browser_connection(port)
             command_line = subprocess.check_output(
                 ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
                  f'(Get-CimInstance Win32_Process -Filter "ProcessId = {pid}").CommandLine'],
@@ -328,22 +463,6 @@ def assert_batch_failure_returns_to_prompt(package, working_dir):
     print("The batch launcher returned exit code 1 and restored the calling Command Prompt's directory.")
 
 
-def assert_packaged_disclosures(package):
-    # Windows draws the task dialog's body without exposing it through WM_GETTEXT.
-    # Check that the real packaged starter contains both versions of the notice.
-    executable = (package / "Start RailKeeper.exe").read_bytes()
-    for disclosure in (
-        "Microsoft erhält erforderliche Diagnosedaten",
-        "Bei Abstürzen können Absturzdaten an Microsoft gehen.",
-        "Microsoft Defender SmartScreen prüft Webinhalte",
-        "Microsoft receives required diagnostic data",
-        "Crashes may send crash data to Microsoft.",
-        "Microsoft Defender SmartScreen checks web content",
-    ):
-        require(disclosure.encode() in executable, f"Missing disclosure in the packaged starter: {ascii(disclosure)}")
-    print("The packaged launcher contains the German and English Microsoft disclosures.")
-
-
 def use_isolated_address():
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -354,7 +473,6 @@ def use_isolated_address():
 
 def main():
     package = Path(sys.argv[1]).resolve(strict=True)
-    assert_packaged_disclosures(package)
     require_win32(free_console(), "Detach from the test runner console")
     with tempfile.TemporaryDirectory(prefix="railkeeper-launcher-data-") as root:
         root = Path(root)
@@ -366,14 +484,16 @@ def main():
         data.mkdir()
         os.environ["RAILKEEPER_DATA_DIR"] = str(data)
         address = use_isolated_address()
-        assert_privacy_cancellation(package, address, data, cache, receipt, action="Cancel")
-        receipt.write_bytes(b"0\n")
+        assert_privacy_cancellation(package, address, data, cache, receipt, action="Cancel", check_text=True)
+        receipt.write_bytes(b"1\n")
         assert_privacy_cancellation(package, address, data, cache, receipt, action="X")
         receipt.write_bytes(b"invalid")
         assert_privacy_cancellation(package, address, data, cache, receipt, action="Escape")
         receipt.unlink()
+        os.environ["RAILKEEPER_OPEN_BROWSER"] = "true"
         assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown="Ctrl+C",
                                   cache=cache, choice=START_BROWSER)
+        os.environ["RAILKEEPER_OPEN_BROWSER"] = "false"
         require(not receipt.exists(), "Browser mode recorded an acknowledgement for WebView2.")
         address = use_isolated_address()
         no_runtime = dict(os.environ, WEBVIEW2_BROWSER_EXECUTABLE_FOLDER=str(root / "Missing runtime"))
@@ -382,7 +502,7 @@ def main():
         require(not receipt.exists(), "Browser mode with a runtime override recorded an acknowledgement.")
         assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown="window X",
                                   cache=cache, choice=START_DESKTOP)
-        require(receipt.read_bytes() == b"1\n", "The desktop choice did not record the current notice version.")
+        require(receipt.read_bytes() == b"2\n", "The desktop choice did not record the current notice version.")
         assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown="window X")
         print("Desktop mode reused the browser's data and skipped the acknowledged notice on restart.")
         for shutdown in ("Ctrl+C", "pipe"):

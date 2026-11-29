@@ -17,8 +17,6 @@ const (
 	tdfAllowDialogCancellation = 0x0008
 	tdfUseCommandLinks         = 0x0010
 	tdnHyperlinkClicked        = 3
-	microsoftPrivacyEN         = "https://www.microsoft.com/en-us/privacy/privacystatement"
-	microsoftPrivacyDE         = "https://www.microsoft.com/de-de/privacy/privacystatement"
 	webViewDownload            = "https://developer.microsoft.com/microsoft-edge/webview2/#download-section"
 )
 
@@ -56,53 +54,7 @@ type taskDialogConfig struct {
 	width                         dialogInt
 }
 
-type startupDialogText struct {
-	title, body, desktop, browser, cancel, link, linkLabel string
-}
-
-type startupDialogMode uint8
-
-const (
-	privacyDisclosure startupDialogMode = iota
-	runtimeUnavailable
-)
-
-func startupDialogCopy(german bool, mode startupDialogMode) startupDialogText {
-	if german {
-		text := startupDialogText{
-			title:   "Datenschutz im RailKeeper-Fenster",
-			body:    "Das eigene RailKeeper-Fenster verwendet Microsoft Edge WebView2. Microsoft erhält erforderliche Diagnosedaten auch bei ausgeschalteten optionalen Diagnosedaten. Bei Abstürzen können Absturzdaten an Microsoft gehen. Microsoft Defender SmartScreen prüft Webinhalte und sendet dabei Informationen an Microsoft.\n\nOptionale Diagnosedaten steuerst du in Windows unter Einstellungen > Datenschutz und Sicherheit > Diagnose und Feedback. Du kannst RailKeeper stattdessen im Standardbrowser öffnen.",
-			desktop: "Im RailKeeper-Fenster starten",
-			browser: "Im Standardbrowser starten",
-			cancel:  "Abbrechen",
-			link:    microsoftPrivacyDE, linkLabel: "Datenschutzerklärung von Microsoft",
-		}
-		if mode == runtimeUnavailable {
-			text.title = "Microsoft Edge WebView2 fehlt"
-			text.body = "Für das eigene RailKeeper-Fenster ist die WebView2 Evergreen Runtime erforderlich. Du kannst deine Sammlung im Standardbrowser öffnen."
-			text.desktop = ""
-			text.link, text.linkLabel = webViewDownload, "WebView2 bei Microsoft herunterladen"
-		}
-		return text
-	}
-	text := startupDialogText{
-		title:   "Privacy in the RailKeeper window",
-		body:    "The RailKeeper window uses Microsoft Edge WebView2. Microsoft receives required diagnostic data even when optional diagnostics are off. Crashes may send crash data to Microsoft. Microsoft Defender SmartScreen checks web content and sends information to Microsoft.\n\nControl optional diagnostics in Windows under Settings > Privacy & security > Diagnostics & feedback. You can open RailKeeper in your default browser instead.",
-		desktop: "Start in the RailKeeper window",
-		browser: "Start in the default browser",
-		cancel:  "Cancel",
-		link:    microsoftPrivacyEN, linkLabel: "Microsoft Privacy Statement",
-	}
-	if mode == runtimeUnavailable {
-		text.title = "Microsoft Edge WebView2 is missing"
-		text.body = "The RailKeeper window requires the WebView2 Evergreen Runtime. You can open your collection in your default browser."
-		text.desktop = ""
-		text.link, text.linkLabel = webViewDownload, "Download WebView2 from Microsoft"
-	}
-	return text
-}
-
-func showStartupDialog(mode startupDialogMode) (int32, error) {
+func showRuntimeUnavailableDialog() (int32, error) {
 	if err := taskDialogIndirect.Find(); err != nil {
 		return 0, fmt.Errorf("load the Windows startup dialog: %w", err)
 	}
@@ -115,27 +67,21 @@ func showStartupDialog(mode startupDialogMode) (int32, error) {
 
 	language, _, _ := getUserDefaultUILanguage.Call()
 	german := language&0x3ff == 7
-	text := startupDialogCopy(german, mode)
-	title, instruction, content := wide("RailKeeper"), wide(text.title), wide(text.body)
-	link := uintptr(0)
-	if mode == runtimeUnavailable {
-		link = 2
-	} else if german {
-		link = 1
+	labels := privacyDialogCopy(german)
+	instructionText := "Microsoft Edge WebView2 is missing"
+	bodyText := "The RailKeeper window requires the WebView2 Evergreen Runtime. You can open your collection in your default browser."
+	linkLabel := "Download WebView2 from Microsoft"
+	if german {
+		instructionText = "Microsoft Edge WebView2 fehlt"
+		bodyText = "Für das eigene RailKeeper-Fenster ist die WebView2 Evergreen Runtime erforderlich. Du kannst deine Sammlung im Standardbrowser öffnen."
+		linkLabel = "WebView2 bei Microsoft herunterladen"
 	}
-	footer := wide(fmt.Sprintf(`<a href="%s">%s</a>`, text.link, text.linkLabel))
-	var labels []*uint16
-	var buttons []taskDialogButton
-	for _, action := range []struct {
-		id   uint32
-		text string
-	}{{startupDesktop, text.desktop}, {startupBrowser, text.browser}, {startupCancel, text.cancel}} {
-		if action.text == "" {
-			continue
-		}
-		label := wide(action.text)
-		labels = append(labels, label)
-		buttons = append(buttons, taskDialogButton{packInt(action.id), packPtr(uintptr(unsafe.Pointer(label)))})
+	title, instruction, content := wide("RailKeeper"), wide(instructionText), wide(bodyText)
+	footer := wide(fmt.Sprintf(`<a href="%s">%s</a>`, webViewDownload, linkLabel))
+	browser, cancel := wide(labels.browser), wide(labels.cancel)
+	buttons := [...]taskDialogButton{
+		{packInt(startupBrowser), packPtr(uintptr(unsafe.Pointer(browser)))},
+		{packInt(startupCancel), packPtr(uintptr(unsafe.Pointer(cancel)))},
 	}
 	config := taskDialogConfig{
 		flags:         packInt(tdfEnableHyperlinks | tdfAllowDialogCancellation | tdfUseCommandLinks),
@@ -147,7 +93,6 @@ func showStartupDialog(mode startupDialogMode) (int32, error) {
 		defaultButton: packInt(startupCancel),
 		footer:        packPtr(uintptr(unsafe.Pointer(footer))),
 		callback:      packPtr(startupDialogCallback),
-		callbackData:  packPtr(link),
 	}
 	config.size = packInt(uint32(unsafe.Sizeof(config)))
 	var button int32
@@ -156,7 +101,8 @@ func showStartupDialog(mode startupDialogMode) (int32, error) {
 	runtime.KeepAlive(title)
 	runtime.KeepAlive(instruction)
 	runtime.KeepAlive(content)
-	runtime.KeepAlive(labels)
+	runtime.KeepAlive(browser)
+	runtime.KeepAlive(cancel)
 	runtime.KeepAlive(buttons)
 	runtime.KeepAlive(footer)
 	if int32(result) < 0 {
@@ -165,12 +111,9 @@ func showStartupDialog(mode startupDialogMode) (int32, error) {
 	return button, nil
 }
 
-func handleStartupDialogNotification(hwnd, notification, _, _, link uintptr) uintptr {
+func handleStartupDialogNotification(hwnd, notification, _, _, _ uintptr) uintptr {
 	if notification == tdnHyperlinkClicked {
-		address := [...]string{microsoftPrivacyEN, microsoftPrivacyDE, webViewDownload}
-		if link < uintptr(len(address)) {
-			_ = windows.ShellExecute(windows.Handle(hwnd), wide("open"), wide(address[link]), nil, nil, windows.SW_SHOWNORMAL)
-		}
+		_ = windows.ShellExecute(windows.Handle(hwnd), wide("open"), wide(webViewDownload), nil, nil, windows.SW_SHOWNORMAL)
 	}
 	return 0
 }
