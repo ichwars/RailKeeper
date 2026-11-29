@@ -83,6 +83,8 @@ GWL_STYLE = -16
 ES_READONLY = 0x0800
 WS_VSCROLL = 0x00200000
 BS_TYPEMASK = 0x000F
+CB_SETCURSEL = 0x014E
+CBN_SELCHANGE = 1
 ASSOCF_IS_PROTOCOL = 0x1000
 ASSOCSTR_EXECUTABLE = 2
 TCP_TABLE_OWNER_PID_CONNECTIONS = 4
@@ -93,8 +95,7 @@ START_DESKTOP = 100
 START_BROWSER = 101
 CANCEL_START = 2
 PRIVACY_TEXT = 102
-PRIVACY_GERMAN = 104
-PRIVACY_ENGLISH = 105
+PRIVACY_LANGUAGE = 104
 PRIVACY_HEADING = 106
 CHOICES = {
     "de": ("Im RailKeeper-Fenster starten", "Im Standardbrowser starten", "Abbrechen"),
@@ -257,8 +258,11 @@ def assert_visible_disclosures(dialog, package):
         require(bounds.left < button.left < button.right < bounds.right and
                 window_rect(text).bottom < button.top < button.bottom < bounds.bottom,
                 "A startup action is clipped or overlaps the notice.")
-    for locale, identifier in (("de", PRIVACY_GERMAN), ("en", PRIVACY_ENGLISH)):
-        dialog_message(dialog, WM_COMMAND, identifier)
+    language = dialog_control(dialog, PRIVACY_LANGUAGE)
+    for index, locale in enumerate(("de", "en")):
+        require(dialog_message(language, CB_SETCURSEL, index) == index,
+                f"The {locale} language choice was unavailable.")
+        dialog_message(dialog, WM_COMMAND, PRIVACY_LANGUAGE | (CBN_SELCHANGE << 16), language)
         require(control_text(dialog_control(dialog, PRIVACY_HEADING)) ==
                 ("RailKeeper starten" if locale == "de" else "Start RailKeeper"),
                 f"The {locale} startup heading was not visible.")
