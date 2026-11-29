@@ -4,8 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
 	"runtime"
 	"syscall"
 	"unsafe"
@@ -104,16 +102,11 @@ type desktopWindow struct {
 	closeRequest uintptr
 }
 
-func startRailKeeper() error {
+func startRailKeeper(directory string) error {
 	profile, err := webViewProfile()
 	if err != nil {
 		return err
 	}
-	path, err := os.Executable()
-	if err != nil {
-		return err
-	}
-
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	if err := initializeSTA(); err != nil {
@@ -121,7 +114,7 @@ func startRailKeeper() error {
 	}
 	defer windows.CoUninitialize()
 
-	window := &desktopWindow{directory: filepath.Dir(path), ready: make(chan readinessResult, 1), exited: make(chan error, 1)}
+	window := &desktopWindow{directory: directory, ready: make(chan readinessResult, 1), exited: make(chan error, 1)}
 	activeWindow = window
 	defer func() { activeWindow = nil }()
 	if err := window.create(); err != nil {

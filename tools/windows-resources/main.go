@@ -69,6 +69,9 @@ func writeResources(release, iconPath, inputPath, outputPath string) error {
 		return err
 	}
 	resources.SetVersionInfo(info)
+	if filepath.Base(outputPath) == "Start RailKeeper.exe" {
+		resources.SetManifest(winres.AppManifest{UseCommonControlsV6: true})
+	}
 	output, err := os.Create(outputPath)
 	if err != nil {
 		return err

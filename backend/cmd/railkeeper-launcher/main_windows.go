@@ -17,13 +17,62 @@ import (
 )
 
 func main() {
-	if err := startRailKeeper(); err != nil {
+	if err := launchRailKeeper(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		message, _ := windows.UTF16PtrFromString("RailKeeper konnte nicht gestartet werden. / Could not start RailKeeper.\n\n" + err.Error())
 		title, _ := windows.UTF16PtrFromString("RailKeeper")
 		_, _ = windows.MessageBox(0, message, title, windows.MB_OK|windows.MB_ICONERROR)
 		os.Exit(1)
 	}
+}
+
+func launchRailKeeper() error {
+	path, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	directory := filepath.Dir(path)
+	cache, _ := os.UserCacheDir()
+	noticePath := privacyNoticePath(cache)
+	needsNotice := !hasCurrentPrivacyNotice(noticePath)
+	if needsNotice {
+		choice, err := showStartupDialog(privacyDisclosure)
+		if err != nil {
+			return err
+		}
+		switch choice {
+		case startupBrowser:
+			return startInBrowser(directory)
+		case startupDesktop:
+			// Only the desktop choice can record that the notice was shown.
+		default:
+			return nil
+		}
+	}
+	if !webViewRuntimeAvailable() {
+		choice, err := showStartupDialog(runtimeUnavailable)
+		if err != nil {
+			return err
+		}
+		if choice == startupBrowser {
+			return startInBrowser(directory)
+		}
+		return nil
+	}
+	if needsNotice && noticePath != "" {
+		// A write failure leaves the notice due again at the next startup.
+		_ = recordPrivacyNotice(noticePath)
+	}
+	return startRailKeeper(directory)
+}
+
+func startInBrowser(directory string) error {
+	// Same invocation as start-railkeeper.bat, with the same working directory and inherited data settings.
+	process, err := createRailKeeperProcess(directory, nil)
+	if err != nil {
+		return err
+	}
+	return windows.CloseHandle(process)
 }
 
 type instance struct {
@@ -58,32 +107,41 @@ func launchInstance(directory string) (_ *instance, err error) {
 			return nil, fmt.Errorf("prepare inherited pipes: %w", err)
 		}
 	}
-	process, err := createRailKeeperProcess(directory, handles)
+	process, err := createRailKeeperProcess(directory, &handles)
 	if err != nil {
 		return nil, err
 	}
 	return &instance{process: process, stop: stop, ready: ready}, nil
 }
 
-func createRailKeeperProcess(directory string, handles [2]windows.Handle) (windows.Handle, error) {
-	attributes, err := windows.NewProcThreadAttributeList(1)
-	if err != nil {
-		return 0, fmt.Errorf("prepare process startup: %w", err)
-	}
-	defer attributes.Delete()
-	// Only these two handles are inherited. In particular, the server never
-	// gets a copy of the launcher's shutdown writer.
-	if err := attributes.Update(windows.PROC_THREAD_ATTRIBUTE_HANDLE_LIST, unsafe.Pointer(&handles[0]), unsafe.Sizeof(handles)); err != nil {
-		return 0, fmt.Errorf("select inherited pipes: %w", err)
-	}
-
+func createRailKeeperProcess(directory string, handles *[2]windows.Handle) (windows.Handle, error) {
 	target := filepath.Join(directory, "RailKeeper.exe")
 	executable, err := windows.UTF16PtrFromString(target)
 	if err != nil {
 		return 0, err
 	}
-	controlArg := fmt.Sprintf("--desktop-control=%d,%d", handles[0], handles[1])
-	commandLine, err := windows.UTF16PtrFromString(windows.ComposeCommandLine([]string{target, "--standalone", controlArg}))
+	args := []string{target, "--standalone"}
+	var startup windows.StartupInfoEx
+	startup.Cb = uint32(unsafe.Sizeof(startup.StartupInfo))
+	flags := uint32(windows.CREATE_NEW_CONSOLE)
+	if handles != nil {
+		attributes, err := windows.NewProcThreadAttributeList(1)
+		if err != nil {
+			return 0, fmt.Errorf("prepare process startup: %w", err)
+		}
+		defer attributes.Delete()
+		// In desktop mode, inherit only the readiness and shutdown handles.
+		if err := attributes.Update(windows.PROC_THREAD_ATTRIBUTE_HANDLE_LIST, unsafe.Pointer(handles), unsafe.Sizeof(*handles)); err != nil {
+			return 0, fmt.Errorf("select inherited pipes: %w", err)
+		}
+		args = append(args, fmt.Sprintf("--desktop-control=%d,%d", handles[0], handles[1]))
+		startup.Cb = uint32(unsafe.Sizeof(startup))
+		startup.Flags = windows.STARTF_USESHOWWINDOW
+		startup.ShowWindow = windows.SW_SHOWMINNOACTIVE
+		startup.ProcThreadAttributeList = attributes.List()
+		flags |= windows.EXTENDED_STARTUPINFO_PRESENT
+	}
+	commandLine, err := windows.UTF16PtrFromString(windows.ComposeCommandLine(args))
 	if err != nil {
 		return 0, err
 	}
@@ -91,17 +149,9 @@ func createRailKeeperProcess(directory string, handles [2]windows.Handle) (windo
 	if err != nil {
 		return 0, err
 	}
-	startup := windows.StartupInfoEx{
-		StartupInfo: windows.StartupInfo{
-			Cb:         uint32(unsafe.Sizeof(windows.StartupInfoEx{})),
-			Flags:      windows.STARTF_USESHOWWINDOW,
-			ShowWindow: windows.SW_SHOWMINNOACTIVE,
-		},
-		ProcThreadAttributeList: attributes.List(),
-	}
 	var process windows.ProcessInformation
-	err = windows.CreateProcess(executable, commandLine, nil, nil, true,
-		windows.CREATE_NEW_CONSOLE|windows.EXTENDED_STARTUPINFO_PRESENT, nil, workingDirectory, &startup.StartupInfo, &process)
+	err = windows.CreateProcess(executable, commandLine, nil, nil, handles != nil,
+		flags, nil, workingDirectory, &startup.StartupInfo, &process)
 	if err != nil {
 		return 0, fmt.Errorf("start %s: %w", target, err)
 	}
