@@ -74,9 +74,10 @@ Bei einer Abweichung lass die Datei geschlossen und nutze den privaten Meldeweg.
 RailKeeper-Server startet. Du kannst **Im RailKeeper-Fenster starten**,
 **Im Standardbrowser starten** oder **Abbrechen** wählen. **X** und **Escape** brechen
 ebenfalls ab, ohne den Server zu starten. Der Browserweg nutzt denselben Datenordner
-und kommt ohne RailKeepers WebView2-Fenster aus. Für den Standardbrowser gelten dessen
-eigene Datenschutzeinstellungen. Wenn die Runtime fehlt, bietet der Starter den
-Browserweg und einen Link zum Microsoft-Download an.
+und öffnet die lokale RailKeeper-Adresse im vorhandenen Standardbrowser. Dabei startet
+RailKeeper keine eigene WebView2-Instanz. Für den Standardbrowser gelten dessen eigene
+Datenschutzeinstellungen. Wenn die Runtime fehlt, bietet der Starter den Browserweg
+und einen Link zum Microsoft-Download an.
 
 Bei Wahl des RailKeeper-Fensters und verfügbarer Runtime speichert der Starter die
 angezeigte Textfassung lokal pro Windows-Konto, außerhalb der Datenbank und des Backups.
@@ -95,12 +96,15 @@ Datenschutzerklärung öffnet sich erst beim Klick auf den Link im Dialog.
   Bei einem Absturz der Runtime können Absturzdaten an Microsoft gesendet werden.
   Microsoft Defender SmartScreen ist in WebView2 standardmäßig aktiv. SmartScreen erhebt
   Informationen und sendet sie zur Prüfung der Reputation von Webinhalten an Microsoft.
-  Die Browserwahl ändert keine Windows-Diagnose- oder SmartScreen-Einstellungen.
+  WebView2 kann auch dann externe Verbindungen öffnen, wenn das Fenster RailKeeper über die
+  lokale Serveradresse anzeigt. Die Browserwahl ändert keine Windows-Diagnose- oder SmartScreen-Einstellungen.
   [WebView2-Datenschutz](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy) ·
   [Datenschutzerklärung von Microsoft](https://www.microsoft.com/de-de/privacy/privacystatement)
-- **Updates und Downloads.** Eine manuelle Updatesuche ruft öffentliche Release-Daten
-  von GitHub oder von der konfigurierten Updatequelle ab. Sie sendet keine Sammlungsdaten.
-  Der Browser lädt das ausgewählte ZIP direkt von GitHub.
+- **Updates und Downloads.** Beim Öffnen der Einstellungen liest die Anwendung die
+  installierte Version lokal. Erst **Jetzt prüfen** ruft öffentliche Release-Daten von der
+  konfigurierten Updatequelle ab. Standardmäßig sendet der Server einen HTTPS-GET
+  ohne Request-Body an die GitHub-API. Bei aktivierter Beta-Option ruft er die Release-Liste ab.
+  Wenn du einen Download auswählst, lädt der Browser das ZIP direkt von GitHub.
   [Updates und Betrieb](../administration/system-operations) ·
   [Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 - **Artikelsuche.** Bei einer allgemeinen Artikelsuche verarbeitet RailKeeper die Suchangaben,
@@ -111,18 +115,30 @@ Datenschutzerklärung öffnet sich erst beim Klick auf den Link im Dialog.
   [Datenschutzerklärung von DuckDuckGo](https://duckduckgo.com/privacy)
 - **Externe Ersatzteilabfragen.** Automatische Preis- und Verfügbarkeitsabfragen, Einzel- und
   Sammelsuchen können Hersteller und Artikelnummern an externe Quellen senden. Sie sind
-  auch nach einem Upgrade standardmäßig aus. Die Freigabe erfolgt in der Ersteinrichtung
-  oder unter **Einstellungen > Allgemein > Artikeldaten-Websuche** und gilt pro Browserprofil
-  und RailKeeper-Adresse. Eine ausgeschaltete allgemeine Websuche sperrt sie ebenfalls.
+  ohne ausdrückliche Freigabe aus, auch nach einem Upgrade mit bereits aktiver allgemeiner
+  Websuche. Die Freigabe erfolgt in der Ersteinrichtung oder unter
+  **Einstellungen > Allgemein > Artikeldaten-Websuche** und gilt pro Browserprofil
+  und RailKeeper-Adresse. Ausschalten sperrt neue automatische, einzelne und gebündelte
+  Ersatzteilabfragen. Eine ausgeschaltete allgemeine Websuche sperrt sie ebenfalls.
   [Ersatzteilsuche und Einstellungen](../guide/vehicles/search-and-spares#ein-gespeichertes-ersatzteil-nachschlagen)
-- **Freiwillige Fehlerberichte.** Richtet der Betreiber die GitHub-Anbindung ein, prüft
-  der Server beim Start die konfigurierten GitHub-Berechtigungen. Beim Absenden wird der
-  Berichtsinhalt übertragen und als GitHub-Issue angelegt. Prüfe die Vorschau vorher.
-  Diagnosedaten lassen sich
-  abwählen und Screenshots sind freiwillig. Für weitere Felder und die Sichtbarkeit der Daten
-  gilt die Anleitung zum Meldeformular.
+- **Freiwillige Fehlerberichte.** Sobald der Betreiber ein GitHub-Repository und ein Token
+  für Fehlerberichte einrichtet, liest RailKeeper beim Serverstart die Repository-Metadaten
+  und Labels per HTTPS von der GitHub-API unter `api.github.com`. Bei einem zusätzlich
+  eingerichteten öffentlichen Screenshot-Repository liest der Server auch dessen Metadaten. Diese GET-Abfragen enthalten
+  das konfigurierte Token im Autorisierungsheader und haben keinen Request-Body. Ohne diese
+  Konfiguration entfällt der GitHub-Startcheck. RailKeeper kann die Abfragen beim späteren
+  Lesen des Funktionsstatus nach Ablauf des Zwischenergebnisses wiederholen.
+
+  Erst beim Absenden des Formulars legt RailKeeper ein GitHub-Issue mit dem Berichtsinhalt an.
+  Prüfe vorher die Vorschau. Diagnosedaten lassen sich abwählen. Einen freiwillig angehängten
+  Screenshot speichert RailKeeper nach deiner Zustimmung im öffentlichen Screenshot-Repository.
+  Die Anleitung erklärt die weiteren Felder und die Sichtbarkeit der Daten.
   [Fehlerberichte und übermittelte Daten](../guide/settings/bug-reporting) ·
   [Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+
+Die [Windows-Netzwerknachweise](https://github.com/ichwars/RailKeeper/issues/414) fassen
+Socket-Stichproben, Browseranfragen und die HTTP/2-Diagnose von RailKeeper zusammen.
+Die Angaben zu möglichen WebView2-Diagnosedaten stammen von Microsoft.
 
 ## RailKeeper entfernen
 

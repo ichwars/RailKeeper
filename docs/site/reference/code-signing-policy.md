@@ -71,9 +71,10 @@ If either check fails, leave the file unopened and use the private reporting cha
 `Start RailKeeper.exe` shows the native privacy notice before WebView2 or the RailKeeper
 server starts. You can choose **Start in the RailKeeper window**,
 **Start in the default browser**, or **Cancel**. **X** and **Escape** also cancel startup
-with the server stopped. The browser option uses the same data folder without starting
-RailKeeper's WebView2 window. The default browser follows its own privacy settings.
-If the runtime is missing, the launcher offers the browser option and a link to Microsoft's download.
+with the server stopped. The browser option uses the same data folder and opens the local
+RailKeeper address in your existing default browser. RailKeeper starts no WebView2 instance
+on this path. The default browser follows its own privacy settings. If the runtime is missing,
+the launcher offers the browser option and a link to Microsoft's download.
 
 When you choose the RailKeeper window and the runtime is available, the launcher stores
 the notice version locally for your Windows account, outside the database and backups.
@@ -93,12 +94,15 @@ opens when you click its link in the dialog.
   If the runtime crashes, it may send crash data to Microsoft.
   Microsoft Defender SmartScreen is enabled by default in WebView2. SmartScreen collects and
   sends information to Microsoft to check the reputation of web content.
-  Choosing the browser leaves Windows diagnostic and SmartScreen settings as configured.
+  WebView2 can open external connections even when the window displays RailKeeper at its
+  local server address. Choosing the browser leaves Windows diagnostic and SmartScreen settings as configured.
   [WebView2 data and privacy](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy) ·
   [Microsoft Privacy Statement](https://www.microsoft.com/en-us/privacy/privacystatement)
-- **Updates and downloads.** A manual update check retrieves public release data from
-  GitHub or the configured update source. It sends no collection data. The browser
-  downloads the selected ZIP directly from GitHub.
+- **Updates and downloads.** Opening settings reads the installed version locally.
+  **Check now** retrieves public release data from the configured update source. By default,
+  the server sends an HTTPS GET without a request body to the GitHub API. With beta releases
+  enabled, it retrieves the release list. If you select a download, the browser downloads
+  the ZIP directly from GitHub.
   [Updates and operation](../administration/system-operations) ·
   [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 - **Article search.** When you start a general article search, RailKeeper processes the search input,
@@ -108,17 +112,29 @@ opens when you click its link in the dialog.
   current browser. [Article search and settings](../guide/vehicles/search-and-spares) ·
   [DuckDuckGo privacy policy](https://duckduckgo.com/privacy)
 - **External spare-part lookups.** Automatic price and availability checks, single lookups,
-  and bulk lookups can send manufacturer and part numbers to external sources. They are off
-  by default, including after an upgrade. Allow them in first setup or under
-  **Settings > General > Article data web search**. The setting applies per browser profile
-  and RailKeeper address. Turning off general web search blocks these lookups as well.
+  and bulk lookups can send manufacturer and part numbers to external sources. They stay off
+  until explicitly enabled, including after an upgrade with general web search already enabled.
+  Allow them in first setup or under **Settings > General > Article data web search**.
+  The setting applies per browser profile and RailKeeper address. Switching it off blocks new
+  automatic, single and bulk spare-part lookups. Turning off general web search blocks them as well.
   [Spare-part search and settings](../guide/vehicles/search-and-spares#look-up-one-stored-spare-part)
-- **Voluntary issue reports.** If the operator sets up GitHub reporting, the server checks
-  the configured GitHub permissions on startup. When you submit a report, its contents
-  are sent and a GitHub issue is created. Review the preview first. You can turn off diagnostics,
-  and screenshots are optional. The reporting guide explains the remaining fields and which
-  data is visible. [Issue reports and submitted data](../guide/settings/bug-reporting) ·
+- **Voluntary issue reports.** When the operator configures a GitHub repository and token
+  for reporting, RailKeeper reads repository metadata and labels over HTTPS from the GitHub
+  API at `api.github.com` at server startup. If a separate public screenshot repository is
+  configured, the server also reads its metadata. These GET requests carry the configured token in the authorization
+  header and have no request body. The GitHub startup check is skipped without this configuration.
+  RailKeeper may repeat the requests when the reporting status is read after the cached result expires.
+
+  RailKeeper creates a GitHub issue containing the report only when you submit the form.
+  Review the preview first. You can turn off diagnostics. If you attach an optional screenshot
+  and consent, RailKeeper stores it in the public screenshot repository. The reporting guide
+  explains the other fields and which data is visible.
+  [Issue reports and submitted data](../guide/settings/bug-reporting) ·
   [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+
+The [Windows network evidence](https://github.com/ichwars/RailKeeper/issues/414) summarizes socket
+samples, browser requests, and RailKeeper's HTTP/2 diagnostics. Microsoft documents the types
+of diagnostic data WebView2 may collect.
 
 ## Remove RailKeeper
 
