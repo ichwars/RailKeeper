@@ -4,7 +4,7 @@ description: Draft policy for approving, signing and verifying RailKeeper for Wi
 audience: reference
 status: development
 reviewedVersion: main
-lastReviewed: 2026-11-28
+lastReviewed: 2026-11-29
 ---
 
 # Code signing policy for Windows
@@ -67,6 +67,17 @@ If either check fails, leave the file unopened and use the private reporting cha
 
 ## Privacy information for external connections
 
+- **WebView2, diagnostic data, and SmartScreen.** `Start RailKeeper.exe` uses the Microsoft Edge
+  WebView2 Evergreen Runtime already installed on the PC to display the desktop window.
+  The ZIP does not include the runtime. Microsoft collects required diagnostic data for the runtime,
+  even when optional diagnostic data is turned off in Windows. On Windows 11, you can control
+  optional diagnostics under **Settings > Privacy & security > Diagnostics & feedback**.
+  If the runtime crashes, it may send crash data to Microsoft.
+  Microsoft Defender SmartScreen is enabled by default in WebView2. SmartScreen collects and
+  sends information to Microsoft to check the reputation of web content.
+  With `start-railkeeper.bat`, RailKeeper opens its interface in the default browser.
+  [WebView2 data and privacy](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy) ·
+  [Microsoft Privacy Statement](https://www.microsoft.com/en-us/privacy/privacystatement)
 - **Updates and downloads.** A manual update check retrieves public release data from
   GitHub or the configured update source. It sends no collection data. The browser
   downloads the selected ZIP directly from GitHub.
@@ -83,3 +94,16 @@ If either check fails, leave the file unopened and use the private reporting cha
   and screenshots are optional. The reporting guide explains the remaining fields and which
   data is visible. [Issue reports and submitted data](../guide/settings/bug-reporting) ·
   [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+
+## Remove RailKeeper
+
+1. Check the active data folder under **Settings > General**. If you want to keep your data,
+   save a backup outside the application folder.
+2. Close RailKeeper with **X** in the desktop window or press **Ctrl+C** in the console
+   if you started it with the batch file. Then delete the extracted application folder.
+   If it contains a data folder, move or back up that data first.
+3. The separate data folder defaults to `%LOCALAPPDATA%\RailKeeper\data`. Delete it or
+   your custom data folder only if you want to remove the local data. The folder
+   `%LOCALAPPDATA%\RailKeeper\WebView2` contains RailKeeper's desktop window profiles.
+   Delete it only if you want to remove all RailKeeper desktop window profiles for this
+   Windows account. The shared Microsoft WebView2 Runtime can stay installed.

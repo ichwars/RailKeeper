@@ -4,7 +4,7 @@ description: Entwurf zur Freigabe, Signierung und Prüfung von RailKeeper für W
 audience: reference
 status: development
 reviewedVersion: main
-lastReviewed: 2026-11-28
+lastReviewed: 2026-11-29
 ---
 
 # Signaturrichtlinie für Windows
@@ -69,6 +69,17 @@ Bei einer Abweichung lass die Datei geschlossen und nutze den privaten Meldeweg.
 
 ## Datenschutzhinweise zu externen Verbindungen
 
+- **WebView2, Diagnosedaten und SmartScreen.** `Start RailKeeper.exe` verwendet die auf dem PC
+  vorhandene Microsoft Edge WebView2 Evergreen Runtime für das Programmfenster. Das ZIP liefert
+  die Runtime nicht mit. Microsoft erhebt erforderliche Diagnosedaten für den Betrieb der Runtime,
+  auch wenn optionale Diagnosedaten in Windows ausgeschaltet sind. Optionale Diagnosedaten
+  steuerst du unter **Einstellungen > Datenschutz und Sicherheit > Diagnose und Feedback** in Windows 11.
+  Bei einem Absturz der Runtime können Absturzdaten an Microsoft gesendet werden.
+  Microsoft Defender SmartScreen ist in WebView2 standardmäßig aktiv. SmartScreen erhebt
+  Informationen und sendet sie zur Prüfung der Reputation von Webinhalten an Microsoft.
+  Mit `start-railkeeper.bat` öffnet RailKeeper die Oberfläche im Standardbrowser.
+  [WebView2-Datenschutz](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy) ·
+  [Datenschutzerklärung von Microsoft](https://www.microsoft.com/de-de/privacy/privacystatement)
 - **Updates und Downloads.** Eine manuelle Updatesuche ruft öffentliche Release-Daten
   von GitHub oder von der konfigurierten Updatequelle ab. Sie sendet keine Sammlungsdaten.
   Der Browser lädt das ausgewählte ZIP direkt von GitHub.
@@ -86,3 +97,16 @@ Bei einer Abweichung lass die Datei geschlossen und nutze den privaten Meldeweg.
   gilt die Anleitung zum Meldeformular.
   [Fehlerberichte und übermittelte Daten](../guide/settings/bug-reporting) ·
   [Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+
+## RailKeeper entfernen
+
+1. Prüfe unter **Einstellungen > Allgemein** den aktiven Datenordner. Wenn du deine Daten
+   behalten möchtest, speichere ein Backup außerhalb des Programmordners.
+2. Beende RailKeeper mit **X** im Programmfenster oder beim Start per Batch-Datei mit
+   **Strg+C** in der Konsole. Lösche dann den entpackten Programmordner. Liegt ein Datenordner
+   darin, verschiebe oder sichere ihn vorher.
+3. Der separate Datenordner liegt standardmäßig unter `%LOCALAPPDATA%\RailKeeper\data`.
+   Lösche ihn oder den von dir gewählten Datenordner nur, wenn du die lokalen Daten entfernen möchtest.
+   Unter `%LOCALAPPDATA%\RailKeeper\WebView2` liegen die Fensterprofile für RailKeeper.
+   Lösche diesen Ordner nur, wenn du alle RailKeeper-Fensterprofile dieses Windows-Kontos
+   entfernen möchtest. Die gemeinsam genutzte Microsoft WebView2 Runtime kann installiert bleiben.
