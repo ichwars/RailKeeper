@@ -1,5 +1,6 @@
 """Exercise the relocated, extracted Windows ZIP on the native Windows runner."""
 
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing, contextmanager
 import ctypes as ct
 from ctypes import wintypes as win
@@ -289,7 +290,8 @@ def browser_reached_port(browser, port):
     rows = (TcpOwnerRow * count).from_buffer(table, ct.sizeof(win.DWORD))
     loopback = int.from_bytes(socket.inet_aton("127.0.0.1"), "little")
     for row in rows:
-        if row.remote_address != loopback or socket.ntohs(row.remote_port & 0xFFFF) != port or not row.pid:
+        if (not 5 <= row.state <= 11 or row.remote_address != loopback or
+                socket.ntohs(row.remote_port & 0xFFFF) != port or not row.pid):
             continue
         handle = open_process(PROCESS_QUERY_LIMITED_INFORMATION, False, row.pid)
         if not handle:
@@ -313,7 +315,8 @@ def ready_default_browser(browser, cache):
     # GitHub-hosted Windows uses a fresh profile. Dismiss its onboarding through
     # the supported runner-only policy while keeping the OS HTTP association.
     policy_name = "HideFirstRunExperience"
-    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, EDGE_FIRST_RUN_POLICY) as key:
+    access = winreg.KEY_READ | winreg.KEY_WRITE
+    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, EDGE_FIRST_RUN_POLICY, access=access) as key:
         try:
             original = winreg.QueryValueEx(key, policy_name)
         except FileNotFoundError:
@@ -331,15 +334,17 @@ def ready_default_browser(browser, cache):
             require(default_browser_executable() == browser, "The runner's HTTP association changed.")
             yield
         finally:
-            if process is not None and process.poll() is None:
-                subprocess.run(["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
-                               capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW, timeout=20)
-                process.wait(timeout=10)
-            if original is None:
-                winreg.DeleteValue(key, policy_name)
-            else:
-                value, kind = original
-                winreg.SetValueEx(key, policy_name, 0, kind, value)
+            try:
+                if process is not None and process.poll() is None:
+                    subprocess.run(["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
+                                   capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW, timeout=20)
+                    process.wait(timeout=10)
+            finally:
+                if original is None:
+                    winreg.DeleteValue(key, policy_name)
+                else:
+                    value, kind = original
+                    winreg.SetValueEx(key, policy_name, 0, kind, value)
 
 
 def assert_privacy_cancellation(package, address, data, cache, receipt, *, action, check_text=False):
@@ -373,26 +378,24 @@ def assert_launcher_lifecycle(package, address, working_dir, *, shutdown, cache=
         browser = choice == START_BROWSER
         if configured_browser:
             port = int(address.rsplit(":", 1)[1])
-            seen = threading.Event()
             stop = threading.Event()
 
             def observe():
                 while not stop.is_set():
                     if browser_reached_port(configured_browser, port):
-                        seen.set()
-                        return
+                        return True
                     stop.wait(0.025)
+                return False
 
-            observer = threading.Thread(target=observe)
-            observer.start()
-            try:
-                require_win32(post_message(dialog, WM_COMMAND, choice, 0), "Select the startup mode")
-                assert_server_lifecycle(package, address, launcher, shutdown=shutdown, browser=browser,
-                                        browser_connection=seen)
-                print(f"The registered HTTP browser ({configured_browser.name}) connected to {address}.")
-            finally:
-                stop.set()
-                observer.join()
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                connection = pool.submit(observe)
+                try:
+                    require_win32(post_message(dialog, WM_COMMAND, choice, 0), "Select the startup mode")
+                    assert_server_lifecycle(package, address, launcher, shutdown=shutdown, browser=browser,
+                                            browser_connection=connection)
+                    print(f"The registered HTTP browser ({configured_browser.name}) connected to {address}.")
+                finally:
+                    stop.set()
         else:
             if dialog:
                 require_win32(post_message(dialog, WM_COMMAND, choice, 0), "Select the startup mode")
@@ -446,8 +449,10 @@ def assert_server_lifecycle(package, address, launcher, *, shutdown, browser, br
                 "The local Windows launcher did not offer setup without a code.")
         if browser:
             if browser_connection is not None:
-                require(browser_connection.wait(40),
-                        f"The registered HTTP browser did not connect to {address}.")
+                try:
+                    browser_connection.result(timeout=40)
+                except TimeoutError as exc:
+                    raise RuntimeError(f"The registered HTTP browser did not connect to {address}.") from exc
             command_line = subprocess.check_output(
                 ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
                  f'(Get-CimInstance Win32_Process -Filter "ProcessId = {pid}").CommandLine'],
