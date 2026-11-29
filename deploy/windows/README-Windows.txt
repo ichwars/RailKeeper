@@ -35,20 +35,35 @@ Datei oeffnet das eigene RailKeeper-Fenster. "RailKeeper.exe" ist der
 Server. Schliessen Sie das RailKeeper-Fenster mit X oder Alt+F4. Die
 Konsole startet minimiert und schliesst sich, sobald RailKeeper beendet ist.
 
+Beim ersten Start zeigt der Starter den Datenschutzhinweis vor WebView2.
+Waehlen Sie "Im RailKeeper-Fenster starten", "Im Standardbrowser starten"
+oder "Abbrechen". Die Browseroption verwendet denselben Datenordner.
+Nur die Wahl des RailKeeper-Fensters merkt sich den Hinweis lokal fuer
+dieses Windows-Konto. Abbrechen startet keinen Server.
+
 Fehlt WebView2, installieren Sie die Evergreen Runtime von Microsoft:
 https://developer.microsoft.com/microsoft-edge/webview2/#download-section
 Alternativ starten Sie start-railkeeper.bat im Terminal. Dann oeffnet sich
 RailKeeper im Standardbrowser. Strg+C im Terminal beendet diese Instanz.
+Auch beim Browserstart aus dem Dialog beendet Strg+C in dessen Konsole
+RailKeeper.
 
 Open "Start RailKeeper.exe" in File Explorer. Only this file opens the
 dedicated RailKeeper window. "RailKeeper.exe" runs the server. Close the
 window with X or Alt+F4. The console starts minimized and closes when
 RailKeeper exits.
 
+On first launch, the starter shows a privacy notice before loading WebView2.
+Choose "Start in the RailKeeper window", "Start in the default browser",
+or "Cancel". The browser option uses the same data folder.
+Only choosing the RailKeeper window remembers the notice locally for this
+Windows account. Cancel leaves the server stopped.
+
 If WebView2 is missing, install the Evergreen Runtime from Microsoft:
 https://developer.microsoft.com/microsoft-edge/webview2/#download-section
 Alternatively, run start-railkeeper.bat in a terminal. RailKeeper opens
 in your default browser. Press Ctrl+C in that terminal to exit.
+For a browser start from the dialog, press Ctrl+C in its console to exit.
 
 Sicherer Datenordner
 --------------------

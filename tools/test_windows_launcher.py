@@ -28,7 +28,8 @@ attach_console = api(kernel, "AttachConsole", win.BOOL, win.DWORD)
 free_console = api(kernel, "FreeConsole", win.BOOL)
 console_window = api(kernel, "GetConsoleWindow", win.HWND)
 console_processes = api(kernel, "GetConsoleProcessList", win.DWORD, ct.POINTER(win.DWORD), win.DWORD)
-ignore_ctrl_c = api(kernel, "SetConsoleCtrlHandler", win.BOOL, ct.c_void_p, win.BOOL)
+console_handler_callback = ct.WINFUNCTYPE(win.BOOL, win.DWORD)
+set_console_handler = api(kernel, "SetConsoleCtrlHandler", win.BOOL, console_handler_callback, win.BOOL)
 send_ctrl_event = api(kernel, "GenerateConsoleCtrlEvent", win.BOOL, win.DWORD, win.DWORD)
 open_process = api(kernel, "OpenProcess", win.HANDLE, win.DWORD, win.BOOL, win.DWORD)
 process_path = api(kernel, "QueryFullProcessImageNameW", win.BOOL,
@@ -39,6 +40,7 @@ terminate_process = api(kernel, "TerminateProcess", win.BOOL, win.HANDLE, win.UI
 close_handle = api(kernel, "CloseHandle", win.BOOL, win.HANDLE)
 enum_windows_callback = ct.WINFUNCTYPE(win.BOOL, win.HWND, win.LPARAM)
 enum_windows = api(user, "EnumWindows", win.BOOL, enum_windows_callback, win.LPARAM)
+enum_child_windows = api(user, "EnumChildWindows", win.BOOL, win.HWND, enum_windows_callback, win.LPARAM)
 window_pid = api(user, "GetWindowThreadProcessId", win.DWORD, win.HWND, ct.POINTER(win.DWORD))
 get_window_class = api(user, "GetClassNameW", ct.c_int, win.HWND, win.LPWSTR, ct.c_int)
 get_window_text = api(user, "GetWindowTextW", ct.c_int, win.HWND, win.LPWSTR, ct.c_int)
@@ -46,6 +48,8 @@ is_visible = api(user, "IsWindowVisible", win.BOOL, win.HWND)
 post_message = api(user, "PostMessageW", win.BOOL, win.HWND, win.UINT, win.WPARAM, win.LPARAM)
 is_window = api(user, "IsWindow", win.BOOL, win.HWND)
 is_minimized = api(user, "IsIconic", win.BOOL, win.HWND)
+send_message_timeout = api(user, "SendMessageTimeoutW", win.LPARAM, win.HWND, win.UINT, win.WPARAM,
+                           win.LPARAM, win.UINT, win.UINT, ct.POINTER(ct.c_size_t))
 
 PROCESS_TERMINATE = 0x0001
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
@@ -54,6 +58,13 @@ WAIT_OBJECT_0 = 0
 WAIT_TIMEOUT = 258
 CTRL_C_EVENT = 0
 WM_CLOSE = 0x0010
+WM_GETTEXT = 0x000D
+WM_KEYDOWN = 0x0100
+VK_ESCAPE = 0x1B
+TDM_CLICK_BUTTON = 0x0400 + 102
+START_DESKTOP = 100
+START_BROWSER = 101
+CANCEL_START = 2
 
 
 def require(ok, message):
@@ -73,7 +84,7 @@ def wait_until(predicate, message, seconds=30):
         time.sleep(0.1)
 
 
-def find_desktop_window(pid):
+def find_window(pid, window_class, title=None):
     found = None
 
     @enum_windows_callback
@@ -83,22 +94,104 @@ def find_desktop_window(pid):
         window_pid(hwnd, ct.byref(owner))
         if owner.value == pid and is_visible(hwnd):
             name = ct.create_unicode_buffer(64)
-            title = ct.create_unicode_buffer(64)
+            title_buffer = ct.create_unicode_buffer(64)
             get_window_class(hwnd, name, len(name))
-            get_window_text(hwnd, title, len(title))
-            # The native launcher sets this title after successful WebView2 navigation.
-            if name.value == "RailKeeperDesktopWindow" and title.value == "RailKeeper":
+            get_window_text(hwnd, title_buffer, len(title_buffer))
+            if name.value == window_class and (title is None or title == title_buffer.value):
                 found = hwnd
         return True
 
-    require_win32(enum_windows(find, 0), "Find the WebView2 desktop window")
+    require_win32(enum_windows(find, 0), f"Find window class {window_class}")
     return found
 
 
-def assert_launcher_lifecycle(package, address, working_dir, *, shutdown):
-    launcher = subprocess.Popen([str(package / "Start RailKeeper.exe")], cwd=working_dir)
+def find_desktop_window(pid):
+    # The launcher sets this title after successful WebView2 navigation.
+    return find_window(pid, "RailKeeperDesktopWindow", "RailKeeper")
+
+
+def health(address):
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
-        assert_server_lifecycle(package, address, launcher, shutdown=shutdown)
+        with opener.open(f"http://{address}/health", timeout=1) as response:
+            return response.status == 200
+    except (urllib.error.URLError, TimeoutError):
+        return False
+
+
+def dialog_texts(dialog):
+    texts = set()
+
+    @enum_windows_callback
+    def read_control(hwnd, _):
+        text = ct.create_unicode_buffer(4096)
+        length = ct.c_size_t()
+        if send_message_timeout(hwnd, WM_GETTEXT, len(text), ct.addressof(text), 2, 500, ct.byref(length)):
+            if length.value:
+                texts.add(text.value)
+        return True
+
+    enum_child_windows(dialog, read_control, 0)
+    return texts
+
+
+def startup_dialog(launcher, address, cache):
+    wait_until(lambda: find_window(launcher.pid, "#32770"), "The native startup dialog did not appear.")
+    dialog = find_window(launcher.pid, "#32770")
+    choices = (
+        {"Im RailKeeper-Fenster starten", "Im Standardbrowser starten", "Abbrechen"},
+        {"Start in the RailKeeper window", "Start in the default browser", "Cancel"},
+    )
+    deadline = time.monotonic() + 5
+    while True:
+        texts = dialog_texts(dialog)
+        if any(labels <= texts for labels in choices):
+            break
+        require(time.monotonic() < deadline, f"Privacy notice choices missing: {ascii(sorted(texts))}")
+        time.sleep(0.1)
+    require(not (cache / "RailKeeper" / "WebView2").exists(),
+            "WebView2 created a profile before a startup choice.")
+    require(not health(address), "RailKeeper started listening before a startup choice.")
+    children = subprocess.check_output(
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+         f'Get-CimInstance Win32_Process -Filter "ParentProcessId = {launcher.pid}" | Select-Object -ExpandProperty Name'],
+        text=True, timeout=20, creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+    require(not children.strip(), f"Launcher started child processes before a choice: {children}")
+    return dialog
+
+
+def assert_privacy_cancellation(package, address, data, cache, receipt, *, action):
+    previous = receipt.read_bytes() if receipt.exists() else None
+    with subprocess.Popen([str(package / "Start RailKeeper.exe")], cwd=data) as launcher:
+        try:
+            dialog = startup_dialog(launcher, address, cache)
+            message, value = {"Cancel": (TDM_CLICK_BUTTON, CANCEL_START),
+                              "X": (WM_CLOSE, 0), "Escape": (WM_KEYDOWN, VK_ESCAPE)}[action]
+            require_win32(post_message(dialog, message, value, 1 if action == "Escape" else 0),
+                          f"Dismiss the startup dialog with {action}")
+            require(launcher.wait(timeout=10) == 0, f"{action} did not exit the launcher cleanly.")
+            require(not health(address) and not (data / "railkeeper.db").exists(),
+                    f"{action} unexpectedly started RailKeeper.")
+            require((receipt.read_bytes() if receipt.exists() else None) == previous,
+                    f"{action} changed the notice record.")
+        finally:
+            if launcher.poll() is None:
+                launcher.kill()
+    print(f"{action} dismissed the native notice without WebView2, server or a new acknowledgement.")
+
+
+def assert_launcher_lifecycle(package, address, working_dir, *, shutdown, cache=None, choice=None, env=None):
+    launcher = subprocess.Popen([str(package / "Start RailKeeper.exe")], cwd=working_dir, env=env)
+    try:
+        if choice is not None:
+            dialog = startup_dialog(launcher, address, cache)
+            require_win32(post_message(dialog, TDM_CLICK_BUTTON, choice, 0), "Select the startup mode")
+        browser = choice == START_BROWSER
+        assert_server_lifecycle(package, address, launcher, shutdown=shutdown, browser=browser)
+        if browser:
+            require(not (cache / "RailKeeper" / "WebView2").exists(),
+                    "The browser fallback created a WebView2 profile.")
     finally:
         if launcher.poll() is None:
             launcher.kill()
@@ -110,22 +203,17 @@ def assert_launcher_lifecycle(package, address, working_dir, *, shutdown):
                 "SQLite could not be reopened cleanly after shutdown.")
 
 
-def assert_server_lifecycle(package, address, launcher, *, shutdown):
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-
-    def ready():
-        try:
-            with opener.open(f"http://{address}/health", timeout=1) as response:
-                return response.status == 200
-        except (urllib.error.URLError, TimeoutError):
-            return False
-
-    wait_until(ready, "RailKeeper did not become ready from the relocated launcher.")
-    wait_until(lambda: find_desktop_window(launcher.pid),
-               "RailKeeper did not finish loading its local app in a visible WebView2 window.", seconds=60)
-    desktop = find_desktop_window(launcher.pid)
+def assert_server_lifecycle(package, address, launcher, *, shutdown, browser):
+    wait_until(lambda: health(address), "RailKeeper did not become ready from the relocated launcher.")
+    desktop = None
+    if browser:
+        require(launcher.wait(timeout=10) == 0, "Browser mode did not hand off to standalone RailKeeper.")
+    else:
+        wait_until(lambda: find_desktop_window(launcher.pid),
+                   "RailKeeper did not finish loading its local app in a visible WebView2 window.", seconds=60)
+        desktop = find_desktop_window(launcher.pid)
+        require(launcher.poll() is None, "The launcher did not stay alive to supervise its server.")
     port = int(address.rsplit(":", 1)[1])
-    require(launcher.poll() is None, "The launcher did not stay alive to supervise its server.")
     # Find the process serving this test's isolated endpoint.
     pid = int(subprocess.check_output([
         "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
@@ -142,12 +230,21 @@ def assert_server_lifecycle(package, address, launcher, *, shutdown):
                 f"Starter launched an executable outside the extracted ZIP: {path.value}")
 
         verified_process = True
+        if browser:
+            command_line = subprocess.check_output(
+                ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+                 f'(Get-CimInstance Win32_Process -Filter "ProcessId = {pid}").CommandLine'],
+                text=True, timeout=20, creationflags=subprocess.CREATE_NO_WINDOW,
+            ).strip()
+            require(command_line.endswith(" --standalone"),
+                    f"Browser mode used an unexpected invocation: {command_line}")
         require_win32(attach_console(pid), "Attach to the RailKeeper console")
         try:
             window = console_window()
             require(window and is_window(window), "RailKeeper has no console window.")
-            require(is_minimized(window), "The starter opened a console that was not minimized.")
-            print("The relocated starter launched RailKeeper with a minimized console window.")
+            if not browser:
+                require(is_minimized(window), "The starter opened a console that was not minimized.")
+                print("The relocated starter launched RailKeeper with a minimized console window.")
 
             if shutdown == "pipe":
                 # Only terminate the test's launcher. Windows closes its private
@@ -167,9 +264,12 @@ def assert_server_lifecycle(package, address, launcher, *, shutdown):
             require_win32(free_console(), "Detach the probe from the RailKeeper console")
 
         wait_until(lambda: not is_window(window), "The console window remained after RailKeeper exited.", seconds=10)
-        wait_until(lambda: not is_window(desktop), "The desktop window remained after RailKeeper exited.", seconds=10)
-        wait_until(lambda: not ready(), "RailKeeper's listener remained after shutdown.", seconds=5)
-        if shutdown == "pipe":
+        if desktop:
+            wait_until(lambda: not is_window(desktop), "The desktop window remained after RailKeeper exited.", seconds=10)
+        wait_until(lambda: not health(address), "RailKeeper's listener remained after shutdown.", seconds=5)
+        if browser:
+            print("The native browser choice launched the relocated standalone server without WebView2.")
+        elif shutdown == "pipe":
             print("Closing the launcher's pipe stopped RailKeeper cleanly and closed its console.")
         else:
             require(launcher.wait(timeout=10) == 0, "The launcher did not report a clean exit.")
@@ -181,12 +281,18 @@ def assert_server_lifecycle(package, address, launcher, *, shutdown):
         close_handle(process)
 
 
+@console_handler_callback
+def swallow_probe_interrupt(event):
+    return event == CTRL_C_EVENT
+
+
 def send_console_interrupt(pid):
     attached = (win.DWORD * 8)()
     count = console_processes(attached, len(attached))
     require(count == 2 and set(attached[:count]) == {pid, os.getpid()},
             "Refusing to send Ctrl+C to a console shared with other processes.")
-    require_win32(ignore_ctrl_c(None, True), "Keep the console probe alive during Ctrl+C")
+    # A handler lasts until FreeConsole. The null-handler flag would be inherited by later launches.
+    require_win32(set_console_handler(swallow_probe_interrupt, True), "Keep the console probe alive during Ctrl+C")
     require_win32(send_ctrl_event(CTRL_C_EVENT, 0), "Send Ctrl+C to the RailKeeper console")
 
 
@@ -215,18 +321,68 @@ def assert_batch_failure_returns_to_prompt(package, working_dir):
     print("The batch launcher returned exit code 1 and restored the calling Command Prompt's directory.")
 
 
+def assert_packaged_disclosures(package):
+    # Windows draws the task dialog's body without exposing it through WM_GETTEXT.
+    # Check that the real packaged starter contains both versions of the notice.
+    executable = (package / "Start RailKeeper.exe").read_bytes()
+    for disclosure in (
+        "Microsoft erhält erforderliche Diagnosedaten",
+        "Bei Abstürzen können Absturzdaten an Microsoft gehen.",
+        "Microsoft Defender SmartScreen prüft Webinhalte",
+        "Microsoft receives required diagnostic data",
+        "Crashes may send crash data to Microsoft.",
+        "Microsoft Defender SmartScreen checks web content",
+    ):
+        require(disclosure.encode() in executable, f"Missing disclosure in the packaged starter: {ascii(disclosure)}")
+    print("The packaged launcher contains the German and English Microsoft disclosures.")
+
+
+def use_isolated_address():
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        address = f"127.0.0.1:{listener.getsockname()[1]}"
+    os.environ["RAILKEEPER_ADDR"] = address
+    return address
+
+
 def main():
     package = Path(sys.argv[1]).resolve(strict=True)
+    assert_packaged_disclosures(package)
     require_win32(free_console(), "Detach from the test runner console")
     with tempfile.TemporaryDirectory(prefix="railkeeper-launcher-data-") as root:
-        for shutdown in ("window X", "Ctrl+C", "pipe"):
+        root = Path(root)
+        cache = root / "Windows profile"
+        receipt = cache / "RailKeeper" / "webview2-privacy-notice"
+        receipt.parent.mkdir(parents=True)
+        os.environ.update(LOCALAPPDATA=str(cache), RAILKEEPER_OPEN_BROWSER="false")
+        data = root / "Shared collection"
+        data.mkdir()
+        os.environ["RAILKEEPER_DATA_DIR"] = str(data)
+        address = use_isolated_address()
+        assert_privacy_cancellation(package, address, data, cache, receipt, action="Cancel")
+        receipt.write_bytes(b"0\n")
+        assert_privacy_cancellation(package, address, data, cache, receipt, action="X")
+        receipt.write_bytes(b"invalid")
+        assert_privacy_cancellation(package, address, data, cache, receipt, action="Escape")
+        receipt.unlink()
+        assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown="Ctrl+C",
+                                  cache=cache, choice=START_BROWSER)
+        require(not receipt.exists(), "Browser mode recorded an acknowledgement for WebView2.")
+        address = use_isolated_address()
+        no_runtime = dict(os.environ, WEBVIEW2_BROWSER_EXECUTABLE_FOLDER=str(root / "Missing runtime"))
+        assert_launcher_lifecycle(package, address, data, shutdown="Ctrl+C", cache=cache,
+                                  choice=START_BROWSER, env=no_runtime)
+        require(not receipt.exists(), "Browser mode with a runtime override recorded an acknowledgement.")
+        assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown="window X",
+                                  cache=cache, choice=START_DESKTOP)
+        require(receipt.read_bytes() == b"1\n", "The desktop choice did not record the current notice version.")
+        assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown="window X")
+        print("Desktop mode reused the browser's data and skipped the acknowledged notice on restart.")
+        for shutdown in ("Ctrl+C", "pipe"):
             data = Path(root) / shutdown
             data.mkdir()
-            with socket.socket() as listener:
-                listener.bind(("127.0.0.1", 0))
-                address = f"127.0.0.1:{listener.getsockname()[1]}"
-            os.environ.update(RAILKEEPER_ADDR=address, RAILKEEPER_DATA_DIR=str(data))
-            assert_launcher_lifecycle(package, address, data, shutdown=shutdown)
+            os.environ["RAILKEEPER_DATA_DIR"] = str(data)
+            assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown=shutdown)
         assert_batch_failure_returns_to_prompt(package, Path(root))
 
 

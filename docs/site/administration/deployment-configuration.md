@@ -23,9 +23,16 @@ The default is `%LOCALAPPDATA%\RailKeeper\data`, outside the replaceable applica
 
 In packages with WebView2, only `Start RailKeeper.exe` opens the dedicated RailKeeper window.
 `RailKeeper.exe` runs the server. Close the application window with **X** or **Alt+F4**.
-The minimized console closes once RailKeeper has exited. If WebView2 is missing, install the
+The minimized console closes once RailKeeper has exited.
+
+On the first launch with the privacy notice, `Start RailKeeper.exe` shows it before loading
+WebView2. Choose **Start in the RailKeeper window**, **Start in the default browser**, or
+**Cancel**. Both launch paths use the same data folder. RailKeeper remembers the notice per
+Windows account and notice version when you choose the RailKeeper window and WebView2 is present.
+
+If WebView2 is missing, install the
 [Evergreen Runtime from Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/#download-section)
-or run `start-railkeeper.bat` in a terminal to open RailKeeper in your default browser.
+or use the browser option in the dialog or `start-railkeeper.bat` in a terminal.
 For browser-based starts, including older packages, press **Ctrl+C** in the console to exit.
 
 ## Docker: on your computer or server

@@ -17,15 +17,15 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-const runtimeDownload = "https://developer.microsoft.com/microsoft-edge/webview2/#download-section"
-
 //go:embed watch_edits.js
 var watchEdits string
 
+func webViewRuntimeAvailable() bool {
+	version, err := webviewloader.GetAvailableCoreWebView2BrowserVersionString("")
+	return err == nil && version != ""
+}
+
 func webViewProfile() (string, error) {
-	if version, err := webviewloader.GetAvailableCoreWebView2BrowserVersionString(""); err != nil || version == "" {
-		return "", fmt.Errorf("Microsoft Edge WebView2 Runtime fehlt oder ist nicht verfügbar. Installieren Sie die Evergreen Runtime oder verwenden Sie start-railkeeper.bat.\nMicrosoft Edge WebView2 Runtime is missing or unavailable. Install the Evergreen Runtime or use start-railkeeper.bat.\n\n%s", runtimeDownload)
-	}
 	cache, err := os.UserCacheDir()
 	if err != nil {
 		return "", err
