@@ -82,6 +82,7 @@ SB_PAGEDOWN = 3
 GWL_STYLE = -16
 ES_READONLY = 0x0800
 WS_VSCROLL = 0x00200000
+BS_TYPEMASK = 0x000F
 ASSOCF_IS_PROTOCOL = 0x1000
 ASSOCSTR_EXECUTABLE = 2
 TCP_TABLE_OWNER_PID_CONNECTIONS = 4
@@ -94,6 +95,7 @@ CANCEL_START = 2
 PRIVACY_TEXT = 102
 PRIVACY_GERMAN = 104
 PRIVACY_ENGLISH = 105
+PRIVACY_HEADING = 106
 CHOICES = {
     "de": ("Im RailKeeper-Fenster starten", "Im Standardbrowser starten", "Abbrechen"),
     "en": ("Start in the RailKeeper window", "Start in the default browser", "Cancel"),
@@ -240,9 +242,14 @@ def assert_visible_disclosures(dialog, package):
     require(style & (ES_READONLY | WS_VSCROLL) == ES_READONLY | WS_VSCROLL,
             "The notice text must be read-only and vertically scrollable.")
     actions = [dialog_control(dialog, action) for action in (START_DESKTOP, START_BROWSER, CANCEL_START)]
-    require(get_next_tab_item(dialog, text, False) == actions[0] and
-            get_next_tab_item(dialog, actions[0], False) == actions[1],
+    require(get_next_tab_item(dialog, text, False) == actions[2] and
+            get_next_tab_item(dialog, actions[2], False) == actions[1] and
+            get_next_tab_item(dialog, actions[1], False) == actions[0],
             "Tab order does not lead from the notice to both startup choices.")
+    button_types = {get_window_style(action, GWL_STYLE) & BS_TYPEMASK for action in actions}
+    button_heights = {window_rect(action).bottom - window_rect(action).top for action in actions}
+    require(len(button_types) == len(button_heights) == 1,
+            "Cancel and both startup choices must use the same button style and height.")
     bounds = window_rect(dialog)
     for action in actions:
         button = window_rect(action)
@@ -251,6 +258,9 @@ def assert_visible_disclosures(dialog, package):
                 "A startup action is clipped or overlaps the notice.")
     for locale, identifier in (("de", PRIVACY_GERMAN), ("en", PRIVACY_ENGLISH)):
         dialog_message(dialog, WM_COMMAND, identifier)
+        require(control_text(dialog_control(dialog, PRIVACY_HEADING)) ==
+                ("RailKeeper starten" if locale == "de" else "Start RailKeeper"),
+                f"The {locale} startup heading was not visible.")
         notice = (package / f"PRIVACY-Windows.{locale}.txt").read_text(encoding="utf-8").rstrip("\n")
         require(control_text(text).replace("\r\n", "\n") == notice,
                 f"The visible {locale} notice differs from the full offline ZIP text.")
