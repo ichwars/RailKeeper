@@ -192,9 +192,9 @@ func privacyDialogTemplate() []uint16 {
 		{privacyBrowserControl, dialogStatic, 12, 64, 316, 12, 0, ""},
 		{privacyLabelControl, dialogStatic, 12, 88, 210, 12, 0, ""},
 		{privacyTextControl, dialogEdit, 12, 104, 316, 83, wsBorder | wsVScroll | wsTabStop | esMultiline | esAutoVScroll | esReadOnly, ""},
-		{startupCancel, dialogButton, 12, 198, 62, 17, wsTabStop, ""},
-		{startupBrowser, dialogButton, 84, 198, 119, 17, wsTabStop, ""},
-		{startupDesktop, dialogButton, 209, 198, 119, 17, wsTabStop, ""},
+		{startupCancel, dialogButton, 12, 198, 100, 17, wsTabStop, ""},
+		{startupBrowser, dialogButton, 120, 198, 100, 17, wsTabStop, ""},
+		{startupDesktop, dialogButton, 228, 198, 100, 17, wsTabStop, ""},
 		{privacyGermanControl, dialogButton, 240, 84, 42, 15, wsTabStop, "Deutsch"},
 		{privacyEnglishControl, dialogButton, 286, 84, 42, 15, wsTabStop, "English"},
 	} {

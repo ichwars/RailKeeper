@@ -247,9 +247,10 @@ def assert_visible_disclosures(dialog, package):
             get_next_tab_item(dialog, actions[1], False) == actions[0],
             "Tab order does not lead from the notice to both startup choices.")
     button_types = {get_window_style(action, GWL_STYLE) & BS_TYPEMASK for action in actions}
-    button_heights = {window_rect(action).bottom - window_rect(action).top for action in actions}
-    require(len(button_types) == len(button_heights) == 1,
-            "Cancel and both startup choices must use the same button style and height.")
+    button_bounds = [window_rect(action) for action in actions]
+    button_sizes = {(bounds.right - bounds.left, bounds.bottom - bounds.top) for bounds in button_bounds}
+    require(len(button_types) == len(button_sizes) == len({bounds.top for bounds in button_bounds}) == 1,
+            "Cancel and both startup choices must use the same button style and size in one row.")
     bounds = window_rect(dialog)
     for action in actions:
         button = window_rect(action)
