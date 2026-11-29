@@ -229,7 +229,7 @@ export function VehicleSparePartsTab({
             {importAllSparePartsLoading ? t("vehicles.spareParts.importAllLoading") : t("vehicles.spareParts.importAll")}
           </button>
         </div>
-        {selected && !lookupsAllowed && <p className="source-note compact">
+        {selected && !lookupsAllowed && <p className="spare-part-lookup-note">
           {t("vehicles.spareParts.searchDisabledSettings")}{" "}
           <a href="/settings?tab=general" target="_blank" rel="noreferrer">{t("vehicles.spareParts.openLookupSettings")}</a>
         </p>}
