@@ -65,6 +65,23 @@ Alternatively, run start-railkeeper.bat in a terminal. RailKeeper opens
 in your default browser. Press Ctrl+C in that terminal to exit.
 For a browser start from the dialog, press Ctrl+C in its console to exit.
 
+Ersten Admin anlegen / Create the first administrator
+-----------------------------------------------------
+
+Wenn RailKeeper nur auf diesem PC direkt erreichbar ist, legen Sie
+den ersten Admin ohne Einrichtungscode an. Das geht im RailKeeper-
+Fenster und im Standardbrowser. Bei Netzwerk- oder Proxyzugriff steht
+der Einmalcode in setup-code.txt im Datenordner des Servers. Wenn Sie
+eine lokal gebundene Instanz ueber eine lokale Weiterleitung freigeben,
+setzen Sie vorher RAILKEEPER_SETUP_REQUIRE_CODE=true.
+
+When RailKeeper can only be accessed directly on this PC, create the first
+administrator without a setup code. This works in the RailKeeper window
+and your default browser. For network or proxy access, read the one-use code
+from setup-code.txt in the server data folder. Before exposing a loopback-
+bound instance through a local forwarding service, set
+RAILKEEPER_SETUP_REQUIRE_CODE=true.
+
 Sicherer Datenordner
 --------------------
 

@@ -22,6 +22,7 @@ type Config struct {
 	MaxAttachmentBytes          int64
 	AllowedAttachmentExtensions map[string]struct{}
 	TrustedProxyCIDRs           []string
+	LocalSetupAddress           string
 	Logger                      *slog.Logger
 	SetupService                *application.SetupService
 	AuthService                 *application.AuthService
@@ -66,6 +67,7 @@ type App struct {
 	allowedAttachmentExtensions map[string]struct{}
 	logger                      *slog.Logger
 	setupService                *application.SetupService
+	localSetupAddress           string
 	authService                 *application.AuthService
 	vehicleService              *application.VehicleService
 	overviewValuationService    *application.OverviewValuationService
@@ -127,6 +129,7 @@ func NewRouter(config Config) http.Handler {
 		allowedAttachmentExtensions: effectiveAttachmentExtensions(config.AllowedAttachmentExtensions),
 		logger:                      config.Logger,
 		setupService:                config.SetupService,
+		localSetupAddress:           config.LocalSetupAddress,
 		authService:                 config.AuthService,
 		vehicleService:              config.VehicleService,
 		overviewValuationService:    config.OverviewValuationService,

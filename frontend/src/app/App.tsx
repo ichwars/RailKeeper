@@ -3,6 +3,7 @@ import { LoginView } from "../features/auth/LoginView";
 import { PersonalViewWelcome } from "../features/setup/PersonalViewWelcome";
 import { SetupView } from "../features/setup/SetupView";
 import { ApiError, Session, api } from "../shared/api";
+import type { SetupStatus } from "../shared/apiAuthModels";
 import { observeAction } from "../shared/asyncAction";
 import { useI18n } from "../shared/i18n";
 import { applyThemePreference, readThemePreference } from "../shared/theme";
@@ -89,7 +90,7 @@ function ViewLoading() {
 
 export function App() {
   const [setupUsername, setSetupUsername] = useState(readSetupWelcome);
-  const [setupRequired, setSetupRequired] = useState<boolean | null>(null);
+  const [setupStatus, setSetupStatus] = useState<SetupStatus | null>(null);
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [loadError, setLoadError] = useState("");
   const [logoutError, setLogoutError] = useState("");
@@ -116,7 +117,7 @@ export function App() {
     api
       .setupStatus()
       .then((status) => {
-        setSetupRequired(status.setupRequired);
+        setSetupStatus(status);
         if (status.setupRequired) {
           setSession(null);
           return;
@@ -173,7 +174,7 @@ export function App() {
     );
   }
 
-  if (setupRequired === null) {
+  if (setupStatus === null) {
     return (
       <main className="auth-page">
         <section className="auth-card">
@@ -184,13 +185,14 @@ export function App() {
     );
   }
 
-  if (setupRequired) {
+  if (setupStatus.setupRequired) {
     return (
       <SetupView
+        status={setupStatus}
         onComplete={username => {
           markSetupWelcome(username);
           setSetupUsername(username);
-          setSetupRequired(false);
+          setSetupStatus({ ...setupStatus, setupRequired: false });
           setSession(null);
         }}
       />

@@ -122,6 +122,8 @@ export const enTranslations: Record<string, string> = {
     "setup.invalidCode": "The setup code is missing, invalid or already used. Read the code locally on the server.",
     "setup.alreadyComplete": "Initial setup is already complete. Reload the page and sign in.",
     "setup.codeHelp": "The one-use code is in setup-code.txt in the server's local data folder. On Windows: %LOCALAPPDATA%\\RailKeeper\\data. Ask the operator to read it there.",
+    "setup.reloadForCode": "This connection now requires a setup code. Reload the page to continue.",
+    "setup.localAddressRequired": "Open RailKeeper directly at its local address to finish setup.",
     "setup.cookieMismatch": "The cookie setting does not match this HTTP/HTTPS connection. Check the server configuration before signing in.",
     "setup.passwordRepeat": "Repeat password",
     "setup.passwordMismatch": "The passwords do not match.",

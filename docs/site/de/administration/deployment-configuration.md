@@ -67,6 +67,7 @@ Für das Heimnetz oder einen Reverse Proxy muss der Betreiber die Erreichbarkeit
 | `RAILKEEPER_LOGIN_WAIT_MS` | Maximale Wartezeit, Standard 1000 ms, Bereich 0–2000; 0 weist sofort ab |
 | `RAILKEEPER_LOGIN_MEMORY_MB` | Budget aktiver Passwortarbeit, Standard 512 MiB, Bereich 256–1024; mindestens Parallelität × 256, zuzüglich Prozess-/GC-Reserve |
 | `RAILKEEPER_TRUSTED_PROXY_CIDRS` | Nur die eigenen vertrauenswürdigen Proxy-Netze |
+| `RAILKEEPER_SETUP_REQUIRE_CODE` | Auf `true` setzen, wenn eine lokal gebundene Windows-Standalone-Instanz über eine lokale Weiterleitung erreichbar ist |
 
 Die vollständige Konfiguration mit TLS, Uploadgrenzen, SMTP, OCR und Druckern steht im [Betriebshandbuch](https://github.com/ichwars/RailKeeper/blob/main/docs/production-runbook.md). Danach: [erstes Fahrzeug](../guide/quick-start) und [Sicherung](backup-restore).
 
@@ -74,15 +75,20 @@ Die vollständige Konfiguration mit TLS, Uploadgrenzen, SMTP, OCR und Druckern s
 
 <GuideFigure name="installation-first-admin" alt="Ersteinrichtung einer tatsächlich leeren lokalen Installation." caption="Die echte leere Demo verlangt ein eigenes erstes Administratorkonto. Sie zeigt den Browserablauf, keine Windows-Installation oder Docker-Inbetriebnahme." />
 
-Lies zuerst den einmaligen Code aus `setup-code.txt` im lokalen Datenordner des Servers.
-Bei Docker: `docker compose exec railkeeper cat /data/setup-code.txt`. Unter Windows
-Standalone liegt die Datei standardmäßig unter `%LOCALAPPDATA%\RailKeeper\data`.
-Ein eigener konfigurierter Datenpfad hat Vorrang. Der Code erscheint nicht in der
-öffentlichen Status-API, Backups oder Diagnoseexporten.
+Bei Windows Standalone mit reiner Loopback-Bindung und ohne konfigurierte externe URL
+oder Proxy öffnest du die lokale RailKeeper-Adresse und legst den ersten Admin ohne Code an.
+Das geht im RailKeeper-Fenster oder im Standardbrowser. Wenn du eine lokal gebundene Instanz
+über eine lokale Weiterleitung erreichbar machst, setze vorher `RAILKEEPER_SETUP_REQUIRE_CODE=true`.
 
-Trage den Code, einen eigenen Benutzernamen, eine gültige E-Mail-Adresse und ein Passwort
-mit mindestens zwölf Zeichen samt Wiederholung ein. Der Code wird nur bei erfolgreicher
-Einrichtung verbraucht. Bereits eingerichtete Installationen behalten ihre Anmeldung.
+Bei Netzwerk- oder Proxyzugriff liest du den Einmalcode aus `setup-code.txt` im lokalen
+Datenordner des Servers. Für Docker nutze `docker compose exec railkeeper cat /data/setup-code.txt`.
+Unter Windows Standalone ist der Datenordner standardmäßig `%LOCALAPPDATA%\RailKeeper\data`.
+Ein ausdrücklich konfigurierter Ordner hat Vorrang. Der Code erscheint nicht in der öffentlichen
+Status-API, in Backups oder Diagnoseexporten.
+
+Trage einen Benutzernamen, eine gültige E-Mail-Adresse und ein Passwort mit mindestens zwölf
+Zeichen samt Wiederholung ein. Gib den Code ein, wenn das Formular ihn verlangt. Der Code
+wird nur bei erfolgreicher Einrichtung verbraucht. Bereits eingerichtete Installationen behalten ihre Anmeldung.
 Prüfe danach die Anmeldung und unter **Einstellungen > Allgemein > Speichernutzung** den Datenpfad.
 
 [Konten und Zwei-Faktor-Anmeldung einrichten](account-security-example) · [SMTP und Rücksetzlinks](smtp-password-reset) · [Update-Schrittfolge](system-operations).

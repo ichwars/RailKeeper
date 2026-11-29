@@ -118,6 +118,11 @@ func runServer(logger *slog.Logger) (exitErr error) {
 	}
 
 	publicURL := env("RAILKEEPER_PUBLIC_URL", "")
+	setupAddress, err := localSetupAddress(runtimeConfig.WindowsStandalone, listener.Addr(), publicURL,
+		trustedProxyCIDRs, env("RAILKEEPER_SETUP_REQUIRE_CODE", ""))
+	if err != nil {
+		return err
+	}
 	if standalone && publicURL == "" {
 		publicURL = appURL
 	}
@@ -145,6 +150,7 @@ func runServer(logger *slog.Logger) (exitErr error) {
 			MaxAttachmentBytes:          maxAttachmentBytes,
 			AllowedAttachmentExtensions: allowedAttachmentExtensions,
 			TrustedProxyCIDRs:           trustedProxyCIDRs,
+			LocalSetupAddress:           setupAddress,
 			Logger:                      logger,
 			SMTPConfig:                  smtpConfig,
 			PublicURL:                   publicURL,

@@ -1,25 +1,19 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import { api, ApiError } from "../../shared/api";
+import type { SetupStatus } from "../../shared/apiAuthModels";
 import { useI18n } from "../../shared/i18n";
 
-export function SetupView({ onComplete }: { onComplete: (username: string) => void }) {
+export function SetupView({ status, onComplete }: { status: SetupStatus; onComplete: (username: string) => void }) {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordRepeat, setPasswordRepeat] = useState("");
   const [setupCode, setSetupCode] = useState("");
-  const [cookieMismatch, setCookieMismatch] = useState(false);
+  const cookieMismatch = status.cookieSecure !== (window.location.protocol === "https:");
+  const codeRequired = status.setupCodeRequired !== false;
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
   const { t } = useI18n();
-
-  useEffect(() => {
-    let active = true;
-    api.setupStatus().then((status) => {
-      if (active) setCookieMismatch(status.cookieSecure !== (window.location.protocol === "https:"));
-    }).catch((error: Error) => { if (active) setMessage(error.message); });
-    return () => { active = false; };
-  }, []);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -33,11 +27,13 @@ export function SetupView({ onComplete }: { onComplete: (username: string) => vo
     setSaving(true);
 
     api
-      .createAdmin({ username, email, password, setupCode: setupCode.trim() })
+      .createAdmin({ username, email, password, ...(codeRequired ? { setupCode: setupCode.trim() } : {}) })
       .then(() => onComplete(username.trim()))
       .catch((error: Error) => {
-        const key = error instanceof ApiError && error.code === "invalid_setup_code" ? "setup.invalidCode"
-          : error instanceof ApiError && error.code === "already_setup" ? "setup.alreadyComplete" : null;
+        const key = error instanceof ApiError && error.code === "invalid_setup_code"
+          ? (codeRequired ? "setup.invalidCode" : "setup.reloadForCode")
+          : error instanceof ApiError && error.code === "already_setup" ? "setup.alreadyComplete"
+          : error instanceof ApiError && error.code === "local_setup_only" ? "setup.localAddressRequired" : null;
         setMessage(key ? t(key) : error.message);
       })
       .finally(() => setSaving(false));
@@ -52,7 +48,7 @@ export function SetupView({ onComplete }: { onComplete: (username: string) => vo
         {cookieMismatch && <p className="form-message" role="alert">{t("setup.cookieMismatch")}</p>}
 
         <form className="auth-form" onSubmit={submit}>
-          <label>
+          {codeRequired && <label>
             <span id="setup-code-label">{t("setup.code")}</span>
             <input
               value={setupCode}
@@ -64,7 +60,7 @@ export function SetupView({ onComplete }: { onComplete: (username: string) => vo
               required
             />
             <small id="setup-code-help">{t("setup.codeHelp")}</small>
-          </label>
+          </label>}
           <label>
             {t("auth.username")}
             <input

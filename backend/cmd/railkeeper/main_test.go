@@ -66,6 +66,44 @@ func TestListenFallsBackToNextPortablePort(t *testing.T) {
 	if !strings.HasPrefix(appURL, "http://127.0.0.1:") {
 		t.Fatalf("listen() appURL = %q, want local URL", appURL)
 	}
+	if address, err := localSetupAddress(true, listener.Addr(), "", nil, ""); err != nil || "http://"+address != appURL {
+		t.Fatalf("local setup address = %q, %v, want actual fallback address %q", address, err, appURL)
+	}
+}
+
+func TestSetupWithoutCodeRequiresUnambiguousWindowsLoopback(t *testing.T) {
+	tests := []struct {
+		name, ip, publicURL, requireCode string
+		windows                          bool
+		proxies                          []string
+		wantLocal, wantError             bool
+	}{
+		{name: "Windows IPv4", ip: "127.0.0.1", windows: true, wantLocal: true},
+		{name: "Windows IPv6", ip: "::1", windows: true, wantLocal: true},
+		{name: "matching public URL", ip: "127.0.0.1", windows: true, publicURL: "http://127.0.0.1:8080/", wantLocal: true},
+		{name: "different port", ip: "127.0.0.1", windows: true, publicURL: "http://127.0.0.1:9080"},
+		{name: "wildcard with loopback public URL", ip: "0.0.0.0", windows: true, publicURL: "http://127.0.0.1:8080"},
+		{name: "IPv6 wildcard", ip: "::", windows: true},
+		{name: "LAN", ip: "192.0.2.10", windows: true, requireCode: "false"},
+		{name: "server mode", ip: "127.0.0.1"},
+		{name: "public proxy URL", ip: "127.0.0.1", windows: true, publicURL: "https://railkeeper.example.test"},
+		{name: "trusted proxy", ip: "127.0.0.1", windows: true, proxies: []string{"127.0.0.1/32"}},
+		{name: "force code", ip: "127.0.0.1", windows: true, requireCode: "true"},
+		{name: "mistyped force setting", ip: "127.0.0.1", windows: true, requireCode: "treu", wantError: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			bound := &net.TCPAddr{IP: net.ParseIP(test.ip), Port: 8080}
+			address, err := localSetupAddress(test.windows, bound, test.publicURL, test.proxies, test.requireCode)
+			want := ""
+			if test.wantLocal {
+				want = bound.String()
+			}
+			if address != want || (err != nil) != test.wantError {
+				t.Fatalf("local setup address = %q, %v, want %q, error=%t", address, err, want, test.wantError)
+			}
+		})
+	}
 }
 
 func TestAddressIsLoopback(t *testing.T) {
