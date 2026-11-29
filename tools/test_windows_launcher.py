@@ -1,6 +1,6 @@
 """Exercise the relocated, extracted Windows ZIP on the native Windows runner."""
 
-from contextlib import closing
+from contextlib import closing, contextmanager
 import ctypes as ct
 from ctypes import wintypes as win
 import json
@@ -12,9 +12,11 @@ import subprocess
 import sys
 import tempfile
 from textwrap import dedent
+import threading
 import time
 import urllib.error
 import urllib.request
+import winreg
 
 
 def api(dll, name, result, *args):
@@ -27,6 +29,7 @@ def api(dll, name, result, *args):
 kernel = ct.WinDLL("kernel32", use_last_error=True)
 user = ct.WinDLL("user32", use_last_error=True)
 shell = ct.WinDLL("shlwapi", use_last_error=True)
+ip_helper = ct.WinDLL("iphlpapi", use_last_error=True)
 attach_console = api(kernel, "AttachConsole", win.BOOL, win.DWORD)
 free_console = api(kernel, "FreeConsole", win.BOOL)
 console_window = api(kernel, "GetConsoleWindow", win.HWND)
@@ -55,6 +58,8 @@ get_next_tab_item = api(user, "GetNextDlgTabItem", win.HWND, win.HWND, win.HWND,
 get_window_style = api(user, "GetWindowLongW", win.LONG, win.HWND, ct.c_int)
 get_window_rect = api(user, "GetWindowRect", win.BOOL, win.HWND, ct.POINTER(win.RECT))
 get_dpi = api(user, "GetDpiForWindow", win.UINT, win.HWND)
+tcp_table = api(ip_helper, "GetExtendedTcpTable", win.DWORD, win.LPVOID, ct.POINTER(win.DWORD),
+                win.BOOL, win.ULONG, win.UINT, win.ULONG)
 assoc_query_string = api(shell, "AssocQueryStringW", win.LONG, win.DWORD, win.DWORD,
                          win.LPCWSTR, win.LPCWSTR, win.LPWSTR, ct.POINTER(win.DWORD))
 send_message_timeout = api(user, "SendMessageTimeoutW", win.LPARAM, win.HWND, win.UINT, win.WPARAM,
@@ -78,6 +83,9 @@ ES_READONLY = 0x0800
 WS_VSCROLL = 0x00200000
 ASSOCF_IS_PROTOCOL = 0x1000
 ASSOCSTR_EXECUTABLE = 2
+TCP_TABLE_OWNER_PID_CONNECTIONS = 4
+ERROR_INSUFFICIENT_BUFFER = 122
+EDGE_FIRST_RUN_POLICY = r"SOFTWARE\Policies\Microsoft\Edge"
 VK_ESCAPE = 0x1B
 START_DESKTOP = 100
 START_BROWSER = 101
@@ -263,33 +271,75 @@ def default_browser_executable():
     return Path(path.value)
 
 
-def assert_default_browser_connection(port):
-    browser = default_browser_executable()
-    # Only query sockets to this run's isolated address. Match the actual executable resolved by
-    # Windows rather than assuming a particular browser or accepting a connection from the probe.
-    result = subprocess.run(
-        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-         f"""
-         $deadline = [DateTime]::UtcNow.AddSeconds(40)
-         do {{
-           $connections = Get-NetTCPConnection -RemoteAddress 127.0.0.1 -RemotePort {port} -State Established -ErrorAction SilentlyContinue
-           foreach ($connection in $connections) {{
-             $process = Get-Process -Id $connection.OwningProcess -ErrorAction SilentlyContinue
-             if ($process.Path -ieq $env:RK_TEST_DEFAULT_BROWSER) {{
-               $process.Path
-               exit 0
-             }}
-           }}
-           Start-Sleep -Milliseconds 200
-         }} while ([DateTime]::UtcNow -lt $deadline)
-         exit 1
-         """],
-        capture_output=True, text=True, timeout=55, creationflags=subprocess.CREATE_NO_WINDOW,
-        env=dict(os.environ, RK_TEST_DEFAULT_BROWSER=str(browser)),
-    )
-    require(result.returncode == 0 and Path(result.stdout.strip()) == browser,
-            f"The registered HTTP browser ({browser}) did not connect to 127.0.0.1:{port}: {result.stderr.strip()}")
-    print(f"The registered HTTP browser ({browser.name}) connected to 127.0.0.1:{port}.")
+class TcpOwnerRow(ct.Structure):
+    _fields_ = [(name, win.DWORD) for name in
+                ("state", "local_address", "local_port", "remote_address", "remote_port", "pid")]
+
+
+def browser_reached_port(browser, port):
+    size = win.DWORD()
+    result = tcp_table(None, ct.byref(size), False, socket.AF_INET, TCP_TABLE_OWNER_PID_CONNECTIONS, 0)
+    require(result == ERROR_INSUFFICIENT_BUFFER, f"Size the native TCP table: Windows error {result}")
+    table = ct.create_string_buffer(size.value)
+    result = tcp_table(table, ct.byref(size), False, socket.AF_INET, TCP_TABLE_OWNER_PID_CONNECTIONS, 0)
+    if result == ERROR_INSUFFICIENT_BUFFER:
+        return False
+    require(result == 0, f"Read the native TCP table: Windows error {result}")
+    count = win.DWORD.from_buffer(table).value
+    rows = (TcpOwnerRow * count).from_buffer(table, ct.sizeof(win.DWORD))
+    loopback = int.from_bytes(socket.inet_aton("127.0.0.1"), "little")
+    for row in rows:
+        if row.remote_address != loopback or socket.ntohs(row.remote_port & 0xFFFF) != port or not row.pid:
+            continue
+        handle = open_process(PROCESS_QUERY_LIMITED_INFORMATION, False, row.pid)
+        if not handle:
+            continue
+        try:
+            path = ct.create_unicode_buffer(32768)
+            length = win.DWORD(len(path))
+            if process_path(handle, 0, path, ct.byref(length)) and Path(path.value) == browser:
+                return True
+        finally:
+            close_handle(handle)
+    return False
+
+
+@contextmanager
+def ready_default_browser(browser, cache):
+    if os.environ.get("GITHUB_ACTIONS") != "true" or browser.name.lower() != "msedge.exe":
+        yield
+        return
+
+    # GitHub-hosted Windows uses a fresh profile. Dismiss its onboarding through
+    # the supported runner-only policy while keeping the OS HTTP association.
+    policy_name = "HideFirstRunExperience"
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, EDGE_FIRST_RUN_POLICY) as key:
+        try:
+            original = winreg.QueryValueEx(key, policy_name)
+        except FileNotFoundError:
+            original = None
+        winreg.SetValueEx(key, policy_name, 0, winreg.REG_DWORD, 1)
+
+        process = None
+        try:
+            profile = cache / "Microsoft" / "Edge" / "User Data"
+            process = subprocess.Popen([str(browser), f"--user-data-dir={profile}", "--no-first-run",
+                                        "--no-default-browser-check", "about:blank"])
+            wait_until(lambda: (profile / "Local State").is_file() or process.poll() is not None,
+                       "The runner's browser did not initialize its temporary profile.")
+            require(process.poll() is None, "The runner's browser did not stay open after onboarding.")
+            require(default_browser_executable() == browser, "The runner's HTTP association changed.")
+            yield
+        finally:
+            if process is not None and process.poll() is None:
+                subprocess.run(["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
+                               capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW, timeout=20)
+                process.wait(timeout=10)
+            if original is None:
+                winreg.DeleteValue(key, policy_name)
+            else:
+                value, kind = original
+                winreg.SetValueEx(key, policy_name, 0, kind, value)
 
 
 def assert_privacy_cancellation(package, address, data, cache, receipt, *, action, check_text=False):
@@ -315,14 +365,38 @@ def assert_privacy_cancellation(package, address, data, cache, receipt, *, actio
     print(f"{action} dismissed the native notice without WebView2, server or a new acknowledgement.")
 
 
-def assert_launcher_lifecycle(package, address, working_dir, *, shutdown, cache=None, choice=None, env=None):
+def assert_launcher_lifecycle(package, address, working_dir, *, shutdown, cache=None, choice=None, env=None,
+                              configured_browser=None):
     launcher = subprocess.Popen([str(package / "Start RailKeeper.exe")], cwd=working_dir, env=env)
     try:
-        if choice is not None:
-            dialog = startup_dialog(launcher, address, cache)
-            require_win32(post_message(dialog, WM_COMMAND, choice, 0), "Select the startup mode")
+        dialog = startup_dialog(launcher, address, cache) if choice is not None else None
         browser = choice == START_BROWSER
-        assert_server_lifecycle(package, address, launcher, shutdown=shutdown, browser=browser)
+        if configured_browser:
+            port = int(address.rsplit(":", 1)[1])
+            seen = threading.Event()
+            stop = threading.Event()
+
+            def observe():
+                while not stop.is_set():
+                    if browser_reached_port(configured_browser, port):
+                        seen.set()
+                        return
+                    stop.wait(0.025)
+
+            observer = threading.Thread(target=observe)
+            observer.start()
+            try:
+                require_win32(post_message(dialog, WM_COMMAND, choice, 0), "Select the startup mode")
+                assert_server_lifecycle(package, address, launcher, shutdown=shutdown, browser=browser,
+                                        browser_connection=seen)
+                print(f"The registered HTTP browser ({configured_browser.name}) connected to {address}.")
+            finally:
+                stop.set()
+                observer.join()
+        else:
+            if dialog:
+                require_win32(post_message(dialog, WM_COMMAND, choice, 0), "Select the startup mode")
+            assert_server_lifecycle(package, address, launcher, shutdown=shutdown, browser=browser)
         if browser:
             require(not (cache / "RailKeeper" / "WebView2").exists(),
                     "The browser fallback created a WebView2 profile.")
@@ -338,7 +412,7 @@ def assert_launcher_lifecycle(package, address, working_dir, *, shutdown, cache=
                 "SQLite could not be reopened cleanly after shutdown.")
 
 
-def assert_server_lifecycle(package, address, launcher, *, shutdown, browser):
+def assert_server_lifecycle(package, address, launcher, *, shutdown, browser, browser_connection=None):
     wait_until(lambda: health(address), "RailKeeper did not become ready from the relocated launcher.")
     desktop = None
     if browser:
@@ -371,8 +445,9 @@ def assert_server_lifecycle(package, address, launcher, *, shutdown, browser):
         require(setup["setupRequired"] and setup["setupCodeRequired"] is False,
                 "The local Windows launcher did not offer setup without a code.")
         if browser:
-            if os.environ["RAILKEEPER_OPEN_BROWSER"] == "true":
-                assert_default_browser_connection(port)
+            if browser_connection is not None:
+                require(browser_connection.wait(40),
+                        f"The registered HTTP browser did not connect to {address}.")
             command_line = subprocess.check_output(
                 ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
                  f'(Get-CimInstance Win32_Process -Filter "ProcessId = {pid}").CommandLine'],
@@ -490,10 +565,14 @@ def main():
         receipt.write_bytes(b"invalid")
         assert_privacy_cancellation(package, address, data, cache, receipt, action="Escape")
         receipt.unlink()
-        os.environ["RAILKEEPER_OPEN_BROWSER"] = "true"
-        assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown="Ctrl+C",
-                                  cache=cache, choice=START_BROWSER)
-        os.environ["RAILKEEPER_OPEN_BROWSER"] = "false"
+        browser = default_browser_executable()
+        with ready_default_browser(browser, cache):
+            os.environ["RAILKEEPER_OPEN_BROWSER"] = "true"
+            try:
+                assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown="Ctrl+C",
+                                          cache=cache, choice=START_BROWSER, configured_browser=browser)
+            finally:
+                os.environ["RAILKEEPER_OPEN_BROWSER"] = "false"
         require(not receipt.exists(), "Browser mode recorded an acknowledgement for WebView2.")
         address = use_isolated_address()
         no_runtime = dict(os.environ, WEBVIEW2_BROWSER_EXECUTABLE_FOLDER=str(root / "Missing runtime"))
