@@ -99,7 +99,7 @@ export async function request<T>(path: string, init: RequestInit = {}, options: 
       }
       if (timedOut) {
         notifyRequestFailure({
-          category: "timeout", errorClass: error.name, problemCode: "request_timeout", method,
+          category: "timeout", errorClass: "AbortError", problemCode: "request_timeout", method,
           route: abstractRequestRoute(path), status: null
         });
         throw new Error("Die Anfrage hat zu lange gedauert. Bitte erneut versuchen.");
