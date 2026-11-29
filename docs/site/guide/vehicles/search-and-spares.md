@@ -204,7 +204,13 @@ updates the stored part immediately. Article number and description remain uncha
 Availability is displayed but not stored. If the selected candidate has no price, the stable
 controller can use another priced candidate's price and URL from the same result list.
 
-Opening the tab also checks linked spare parts once for the current vehicle state. Piko and Roco
+External spare-part lookups are off until you turn on **Allow external spare-part lookups** in
+first setup or under **Settings > General > Article data web search**. Upgrades also start
+with this option off. The choice applies to the current browser profile and RailKeeper address.
+General web search must also be on. With either switch off, you can still view and edit stored parts
+and extract parts locally from an attachment.
+
+When external lookups are enabled, opening the tab checks linked parts once for the current vehicle state. Piko and Roco
 use one manufacturer-overview request. Other manufacturers check only the first four externally
 linked parts that also have article numbers. The indicator classifies recognizable text as
 available, limited, unavailable, or unknown. It remains a live suggestion, not local inventory or
@@ -217,10 +223,8 @@ a purchase promise.
 - the vehicle is saved;
 - its manufacturer name contains Piko or Roco;
 - the vehicle article number is not empty;
-- the user has Admin or Editor access to the editable UI.
-
-The button can still be selected while article search is disabled. In that case RailKeeper stops
-before the external request, displays the Settings message, and stores nothing.
+- the user has Admin or Editor access to the editable UI;
+- external spare-part lookups and general web search are enabled.
 
 RailKeeper searches the manufacturer overview and builds a conservative import plan. Matching
 prefers normalized spare-part article number, then description, then URL. Repeated suggestions are

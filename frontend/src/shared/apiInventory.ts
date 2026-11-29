@@ -154,12 +154,13 @@ export function createInventoryAPI(request: APIRequest) {
         method: "POST",
         body: JSON.stringify(input)
       }),
-    articleSearch: (input: ArticleSearchInput) =>
+    articleSearch: (input: ArticleSearchInput, signal?: AbortSignal) =>
       request<ArticleSearchResponse>(
         "/article-search",
         {
           method: "POST",
-          body: JSON.stringify(input)
+          body: JSON.stringify(input),
+          signal
         },
         { timeoutMs: 15000 }
       )

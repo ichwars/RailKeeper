@@ -41,6 +41,37 @@ describe("structured API problems", () => {
   });
 });
 
+describe("article search cancellation", () => {
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  function usePendingFetch() {
+    vi.stubGlobal("fetch", vi.fn((_url: string, init: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        init.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
+      })));
+  }
+
+  const input = { manufacturer: "Demo", articleNumber: "ET-1", name: "", gauge: "", fields: {} };
+
+  it("aborts the actual request when the caller revokes permission", async () => {
+    usePendingFetch();
+    const controller = new AbortController();
+    const cancelled = expect(api.articleSearch(input, controller.signal)).rejects.toMatchObject({ name: "AbortError" });
+    controller.abort();
+    await cancelled;
+  });
+
+  it("keeps the normal timeout for a cancellable request", async () => {
+    vi.useFakeTimers();
+    usePendingFetch();
+    const signal = new AbortController().signal;
+    const completed = expect(api.articleSearch(input, signal)).rejects.toThrow("Die Anfrage hat zu lange gedauert.");
+    await vi.advanceTimersByTimeAsync(15000);
+    await completed;
+    expect(signal.aborted).toBe(false);
+  });
+});
+
 describe("ECoS backup upload API", () => {
   afterEach(() => { vi.unstubAllGlobals(); document.cookie = "rk_csrf=; Max-Age=0; path=/"; });
 
