@@ -3,6 +3,7 @@
 from contextlib import closing
 import ctypes as ct
 from ctypes import wintypes as win
+import json
 import os
 from pathlib import Path
 import socket
@@ -198,6 +199,7 @@ def assert_launcher_lifecycle(package, address, working_dir, *, shutdown, cache=
         launcher.wait(timeout=10)
 
     database = working_dir / "railkeeper.db"
+    require(not (working_dir / "setup-code.txt").exists(), "Local launcher created a first-run setup code.")
     with closing(sqlite3.connect(f"{database.as_uri()}?mode=rw", uri=True)) as reopened:
         require(reopened.execute("PRAGMA quick_check").fetchone() == ("ok",),
                 "SQLite could not be reopened cleanly after shutdown.")
@@ -230,6 +232,11 @@ def assert_server_lifecycle(package, address, launcher, *, shutdown, browser):
                 f"Starter launched an executable outside the extracted ZIP: {path.value}")
 
         verified_process = True
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(f"http://{address}/api/v1/setup/status", timeout=3) as response:
+            setup = json.load(response)
+        require(setup["setupRequired"] and setup["setupCodeRequired"] is False,
+                "The local Windows launcher did not offer setup without a code.")
         if browser:
             command_line = subprocess.check_output(
                 ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",

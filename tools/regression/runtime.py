@@ -12,7 +12,7 @@ from client import Client
 
 class Runtime:
     def __init__(self, binary, backend, static_dir, data_dir, log_dir, image=None, windows_default=False,
-                 configuration=None):
+                 configuration=None, listen_host="127.0.0.1"):
         self.binary = Path(binary).resolve()
         self.backend = Path(backend).resolve()
         self.static_dir = Path(static_dir).resolve()
@@ -25,8 +25,14 @@ class Runtime:
         self.container = None
         self.windows_default = windows_default
         self.configuration = configuration or {}
-        if set(self.configuration) - {"RAILKEEPER_MAX_IMAGE_MB", "RAILKEEPER_MAX_ATTACHMENT_MB"}:
-            raise ValueError("Only bounded upload limits are accepted in the synthetic launcher configuration")
+        allowed_settings = {"RAILKEEPER_MAX_IMAGE_MB", "RAILKEEPER_MAX_ATTACHMENT_MB"}
+        if windows_default and image is None:
+            allowed_settings.add("RAILKEEPER_TRUSTED_PROXY_CIDRS")
+        if set(self.configuration) - allowed_settings:
+            raise ValueError("Unsupported synthetic launcher configuration")
+        if listen_host != "127.0.0.1" and (listen_host != "0.0.0.0" or not windows_default or image is not None):
+            raise ValueError("Only the native Windows setup test may bind all IPv4 interfaces")
+        self.listen_host = listen_host
 
     def __enter__(self):
         if self.windows_default:
@@ -35,11 +41,11 @@ class Runtime:
             self.data_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.log_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         with socket.socket() as probe:
-            probe.bind(("127.0.0.1", 0))
+            probe.bind((self.listen_host, 0))
             port = probe.getsockname()[1]
         env = {key: value for key, value in os.environ.items() if not key.startswith("RAILKEEPER_")}
         env.update({
-            "RAILKEEPER_ADDR": f"127.0.0.1:{port}", "RAILKEEPER_DATA_DIR": str(self.data_dir),
+            "RAILKEEPER_ADDR": f"{self.listen_host}:{port}", "RAILKEEPER_DATA_DIR": str(self.data_dir),
             "RAILKEEPER_MIGRATIONS_DIR": str(self.backend / "migrations"),
             "RAILKEEPER_SEEDS_DIR": str(self.backend / "seeds"),
             "RAILKEEPER_STATIC_DIR": str(self.static_dir), "RAILKEEPER_OPEN_BROWSER": "false",

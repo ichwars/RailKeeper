@@ -67,6 +67,7 @@ The operator must configure network or reverse-proxy access explicitly. Use HTTP
 | `RAILKEEPER_LOGIN_WAIT_MS` | Maximum wait, default 1000 ms, range 0–2000; 0 rejects immediately |
 | `RAILKEEPER_LOGIN_MEMORY_MB` | Active password-work budget, default 512 MiB, range 256–1024; at least parallelism × 256, plus process/GC headroom |
 | `RAILKEEPER_TRUSTED_PROXY_CIDRS` | Only your own trusted proxy networks |
+| `RAILKEEPER_SETUP_REQUIRE_CODE` | Set to `true` if a locally bound Windows Standalone instance is exposed through a local forwarding service |
 
 The full configuration for TLS, upload limits, SMTP, OCR and printers is in the [production runbook](https://github.com/ichwars/RailKeeper/blob/main/docs/production-runbook.md). Next: [your first vehicle](../guide/quick-start) and [backups](backup-restore).
 
@@ -74,14 +75,20 @@ The full configuration for TLS, upload limits, SMTP, OCR and printers is in the 
 
 <GuideFigure name="installation-first-admin" alt="First-run setup on an actually empty local installation." caption="The real empty demo requires its own first administrator. This shows browser setup, not Windows installation or Docker commissioning." />
 
-First read the one-use code from `setup-code.txt` in the server's local data folder.
-For Docker: `docker compose exec railkeeper cat /data/setup-code.txt`. Windows Standalone
-defaults to `%LOCALAPPDATA%\RailKeeper\data`; an explicitly configured data folder takes
-precedence. The code never appears in public status responses, application backups or
-diagnostic exports.
+For Windows Standalone bound only to loopback with no configured proxy or external address,
+open the local RailKeeper address and create the first administrator without a code.
+Use the RailKeeper window or your default browser. Before exposing a loopback-bound instance
+through a local forwarding service, enable `RAILKEEPER_SETUP_REQUIRE_CODE=true`.
 
-Enter the code, your own username, valid email and a password of at least twelve characters
-with confirmation. Successful setup consumes the code atomically. Existing installations
+For network or proxy access, read the one-use code from `setup-code.txt` in the server's local
+data folder. For Docker, run `docker compose exec railkeeper cat /data/setup-code.txt`.
+Windows Standalone defaults to `%LOCALAPPDATA%\RailKeeper\data`. An explicitly configured
+data folder takes precedence. The code never appears in public status responses, application
+backups or diagnostic exports.
+
+Enter your own username, valid email and a password of at least twelve characters with
+confirmation. If the form asks for a code, enter it as well. Successful setup consumes
+that code atomically. Existing installations
 keep their sign-in. After setup, verify sign-in and the data path under
 **Settings > General > Storage usage**.
 

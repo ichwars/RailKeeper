@@ -65,6 +65,10 @@ if ($LASTEXITCODE -ne 0) { throw "Feature matrix check failed." }
 & python -m unittest discover -s $regression -p "test_*.py"
 if ($LASTEXITCODE -ne 0) { throw "Preservation comparison tests failed." }
 
+& python (Join-Path $regression "run_windows_setup.py") `
+  --package $package --output (Join-Path $testRoot "setup")
+if ($LASTEXITCODE -ne 0) { throw "Windows ZIP setup checks failed." }
+
 & python (Join-Path $regression "run_baseline.py") `
   --binary (Join-Path $package "RailKeeper.exe") `
   --backend $package --static-dir (Join-Path $package "web") `

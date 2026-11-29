@@ -64,7 +64,8 @@ docker buildx imagetools inspect "$image" --format '{{json .Provenance}}'
    ```
 
    Bei direktem Serverstart liegt `setup-code.txt` im konfigurierten Datenverzeichnis.
-   Windows Standalone verwendet standardmäßig:
+   Windows Standalone benötigt bei reiner Loopback-Bindung ohne konfigurierte Proxy-Nutzung
+   oder externe URL keinen Einrichtungscode. Bei Netzwerkzugriff liegt die Datei standardmäßig hier:
 
    ```powershell
    Get-Content "$env:LOCALAPPDATA\RailKeeper\data\setup-code.txt"
@@ -74,7 +75,10 @@ docker buildx imagetools inspect "$image" --format '{{json .Provenance}}'
    Linux-Starts nur für den Dateieigentümer lesbar. Code nicht veröffentlichen oder in
    Fehlerberichte übernehmen. Ein beschädigter Code kann bei gestopptem Server und noch
    fehlenden Konten durch Entfernen ausschließlich dieser Datei neu erzeugt werden.
-4. Browser öffnen und den Code zusammen mit den eigenen Kontodaten im Setup-Dialog eingeben.
+   Wird eine lokal gebundene Windows-Instanz über eine lokale Weiterleitung bereitgestellt,
+   vorher `RAILKEEPER_SETUP_REQUIRE_CODE=true` setzen. Diese Einstellung erzwingt den Code
+   auch bei Loopback-Bindung.
+4. Browser öffnen und die eigenen Kontodaten sowie bei angezeigtem Codefeld den Code im Setup-Dialog eingeben.
    Verbrauch des Codes, Admin, Rollen und Audit werden atomar gespeichert. Vorhandene
    Benutzer überspringen die Code-Erzeugung vollständig. Ein verbrauchter Code bleibt
    ungültig, auch wenn die Datei noch vorhanden ist. App-Backups und Diagnoseexporte

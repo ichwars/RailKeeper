@@ -35,7 +35,7 @@ Für die einmalige Ersteinrichtung ist kein vorhandenes Konto und keine Rolle er
 
    | Feld | Anforderung | Zweck |
    | --- | --- | --- |
-   | Einrichtungscode | Erforderlich, lokaler Einmalcode aus `setup-code.txt` im Datenverzeichnis | Bestätigt den Zugriff auf diese Installation |
+   | Einrichtungscode | Falls angezeigt, Einmalcode aus `setup-code.txt` im Datenverzeichnis des Servers | Bestätigt den Zugriff auf diese Installation |
    | Benutzername | Erforderlich, nach Entfernen äußerer Leerzeichen mindestens 3 Zeichen | Identifiziert das Konto bei der Anmeldung |
    | E-Mail-Adresse | Erforderlich, gültige E-Mail-Adresse | Empfängt Wiederherstellungslinks, wenn der E-Mail-Versand eingerichtet ist |
    | Passwort | Erforderlich, mindestens 12 Zeichen | Schützt das erste Konto |
@@ -45,7 +45,8 @@ Für die einmalige Ersteinrichtung ist kein vorhandenes Konto und keine Rolle er
 4. Verwende nach erfolgreicher Ersteinrichtung das normale Anmeldeformular mit den neuen
    Zugangsdaten.
 
-Den Einrichtungscode erhältst du von der Person, die diese Installation betreibt. Nach
+Beim direkten lokalen Start von Windows Standalone entfällt das Codefeld. Wenn es angezeigt wird,
+erhältst du den Code von der Person, die diese Installation betreibt. Nach
 Anlage und Anmeldung des ersten Administrators erscheint die **persönliche Ansicht**.
 **Sammlung** ist vorausgewählt. Bestätige **Mit dieser Ansicht starten**, wähle ausdrücklich
 **Alle Funktionen** oder behalte vorerst die bisherige Ansicht. Spezialwerkzeuge bleiben

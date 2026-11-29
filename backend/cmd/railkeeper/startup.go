@@ -77,6 +77,7 @@ type applicationHandlerOptions struct {
 	MaxAttachmentBytes          int64
 	AllowedAttachmentExtensions map[string]struct{}
 	TrustedProxyCIDRs           []string
+	LocalSetupAddress           string
 	Logger                      *slog.Logger
 	PasswordResetMailer         application.PasswordResetMailer
 	SMTPConfig                  application.SMTPPasswordResetMailConfig
@@ -241,7 +242,7 @@ func buildApplicationHandler(
 	if err != nil {
 		return nil, nil, err
 	}
-	if setupRequired {
+	if setupRequired && options.LocalSetupAddress == "" {
 		code, err := startup.ReadOrCreateSetupCode(paths.DataDir)
 		if err != nil {
 			return nil, nil, err
@@ -285,6 +286,7 @@ func buildApplicationHandler(
 		MaxAttachmentBytes:          options.MaxAttachmentBytes,
 		AllowedAttachmentExtensions: options.AllowedAttachmentExtensions,
 		TrustedProxyCIDRs:           options.TrustedProxyCIDRs,
+		LocalSetupAddress:           options.LocalSetupAddress,
 		Logger:                      options.Logger,
 		SetupService:                setupService,
 		AuthService:                 authService,

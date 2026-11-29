@@ -21,10 +21,17 @@ func (a *App) setupStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	respondJSON(w, http.StatusOK, map[string]bool{"setupRequired": required, "cookieSecure": a.cookieSecure})
+	respondJSON(w, http.StatusOK, map[string]bool{
+		"setupRequired": required, "cookieSecure": a.cookieSecure, "setupCodeRequired": a.localSetupAddress == "",
+	})
 }
 
 func (a *App) createAdmin(w http.ResponseWriter, r *http.Request) {
+	local := a.localSetupAddress != ""
+	if local && !permitsLocalSetup(r, a.localSetupAddress) {
+		respondProblem(w, http.StatusForbidden, "local_setup_only", "Open RailKeeper directly at its local address to finish setup.")
+		return
+	}
 	allowed, ok := a.allowRequest(w, r, "setup", a.clientIP(r), 5, 10*time.Minute)
 	if !ok {
 		return
@@ -39,7 +46,11 @@ func (a *App) createAdmin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := a.setupService.CompleteSetup(r.Context(), input); err != nil {
+	complete := a.setupService.CompleteSetup
+	if local {
+		complete = a.setupService.CreateAdmin
+	}
+	if err := complete(r.Context(), input); err != nil {
 		switch {
 		case errors.Is(err, application.ErrInvalidSetupCode):
 			respondProblem(w, http.StatusForbidden, "invalid_setup_code", "A valid unused code from the local setup-code.txt file is required.")
