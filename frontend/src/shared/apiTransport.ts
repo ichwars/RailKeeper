@@ -93,10 +93,11 @@ export async function request<T>(path: string, init: RequestInit = {}, options: 
       return response.json() as Promise<T>;
     } catch (error) {
       init.signal?.throwIfAborted();
-      if (attempt + 1 < attempts && error instanceof DOMException && error.name === "AbortError") {
+      const timedOut = controller.signal.aborted || (error instanceof DOMException && error.name === "AbortError");
+      if (attempt + 1 < attempts && timedOut) {
         continue;
       }
-      if (error instanceof DOMException && error.name === "AbortError") {
+      if (timedOut) {
         notifyRequestFailure({
           category: "timeout", errorClass: error.name, problemCode: "request_timeout", method,
           route: abstractRequestRoute(path), status: null
