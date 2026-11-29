@@ -39,6 +39,7 @@ terminate_process = api(kernel, "TerminateProcess", win.BOOL, win.HANDLE, win.UI
 close_handle = api(kernel, "CloseHandle", win.BOOL, win.HANDLE)
 enum_windows_callback = ct.WINFUNCTYPE(win.BOOL, win.HWND, win.LPARAM)
 enum_windows = api(user, "EnumWindows", win.BOOL, enum_windows_callback, win.LPARAM)
+enum_child_windows = api(user, "EnumChildWindows", win.BOOL, win.HWND, enum_windows_callback, win.LPARAM)
 window_pid = api(user, "GetWindowThreadProcessId", win.DWORD, win.HWND, ct.POINTER(win.DWORD))
 get_window_class = api(user, "GetClassNameW", ct.c_int, win.HWND, win.LPWSTR, ct.c_int)
 get_window_text = api(user, "GetWindowTextW", ct.c_int, win.HWND, win.LPWSTR, ct.c_int)
@@ -46,7 +47,8 @@ is_visible = api(user, "IsWindowVisible", win.BOOL, win.HWND)
 post_message = api(user, "PostMessageW", win.BOOL, win.HWND, win.UINT, win.WPARAM, win.LPARAM)
 is_window = api(user, "IsWindow", win.BOOL, win.HWND)
 is_minimized = api(user, "IsIconic", win.BOOL, win.HWND)
-get_dialog_item = api(user, "GetDlgItem", win.HWND, win.HWND, ct.c_int)
+send_message_timeout = api(user, "SendMessageTimeoutW", win.LPARAM, win.HWND, win.UINT, win.WPARAM,
+                           win.LPARAM, win.UINT, win.UINT, ct.POINTER(ct.c_size_t))
 
 PROCESS_TERMINATE = 0x0001
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
@@ -55,6 +57,7 @@ WAIT_OBJECT_0 = 0
 WAIT_TIMEOUT = 258
 CTRL_C_EVENT = 0
 WM_CLOSE = 0x0010
+WM_GETTEXT = 0x000D
 WM_KEYDOWN = 0x0100
 VK_ESCAPE = 0x1B
 TDM_CLICK_BUTTON = 0x0400 + 102
@@ -115,11 +118,36 @@ def health(address):
         return False
 
 
+def dialog_texts(dialog):
+    texts = set()
+
+    @enum_windows_callback
+    def read_control(hwnd, _):
+        text = ct.create_unicode_buffer(4096)
+        length = ct.c_size_t()
+        if send_message_timeout(hwnd, WM_GETTEXT, len(text), ct.addressof(text), 2, 500, ct.byref(length)):
+            if length.value:
+                texts.add(text.value)
+        return True
+
+    enum_child_windows(dialog, read_control, 0)
+    return texts
+
+
 def startup_dialog(launcher, address, cache):
     wait_until(lambda: find_window(launcher.pid, "#32770"), "The native startup dialog did not appear.")
     dialog = find_window(launcher.pid, "#32770")
-    for button in (START_DESKTOP, START_BROWSER, CANCEL_START):
-        require(get_dialog_item(dialog, button), f"The startup dialog is missing choice {button}.")
+    choices = (
+        {"Im RailKeeper-Fenster starten", "Im Standardbrowser starten", "Abbrechen"},
+        {"Start in the RailKeeper window", "Start in the default browser", "Cancel"},
+    )
+    deadline = time.monotonic() + 5
+    while True:
+        texts = dialog_texts(dialog)
+        if any(labels <= texts for labels in choices) and any("SmartScreen" in label for label in texts):
+            break
+        require(time.monotonic() < deadline, f"Privacy notice choices or Microsoft disclosure missing: {ascii(sorted(texts))}")
+        time.sleep(0.1)
     require(not (cache / "RailKeeper" / "WebView2").exists(),
             "WebView2 created a profile before a startup choice.")
     require(not health(address), "RailKeeper started listening before a startup choice.")

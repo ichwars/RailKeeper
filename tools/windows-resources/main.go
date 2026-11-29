@@ -70,7 +70,10 @@ func writeResources(release, iconPath, inputPath, outputPath string) error {
 	}
 	resources.SetVersionInfo(info)
 	if filepath.Base(outputPath) == "Start RailKeeper.exe" {
-		resources.SetManifest(winres.AppManifest{UseCommonControlsV6: true})
+		manifest := winres.AppManifest{UseCommonControlsV6: true}
+		manifest.Identity.Name = "RailKeeper.WindowsLauncher"
+		manifest.Identity.Version = [4]uint16{1, 0, 0, 0}
+		resources.SetManifest(manifest)
 	}
 	output, err := os.Create(outputPath)
 	if err != nil {
