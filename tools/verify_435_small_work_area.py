@@ -1,4 +1,4 @@
-"""Verify initial dialog visibility on the unchanged PR 435 ZIP in hosted Windows CI."""
+"""Verify adaptive first-launch dialog visibility in hosted Windows CI."""
 
 import ctypes as ct
 import json
@@ -13,7 +13,7 @@ import verify_435_focus_scaling as wincheck
 import test_windows_launcher as q
 
 DISPLAY_MODES = ((1440, 900),)
-RESERVED_WORK_AREAS = ((1280, 1024), (1280, 900), (1024, 768), (1024, 720), (800, 600))
+RESERVED_WORK_AREAS = ((1280, 1024), (1280, 900), (1024, 768), (1024, 720), (800, 600), (680, 390))
 SCALES = (150, 200)
 OUTPUT = Path("output/windows-small-work-area")
 
@@ -88,7 +88,9 @@ def measure(package, cache, data, name, percent, locale, requested_work_area=Non
             handles = {}
             for ident, label in CONTROLS:
                 hwnd = q.get_dialog_item(dialog, ident)
-                if label in optional and requested_work_area == (0, 0, 800, 600) and not q.is_visible(hwnd):
+                if ((label in optional and requested_work_area == (0, 0, 800, 600)) or
+                        (label in optional | {"heading", "privacy-label"} and requested_work_area in
+                         ((0, 0, 680, 390), (0, 0, 500, 235)))) and not q.is_visible(hwnd):
                     continue
                 handles[label] = q.dialog_control(dialog, ident)
             if locale == "de":
@@ -140,6 +142,12 @@ def measure(package, cache, data, name, percent, locale, requested_work_area=Non
                       "The scroll area overlaps a startup action.")
             record["stacked_actions"] = len({box[1] for box in actions}) == 3
             record["summaries_visible"] = optional.issubset(handles)
+            record["heading_visible"] = "heading" in handles
+            notice = controls["notice"]
+            q.require(notice[3] - notice[1] >= percent * 32 // 100, "Notice has less than two lines of space.")
+            if requested_work_area == (0, 0, 500, 235) or (requested_work_area == (0, 0, 680, 390) and percent == 200):
+                q.require(not record["heading_visible"] and not record["summaries_visible"],
+                          "The short area did not exercise the condensed layout.")
             q.require(wincheck.focus_of(dialog) == handles["notice"], "Initial focus is not on the notice.")
             for label in ("cancel", "browser", "window", "language", "notice"):
                 wincheck.press(dialog, 0x09)
@@ -183,6 +191,13 @@ def test_all(package, root, report, modes):
             report["cases"].append(entry)
             print(json.dumps(entry, ensure_ascii=True))
 
+    natural_area = work_area()
+    q.require(wincheck.monitor_state()[0] == 96, "Expected the runner to start at 96 DPI.")
+    try:
+        cases("reserved-500x235", 100, (0, 0, 500, 235))
+    finally:
+        set_work_area(natural_area)
+
     for width, height in DISPLAY_MODES:
         label = f"physical-{width}x{height}"
         if (width, height) not in modes:
@@ -223,7 +238,7 @@ def main():
               "original_work_area": original_work, "cases": [], "unsupported": []}
     try:
         try:
-            with tempfile.TemporaryDirectory(prefix="railkeeper-435-small-work-") as temp:
+            with tempfile.TemporaryDirectory(prefix="railkeeper-438-short-works-") as temp:
                 test_all(package, Path(temp), report, enumerated_modes(original_mode.bits))
         finally:
             physical_mode(original_mode)
@@ -236,7 +251,7 @@ def main():
         (OUTPUT / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     successful = [case for case in report["cases"] if "error" not in case]
     q.require(len(successful) == len(report["cases"]), "One or more test cases could not be observed.")
-    q.require(sum(case["mode"] == "reserved-work-area" for case in successful) ==
+    q.require(sum(case["mode"] == "reserved-work-area" and case["requested_scale"] in SCALES for case in successful) ==
               len(RESERVED_WORK_AREAS) * len(SCALES) * 2, "The requested work-area matrix was incomplete.")
     outside = [case["case"] for case in successful
                if not case["dialog_within_work_area"] or case["controls_outside_work_area"]]
