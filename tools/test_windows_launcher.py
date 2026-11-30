@@ -59,6 +59,8 @@ get_next_tab_item = api(user, "GetNextDlgTabItem", win.HWND, win.HWND, win.HWND,
 get_window_style = api(user, "GetWindowLongW", win.LONG, win.HWND, ct.c_int)
 get_window_rect = api(user, "GetWindowRect", win.BOOL, win.HWND, ct.POINTER(win.RECT))
 get_dpi = api(user, "GetDpiForWindow", win.UINT, win.HWND)
+system_parameters = api(user, "SystemParametersInfoW", win.BOOL,
+                        win.UINT, win.UINT, win.LPVOID, win.UINT)
 tcp_table = api(ip_helper, "GetExtendedTcpTable", win.DWORD, win.LPVOID, ct.POINTER(win.DWORD),
                 win.BOOL, win.ULONG, win.UINT, win.ULONG)
 assoc_query_string = api(shell, "AssocQueryStringW", win.LONG, win.DWORD, win.DWORD,
@@ -237,7 +239,7 @@ def capture_notice(dialog, locale):
         print(f"Could not capture the {locale} native notice (exit {result.returncode}).")
 
 
-def assert_visible_disclosures(dialog, package):
+def assert_visible_disclosures(dialog, package, *, work_area=None):
     text = dialog_control(dialog, PRIVACY_TEXT)
     style = get_window_style(text, GWL_STYLE)
     require(style & (ES_READONLY | WS_VSCROLL) == ES_READONLY | WS_VSCROLL,
@@ -250,9 +252,21 @@ def assert_visible_disclosures(dialog, package):
     button_types = {get_window_style(action, GWL_STYLE) & BS_TYPEMASK for action in actions}
     button_bounds = [window_rect(action) for action in actions]
     button_sizes = {(bounds.right - bounds.left, bounds.bottom - bounds.top) for bounds in button_bounds}
-    require(len(button_types) == len(button_sizes) == len({bounds.top for bounds in button_bounds}) == 1,
-            "Cancel and both startup choices must use the same button style and size in one row.")
+    require(len(button_types) == len(button_sizes) == 1,
+            "Cancel and both startup choices must use the same button style and size.")
+    cancel, browser, window = reversed(button_bounds)
+    if work_area:
+        require(cancel.left == browser.left == window.left and
+                cancel.bottom < browser.top and browser.bottom < window.top,
+                "The three narrow-layout actions are not stacked without overlap.")
+    else:
+        require(cancel.top == browser.top == window.top,
+                "The default layout did not keep the three actions in one row.")
     bounds = window_rect(dialog)
+    if work_area:
+        require(work_area.left <= bounds.left < bounds.right <= work_area.right and
+                work_area.top <= bounds.top < bounds.bottom <= work_area.bottom,
+                "The compact dialog does not fit in the available work area.")
     for action in actions:
         button = window_rect(action)
         require(bounds.left < button.left < button.right < bounds.right and
@@ -271,7 +285,7 @@ def assert_visible_disclosures(dialog, package):
                 f"The visible {locale} notice differs from the full offline ZIP text.")
         require(tuple(map(control_text, actions)) == CHOICES[locale],
                 f"The {locale} notice did not show all startup choices.")
-        capture_notice(dialog, locale)
+        capture_notice(dialog, f"compact-{locale}" if work_area else locale)
         before = dialog_message(text, EM_GETFIRSTVISIBLELINE)
         dialog_message(text, EM_SCROLL, SB_PAGEDOWN)
         require(dialog_message(text, EM_GETFIRSTVISIBLELINE) > before,
@@ -362,13 +376,13 @@ def ready_default_browser(browser, cache):
                     winreg.SetValueEx(key, policy_name, 0, kind, value)
 
 
-def assert_privacy_cancellation(package, address, data, cache, receipt, *, action, check_text=False):
+def assert_privacy_cancellation(package, address, data, cache, receipt, *, action, check_text=False, work_area=None):
     previous = receipt.read_bytes() if receipt.exists() else None
     with subprocess.Popen([str(package / "Start RailKeeper.exe")], cwd=data) as launcher:
         try:
             dialog = startup_dialog(launcher, address, cache)
             if check_text:
-                assert_visible_disclosures(dialog, package)
+                assert_visible_disclosures(dialog, package, work_area=work_area)
             message, value = {"Cancel": (WM_COMMAND, CANCEL_START),
                               "X": (WM_CLOSE, 0), "Escape": (WM_KEYDOWN, VK_ESCAPE)}[action]
             target = dialog_control(dialog, PRIVACY_TEXT) if action == "Escape" else dialog
@@ -558,6 +572,25 @@ def assert_batch_failure_returns_to_prompt(package, working_dir):
     print("The batch launcher returned exit code 1 and restored the calling Command Prompt's directory.")
 
 
+def assert_compact_privacy_dialog(package, data, cache, receipt):
+    if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+        return
+    original = win.RECT()
+    require_win32(system_parameters(0x0030, 0, ct.byref(original), 0), "Read the runner work area")
+    small = win.RECT(original.left, original.top, min(original.left + 500, original.right),
+                     min(original.top + 390, original.bottom))
+    try:
+        require_win32(system_parameters(0x002f, 0, ct.byref(small), 0), "Set a smaller runner work area")
+        actual = win.RECT()
+        require_win32(system_parameters(0x0030, 0, ct.byref(actual), 0), "Read the smaller runner work area")
+        require(bytes(actual) == bytes(small), "Windows did not apply the requested work area.")
+        assert_privacy_cancellation(package, use_isolated_address(), data, cache, receipt,
+                                    action="Escape", check_text=True, work_area=actual)
+        print("Both compact dialogues fit within the smaller runner work area.")
+    finally:
+        require_win32(system_parameters(0x002f, 0, ct.byref(original), 0), "Restore the runner work area")
+
+
 def use_isolated_address():
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -580,6 +613,8 @@ def main():
         os.environ["RAILKEEPER_DATA_DIR"] = str(data)
         address = use_isolated_address()
         assert_privacy_cancellation(package, address, data, cache, receipt, action="Cancel", check_text=True)
+        assert_compact_privacy_dialog(package, data, cache, receipt)
+        address = use_isolated_address()
         receipt.write_bytes(b"1\n")
         assert_privacy_cancellation(package, address, data, cache, receipt, action="X")
         receipt.write_bytes(b"invalid")

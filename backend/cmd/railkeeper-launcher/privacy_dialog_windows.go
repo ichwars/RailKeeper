@@ -152,6 +152,7 @@ func handlePrivacyDialog(hwnd, message, wParam, lParam uintptr) uintptr {
 		}
 		sendDlgItemMessage.Call(hwnd, privacyLanguageControl, cbSetCurSel, selected, 0)
 		setPrivacyDialogLanguage(hwnd, german)
+		fitPrivacyDialog(hwnd)
 		return 1 // Windows focuses the first tab stop, the privacy text.
 	case wmClose:
 		endDialog.Call(hwnd, startupCancel)

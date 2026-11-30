@@ -1,0 +1,238 @@
+package main
+
+import "unsafe"
+
+const (
+	wmGetFont       = 0x0031
+	monitorNearest  = 2
+	swpKeepZOrder   = 0x0004
+	swpNoActivate   = 0x0010
+	dtWordBreak     = 0x0010
+	dtSingleLine    = 0x0020
+	dtCalculateRect = 0x0400
+	dtNoPrefix      = 0x0800
+	gwlStyle        = -16
+	bsMultiline     = 0x2000
+)
+
+var (
+	privacyMonitorFromWindow = user32.NewProc("MonitorFromWindow")
+	privacyGetMonitorInfo    = user32.NewProc("GetMonitorInfoW")
+	privacyGetWindowRect     = user32.NewProc("GetWindowRect")
+	privacyMapDialogRect     = user32.NewProc("MapDialogRect")
+	privacySetWindowPos      = user32.NewProc("SetWindowPos")
+	privacyGetDlgItem        = user32.NewProc("GetDlgItem")
+	privacyGetWindowLong     = user32.NewProc("GetWindowLongW")
+	privacySetWindowLong     = user32.NewProc("SetWindowLongW")
+	privacyGetDC             = user32.NewProc("GetDC")
+	privacyReleaseDC         = user32.NewProc("ReleaseDC")
+	privacyDrawText          = user32.NewProc("DrawTextW")
+	privacySelectObject      = privacyGDI.NewProc("SelectObject")
+)
+
+type privacyRect struct {
+	left, top, right, bottom int32
+}
+
+func (r privacyRect) width() int32  { return r.right - r.left }
+func (r privacyRect) height() int32 { return r.bottom - r.top }
+
+type privacyMonitorInfo struct {
+	size          uint32
+	monitor, work privacyRect
+	flags         uint32
+}
+
+type privacyUnits struct {
+	baseX, baseY int32
+}
+
+func (u privacyUnits) x(dlu int32) int32 { return (dlu*u.baseX + 2) / 4 }
+func (u privacyUnits) y(dlu int32) int32 { return (dlu*u.baseY + 4) / 8 }
+
+func fitPrivacyDialog(hwnd uintptr) {
+	monitor, _, _ := privacyMonitorFromWindow.Call(hwnd, monitorNearest)
+	info := privacyMonitorInfo{size: uint32(unsafe.Sizeof(privacyMonitorInfo{}))}
+	if ok, _, _ := privacyGetMonitorInfo.Call(monitor, uintptr(unsafe.Pointer(&info))); ok == 0 {
+		return
+	}
+	var window, client privacyRect
+	if ok, _, _ := privacyGetWindowRect.Call(hwnd, uintptr(unsafe.Pointer(&window))); ok == 0 {
+		return
+	}
+	if window.left >= info.work.left && window.top >= info.work.top &&
+		window.right <= info.work.right && window.bottom <= info.work.bottom {
+		return
+	}
+	if ok, _, _ := getClientRect.Call(hwnd, uintptr(unsafe.Pointer(&client))); ok == 0 {
+		return
+	}
+	base := privacyRect{right: 4, bottom: 8}
+	if ok, _, _ := privacyMapDialogRect.Call(hwnd, uintptr(unsafe.Pointer(&base))); ok == 0 {
+		return
+	}
+	units := privacyUnits{base.right, base.bottom}
+	frameWidth, frameHeight := window.width()-client.width(), window.height()-client.height()
+	width := min(client.width(), info.work.width()-frameWidth-units.x(8))
+	height := min(client.height(), info.work.height()-frameHeight-units.y(8))
+	if width <= 2*units.x(8) || height <= 2*units.y(5) {
+		return
+	}
+
+	dc, _, _ := privacyGetDC.Call(hwnd)
+	if dc == 0 {
+		return
+	}
+	defer privacyReleaseDC.Call(hwnd, dc)
+	layout := privacyCompactLayout{hwnd: hwnd, dc: dc, units: units, width: width, height: height}
+	layout.place()
+
+	// The initial centering used the full-size template. Recenter after fitting it.
+	outerWidth, outerHeight := width+frameWidth, height+frameHeight
+	x := info.work.left + (info.work.width()-outerWidth)/2
+	y := info.work.top + (info.work.height()-outerHeight)/2
+	movePrivacyWindow(hwnd, x, y, outerWidth, outerHeight)
+}
+
+type privacyCompactLayout struct {
+	hwnd, dc      uintptr
+	units         privacyUnits
+	width, height int32
+}
+
+func (l privacyCompactLayout) place() {
+	de, en := privacyDialogCopy(true), privacyDialogCopy(false)
+	gutter, marginY := l.units.x(8), l.units.y(5)
+	width := l.width - 2*gutter
+	rowGap := l.units.y(3)
+	top := marginY
+	heading := max(l.units.y(14), l.heightOf(privacyHeadingControl, width, de.heading, en.heading))
+	l.move(privacyHeadingControl, gutter, top, width, heading)
+	top += heading + rowGap
+
+	actions := []struct {
+		id     uintptr
+		de, en string
+	}{
+		{startupCancel, de.cancel, en.cancel},
+		{startupBrowser, de.browser, en.browser},
+		{startupDesktop, de.desktop, en.desktop},
+	}
+	actionGap := l.units.x(5)
+	buttonWidth, buttonHeight := width, l.units.y(15)
+	longest := int32(0)
+	for _, action := range actions {
+		for _, label := range []string{action.de, action.en} {
+			longest = max(longest, l.textBounds(action.id, label, 0, dtSingleLine).width())
+		}
+	}
+	stacked := (width-2*actionGap)/3 < longest+l.units.x(10)
+	actionHeight := buttonHeight
+	if stacked {
+		if longest+l.units.x(10) > width {
+			for _, action := range actions {
+				l.enableMultiline(action.id)
+				buttonHeight = max(buttonHeight, l.heightOf(action.id, max(1, width-l.units.x(10)), action.de, action.en)+rowGap)
+			}
+		}
+		actionHeight = 3*buttonHeight + 2*rowGap
+	} else {
+		buttonWidth = (width - 2*actionGap) / 3
+	}
+	actionTop := l.height - marginY - actionHeight
+
+	summaries := []struct {
+		id     uintptr
+		de, en string
+	}{
+		{privacyLocalControl, de.localData, en.localData},
+		{privacyWindowControl, de.desktopSummary, en.desktopSummary},
+		{privacyBrowserControl, de.browserSummary, en.browserSummary},
+	}
+	summaryHeights := make([]int32, len(summaries))
+	summaryHeight := rowGap
+	for i, summary := range summaries {
+		summaryHeights[i] = max(l.units.y(8), l.heightOf(summary.id, width, summary.de, summary.en))
+		summaryHeight += summaryHeights[i] + l.units.y(2)
+	}
+
+	labelHeight := max(l.units.y(10), l.heightOf(privacyLabelControl, width, de.label, en.label))
+	comboWidth := min(l.units.x(54), width)
+	languageWidth := l.units.x(43)
+	inline := width >= l.units.x(93)+languageWidth+comboWidth+actionGap
+	labelRows := labelHeight
+	if !inline {
+		labelRows += labelHeight + rowGap
+	}
+	noticeEnd := actionTop - rowGap
+	if noticeEnd-top-summaryHeight-labelRows-rowGap >= l.units.y(14) {
+		for i, summary := range summaries {
+			l.move(summary.id, gutter, top, width, summaryHeights[i])
+			top += summaryHeights[i] + l.units.y(2)
+		}
+		top += rowGap
+	} else {
+		// The complete notice also explains local data and both startup paths.
+		for _, summary := range summaries {
+			showWindow.Call(l.control(summary.id), 0)
+		}
+	}
+
+	labelWidth := width
+	languageTop := top
+	if inline {
+		labelWidth = width - languageWidth - comboWidth - actionGap
+	} else {
+		languageTop += labelHeight + rowGap
+	}
+	l.move(privacyLabelControl, gutter, top, labelWidth, labelHeight)
+	l.move(privacyLanguageLabel, gutter+max(0, width-comboWidth-languageWidth), languageTop,
+		min(languageWidth, width-comboWidth), labelHeight)
+	l.move(privacyLanguageControl, gutter+width-comboWidth, languageTop, comboWidth, l.units.y(47))
+	top += labelRows + rowGap
+	l.move(privacyTextControl, gutter, top, width, max(1, noticeEnd-top))
+
+	for i, action := range actions {
+		x, y := gutter+int32(i)*(buttonWidth+actionGap), actionTop
+		if stacked {
+			x, y = gutter, actionTop+int32(i)*(buttonHeight+rowGap)
+		}
+		l.move(action.id, x, y, buttonWidth, buttonHeight)
+	}
+}
+
+func (l privacyCompactLayout) heightOf(id uintptr, width int32, de, en string) int32 {
+	return max(l.textBounds(id, de, width, dtWordBreak).height(), l.textBounds(id, en, width, dtWordBreak).height())
+}
+
+func (l privacyCompactLayout) textBounds(id uintptr, text string, width int32, flags uintptr) privacyRect {
+	font, _, _ := sendDlgItemMessage.Call(l.hwnd, id, wmGetFont, 0, 0)
+	if font != 0 {
+		old, _, _ := privacySelectObject.Call(l.dc, font)
+		defer privacySelectObject.Call(l.dc, old)
+	}
+	bounds := privacyRect{right: width}
+	privacyDrawText.Call(l.dc, uintptr(unsafe.Pointer(wide(text))), ^uintptr(0),
+		uintptr(unsafe.Pointer(&bounds)), flags|dtCalculateRect|dtNoPrefix)
+	return bounds
+}
+
+func (l privacyCompactLayout) enableMultiline(id uintptr) {
+	control := l.control(id)
+	index := int32(gwlStyle)
+	style, _, _ := privacyGetWindowLong.Call(control, uintptr(index))
+	privacySetWindowLong.Call(control, uintptr(index), style|bsMultiline)
+}
+
+func (l privacyCompactLayout) control(id uintptr) uintptr {
+	control, _, _ := privacyGetDlgItem.Call(l.hwnd, id)
+	return control
+}
+
+func (l privacyCompactLayout) move(id uintptr, x, y, width, height int32) {
+	movePrivacyWindow(l.control(id), x, y, width, height)
+}
+
+func movePrivacyWindow(hwnd uintptr, x, y, width, height int32) {
+	privacySetWindowPos.Call(hwnd, 0, uintptr(x), uintptr(y), uintptr(width), uintptr(height), swpKeepZOrder|swpNoActivate)
+}
