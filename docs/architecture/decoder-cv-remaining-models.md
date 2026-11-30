@@ -40,6 +40,17 @@ bei Händlerlinks mit variantenspezifischem Titel führt der Download weiterhin 
 | [LokPilot 5 micro DCC Kato USA](https://www.esu.eu/produkte/lokpilot/lokpilot-5-micro-dcc-kato-usa/) · 59741 | Fünf gemeinsame Firmware-CVs. | Vollständige Kato-USA-Belegung; keine Gleichsetzung nur über den Anschluss. |
 | [LokPilot 5 Nano DCC](https://www.esu.eu/produkte/lokpilot/lokpilot-5-nano-dcc/) · 59925 | Fünf gemeinsame Firmware-CVs; Nano-5-Familienbezug nachgewiesen. | Genaue E24-/Nano-5-Tabelle. Nano Standard/Fx Nano 536xx ist eine andere Generation. |
 
+Nachprüfung zu [#424](https://github.com/ichwars/RailKeeper/issues/424) am 30.11.2026.
+Der [ESU-Digitalkatalog 2025/2026, 1. Auflage, S. 61](https://www.esu.eu/fileadmin/download/brochures/2025/52984_Digitalkatalog_2025-2026_DE_1.Auflage_eBook.pdf#page=61)
+ordnet Artikel 59925 dem E24-Modell zu und nennt acht verstärkte sowie fünf Logikausgänge.
+[MOROP NEM 664, Ausgabe 2025, Abschnitte 2 und 2.3](https://www.morop.org/images/NEM_register/NEM_D/nem664_de_2025.pdf#page=2)
+dokumentiert die allgemeine Schnittstellenbelegung. Einzelne Funktionen können bei einem Decoder
+unbeschaltet bleiben. Die auf der [ESU-Downloadseite](https://www.esu.eu/download/betriebsanleitungen/digitaldecoder/)
+geführte LokPilot-5-Sammelanleitung (8. Auflage, 24.01.2023) führt 59925 nicht in ihrer Modellliste.
+Die [LokProgrammer-Übersicht](https://www.esu.eu/download/software/lokprogrammer/) nennt den Nano als
+unterstütztes Modell. Eine für 59925 ausgewiesene CV oder konkrete Ausgangsbelegung ist damit
+weiter offen.
+
 ## PIKO: gemeinsame XP-CVs, keine übernommenen Projektwerte
 
 Die [offizielle XP-Firmwarehistorie](https://www.piko-shop.de/de/seite/decoder-firmwarestand-122.html)
@@ -103,6 +114,17 @@ Daher wird seine gemeinsame Tabelle nicht pauschal auf ungeklärte Altmodelle ü
 | Uhlenbrock IntelliSound 8 34720 · 34720/34724 | Katalog belegt NEM652; Hersteller-Startseite nennt 34720 als in Vorbereitung. Keine passende Tabellenfassung in der öffentlichen Anleitungsübersicht. |
 | Uhlenbrock IntelliSound 8 34760 · 34760/34764 | Katalog belegt PluX22; Hersteller-Startseite nennt 34760 als in Vorbereitung. Keine passende Tabellenfassung in der öffentlichen Anleitungsübersicht. |
 | Roco 10734 | [Herstellerübersicht](https://www.roco.cc/rde/produkte.html?cat=183%2C194%2C252) belegt den Artikel. Keine passende 10734-Anleitung gefunden; direkter 10734-PDF-Pfad ohne Handbuch. Original 10735 benennt nur 10735; Steckerähnlichkeit oder vermuteter Kühn-OEM-Typ ist kein Gleichheitsnachweis. |
+
+Die Nachprüfung am 30.11.2026 ergab für Uhlenbrock zwei unterschiedliche Serienangaben.
+Der [Herstellerkatalog, S. 8](https://www.uhlenbrock.de/de_DE/I14EE3E1-003.apd/Decoder%2BSound%2B2026.pdf#page=8)
+bezeichnet 34720/34724 und 34760/34764 als IntelliSound 8. Er verweist für Decodereigenschaften
+beider Modelle auf 74575 und für 33250/33254 auf 73250. Die
+[Anleitung 74575](https://www.uhlenbrock.de/de_DE/service/download/handbook/de/Bes74575.pdf)
+beschreibt den zugrunde liegenden PluX22-Lokdecoder. Die jüngere
+[Hersteller-Lieferübersicht](https://www.uhlenbrock.de/de_DE/produkte/newitems/index.htm)
+führt 34720 und 34760 unter IntelliSound 7 für das erste Quartal 2027 und nennt für den
+E24-Artikel 33250 keinen Termin. Die Serienzuordnung und der Umfang übertragbarer CVs bleiben
+bis zu einer zum jeweiligen Artikel passenden Herstellerunterlage offen.
 
 ## Speicherung und Qualitätssicherung
 
