@@ -16,6 +16,9 @@ function New-GoodPackageTree {
   Set-Content -LiteralPath (Join-Path $Path "seeds\master_data.json") -Value "seed"
   Set-Content -LiteralPath (Join-Path $Path "start-railkeeper.bat") -Value "start"
   Set-Content -LiteralPath (Join-Path $Path "README-Windows.txt") -Value "readme"
+  foreach ($language in @("de", "en")) {
+    Set-Content -LiteralPath (Join-Path $Path "PRIVACY-Windows.$language.txt") -Value "privacy notice"
+  }
   foreach ($license in @("LICENSE.md", "THIRD_PARTY_NOTICES.md", "THIRD_PARTY_LICENSES.txt", "web/fonts/LICENSE-Selawik.txt")) {
     Set-Content -LiteralPath (Join-Path $Path $license) -Value "license"
   }

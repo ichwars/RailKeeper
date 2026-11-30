@@ -70,20 +70,28 @@ Bei einer Abweichung lass die Datei geschlossen und nutze den privaten Meldeweg.
 
 ### Erster Start unter Windows
 
-`Start RailKeeper.exe` zeigt den nativen Datenschutzhinweis, bevor WebView2 oder der
-RailKeeper-Server startet. Du kannst **Im RailKeeper-Fenster starten**,
-**Im Standardbrowser starten** oder **Abbrechen** wählen. **X** und **Escape** brechen
-ebenfalls ab, ohne den Server zu starten. Der Browserweg nutzt denselben Datenordner
-und öffnet die lokale RailKeeper-Adresse im vorhandenen Standardbrowser. Dabei startet
-RailKeeper keine eigene WebView2-Instanz. Für den Standardbrowser gelten dessen eigene
-Datenschutzeinstellungen. Wenn die Runtime fehlt, bietet der Starter den Browserweg
+`Start RailKeeper.exe` zeigt beim ersten Start die vollständigen Datenschutzhinweise
+in einem nativen, offline lesbaren Dialog, bevor der RailKeeper-Server oder WebView2
+startet. Der Text lässt sich scrollen und im Sprachauswahlfeld zwischen Deutsch und
+Englisch umschalten. Dieselben Texte liegen als `PRIVACY-Windows.de.txt` und
+`PRIVACY-Windows.en.txt` im ZIP. Die im Hinweis aufgeführten Webadressen dienen zum
+Nachlesen. Die Anzeige des Hinweises ruft sie nicht ab. Beim direkten Browserstart
+per `start-railkeeper.bat` kannst du die mitgelieferten Textdateien vor dem Start
+lesen.
+
+Im Dialog stehen drei gleich gestaltete Schaltflächen zur Wahl:
+**Abbrechen**, **Im Standardbrowser starten** und **Im RailKeeper-Fenster starten**.
+**Abbrechen**, **X** und **Esc** schließen den Dialog, bevor der Server oder WebView2
+startet. Beide Startarten verwenden denselben Datenordner. Der Browserweg öffnet
+die lokale RailKeeper-Adresse im eingestellten Windows-Standardbrowser, ohne eine
+RailKeeper-eigene WebView2-Instanz zu starten. Für den Browser gelten dessen
+Datenschutzeinstellungen. Fehlt die Runtime, bietet der Starter den Browserweg
 und einen Link zum Microsoft-Download an.
 
 Bei Wahl des RailKeeper-Fensters und verfügbarer Runtime speichert der Starter die
-angezeigte Textfassung lokal pro Windows-Konto, außerhalb der Datenbank und des Backups.
-Der Hinweis erscheint erneut, wenn dieser Eintrag fehlt, ungültig ist oder eine ältere
-Textfassung enthält. Browserwahl und Abbruch speichern keinen Eintrag. Microsofts
-Datenschutzerklärung öffnet sich erst beim Klick auf den Link im Dialog.
+angezeigte Textfassung lokal pro Windows-Konto, außerhalb der Datenbank und des
+Backups. Fehlt der Eintrag, ist er ungültig oder enthält er eine ältere Textfassung,
+erscheint der Hinweis erneut. Browserwahl und Abbruch ändern den Eintrag nicht.
 [Windows-Start im Handbuch](../administration/deployment-configuration)
 
 ### Welche Verbindungen entstehen?
@@ -126,7 +134,8 @@ Datenschutzerklärung öffnet sich erst beim Klick auf den Link im Dialog.
   und Labels per HTTPS von der GitHub-API unter `api.github.com`. Bei einem zusätzlich
   eingerichteten öffentlichen Screenshot-Repository liest der Server auch dessen Metadaten. Diese GET-Abfragen enthalten
   das konfigurierte Token im Autorisierungsheader und haben keinen Request-Body. Ohne diese
-  Konfiguration entfällt der GitHub-Startcheck. RailKeeper kann die Abfragen beim späteren
+  Konfiguration entfällt der GitHub-Startcheck. Er gilt für beide Startarten.
+  RailKeeper kann die Abfragen beim späteren
   Lesen des Funktionsstatus nach Ablauf des Zwischenergebnisses wiederholen.
 
   Erst beim Absenden des Formulars legt RailKeeper ein GitHub-Issue mit dem Berichtsinhalt an.

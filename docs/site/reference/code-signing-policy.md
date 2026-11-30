@@ -68,20 +68,27 @@ If either check fails, leave the file unopened and use the private reporting cha
 
 ### First launch on Windows
 
-`Start RailKeeper.exe` shows the native privacy notice before WebView2 or the RailKeeper
-server starts. You can choose **Start in the RailKeeper window**,
-**Start in the default browser**, or **Cancel**. **X** and **Escape** also cancel startup
-with the server stopped. The browser option uses the same data folder and opens the local
-RailKeeper address in your existing default browser. RailKeeper starts no WebView2 instance
-on this path. The default browser follows its own privacy settings. If the runtime is missing,
-the launcher offers the browser option and a link to Microsoft's download.
+On first launch, `Start RailKeeper.exe` displays the complete privacy notice in a
+native dialog you can read offline, before the RailKeeper server or WebView2 starts.
+You can scroll through the text and switch between German and English using the
+language selector. The ZIP contains the same text as `PRIVACY-Windows.de.txt` and
+`PRIVACY-Windows.en.txt`. Web addresses in the notice are provided for reference.
+Displaying the notice does not open them. If you launch directly in the browser
+with `start-railkeeper.bat`, you can read the included text files before starting.
 
-When you choose the RailKeeper window and the runtime is available, the launcher stores
-the notice version locally for your Windows account, outside the database and backups.
-The notice appears again if that record is missing, invalid, or from an older version.
-Choosing the browser or cancelling does not write a record. Microsoft's privacy statement
-opens when you click its link in the dialog.
-[Windows startup guide](../administration/deployment-configuration)
+The dialog offers three equally styled buttons: **Cancel**, **Start in the default
+browser**, and **Start in the RailKeeper window**. **Cancel**, **X**, and **Esc**
+close the dialog before the server or WebView2 starts. Both launch modes use the
+same data folder. The browser option opens the local RailKeeper address in your
+configured Windows default browser without starting RailKeeper's WebView2 instance.
+The browser follows its own privacy settings. If the runtime is missing, the
+launcher offers the browser option and a link to Microsoft's download.
+
+When you choose the RailKeeper window and the runtime is available, the launcher
+stores the displayed notice version locally per Windows account, outside the
+database and backups. The notice appears again if the record is missing, invalid,
+or for an older version. Choosing the browser or cancelling leaves the record
+unchanged. [Windows startup guide](../administration/deployment-configuration)
 
 ### Which connections are made?
 
@@ -122,7 +129,7 @@ opens when you click its link in the dialog.
   for reporting, RailKeeper reads repository metadata and labels over HTTPS from the GitHub
   API at `api.github.com` at server startup. If a separate public screenshot repository is
   configured, the server also reads its metadata. These GET requests carry the configured token in the authorization
-  header and have no request body. The GitHub startup check is skipped without this configuration.
+  header and have no request body. The check applies to both launch modes when configured.
   RailKeeper may repeat the requests when the reporting status is read after the cached result expires.
 
   RailKeeper creates a GitHub issue containing the report only when you submit the form.

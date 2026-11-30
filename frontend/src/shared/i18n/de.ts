@@ -120,6 +120,8 @@ export const deTranslations: Record<string, string> = {
     "setup.subtitle": "Lege den ersten Admin an. Es gibt kein Default-Passwort.",
     "setup.code": "Einrichtungscode",
     "setup.invalidCode": "Der Einrichtungscode fehlt, ist ungültig oder wurde bereits verwendet. Lesen Sie den Code lokal am Server aus.",
+    "setup.reloadForCode": "Für diese Verbindung ist jetzt ein Einrichtungscode erforderlich. Laden Sie die Seite neu.",
+    "setup.localAddressRequired": "Öffnen Sie RailKeeper direkt unter seiner lokalen Adresse, um die Ersteinrichtung abzuschließen.",
     "setup.alreadyComplete": "Die Ersteinrichtung ist bereits abgeschlossen. Laden Sie die Seite neu und melden Sie sich an.",
     "setup.codeHelp": "Der einmalige Code steht in setup-code.txt im lokalen Datenordner des Servers. Unter Windows: %LOCALAPPDATA%\\RailKeeper\\data. Der Betreiber liest ihn dort aus.",
     "setup.cookieMismatch": "Die Cookie-Einstellung passt nicht zu dieser HTTP-/HTTPS-Verbindung. Prüfen Sie vor der Anmeldung die Serverkonfiguration.",

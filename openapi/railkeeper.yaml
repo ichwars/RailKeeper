@@ -728,9 +728,12 @@ components:
         cookieSecure:
           type: boolean
           description: Effective Secure flag for session cookies, independent of forwarded request headers.
+        setupCodeRequired:
+          type: boolean
+          description: Whether setup requires a local one-use code. Older servers without this field require the code.
     CreateAdminRequest:
       type: object
-      required: [username, email, password, setupCode]
+      required: [username, email, password]
       properties:
         username:
           type: string
@@ -745,7 +748,7 @@ components:
           type: string
           minLength: 32
           maxLength: 128
-          description: One-use code from the protected local setup-code.txt file. Never returned by the API.
+          description: Required unless SetupStatus.setupCodeRequired is false. One-use code from the protected local setup-code.txt file. Never returned by the API.
     LoginRequest:
       type: object
       required: [username, password]
@@ -5429,7 +5432,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
         "403":
-          description: Missing, incorrect or consumed local setup code
+          description: Setup code rejected or local setup request did not originate at the direct loopback address.
           content:
             application/json:
               schema:

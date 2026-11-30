@@ -34,7 +34,7 @@ No existing account or role is required for the one-time setup.
 
    | Field | Requirement | Purpose |
    | --- | --- | --- |
-   | Setup code | Required, local one-use code from `setup-code.txt` in the data directory | Confirms access to this installation |
+   | Setup code | If shown, use the one-use code from `setup-code.txt` in the server's data directory | Confirms access to this installation |
    | Username | Required, at least 3 characters after surrounding spaces are removed | Identifies the account at sign-in |
    | Email address | Required, valid email address | Receives password-recovery links when email delivery is configured |
    | Password | Required, at least 12 characters | Protects the first account |
@@ -43,7 +43,8 @@ No existing account or role is required for the one-time setup.
 3. Select **Create admin**.
 4. After RailKeeper confirms the setup, use the normal sign-in form with the new credentials.
 
-Ask the person operating this installation for its setup code. After creating and signing
+Direct local Windows Standalone setup skips the code field. If the field is shown,
+ask the person operating the installation for the code. After creating and signing
 in to the first administrator account, RailKeeper offers a **personal view** with **Collection**
 selected. Choose **Start with this view**, explicitly select **All functions**, or keep the
 current view for now. Specialist tools remain under **More functions**. Missing preferences

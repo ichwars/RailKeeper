@@ -36,7 +36,7 @@ func launchRailKeeper() error {
 	noticePath := privacyNoticePath(cache)
 	needsNotice := !hasCurrentPrivacyNotice(noticePath)
 	if needsNotice {
-		choice, err := showStartupDialog(privacyDisclosure)
+		choice, err := showPrivacyDialog()
 		if err != nil {
 			return err
 		}
@@ -50,7 +50,7 @@ func launchRailKeeper() error {
 		}
 	}
 	if !webViewRuntimeAvailable() {
-		choice, err := showStartupDialog(runtimeUnavailable)
+		choice, err := showRuntimeUnavailableDialog()
 		if err != nil {
 			return err
 		}

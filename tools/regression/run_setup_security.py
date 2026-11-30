@@ -35,7 +35,8 @@ def run(args):
         if len(code) != 43:
             raise AssertionError("Fresh installation did not provision its local setup code")
         status = server.client.request("GET", "/api/v1/setup/status")
-        if status != {"setupRequired": True, "cookieSecure": False}:
+        if status not in ({"setupRequired": True, "cookieSecure": False},
+                          {"setupRequired": True, "cookieSecure": False, "setupCodeRequired": True}):
             raise AssertionError("Public status is unexpected or leaks setup information")
         server.client.request("POST", "/api/v1/setup/admin", {**credentials, "email": "setup-owner@example.test"}, 403)
     with runtime("pending-restart") as server:

@@ -443,6 +443,7 @@
       "RAILKEEPER_PRINTERS": "deployment-configuration",
       "RAILKEEPER_PUBLIC_URL": "deployment-configuration",
       "RAILKEEPER_SEEDS_DIR": "deployment-configuration",
+      "RAILKEEPER_SETUP_REQUIRE_CODE": "deployment-configuration",
       "RAILKEEPER_SMTP_FROM": "deployment-configuration",
       "RAILKEEPER_SMTP_HOST": "deployment-configuration",
       "RAILKEEPER_SMTP_PASSWORD": "deployment-configuration",

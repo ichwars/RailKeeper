@@ -2,12 +2,7 @@ import type { components } from "../generated/api";
 
 export type SetupStatus = components["schemas"]["SetupStatus"];
 
-export type CreateAdminRequest = {
-  username: string;
-  email: string;
-  password: string;
-  setupCode: string;
-};
+export type CreateAdminRequest = components["schemas"]["CreateAdminRequest"];
 
 export type LoginRequest = {
   username: string;

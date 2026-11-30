@@ -18,7 +18,7 @@ func TestPrivacyNoticeVersion(t *testing.T) {
 	if !hasCurrentPrivacyNotice(path) {
 		t.Fatal("the written version should suppress the notice")
 	}
-	for _, content := range []string{"0\n", "invalid", privacyNoticeVersion + "trailing"} {
+	for _, content := range []string{"1\n", "invalid", privacyNoticeVersion + "trailing"} {
 		if err := os.WriteFile(path, []byte(content), 0600); err != nil {
 			t.Fatal(err)
 		}
@@ -34,16 +34,12 @@ func TestPrivacyNoticeVersion(t *testing.T) {
 	}
 }
 
-func TestStartupDialogActionsAndDisclosure(t *testing.T) {
+func TestPrivacyDialogActionsAndDisclosure(t *testing.T) {
 	for _, german := range []bool{true, false} {
-		text := startupDialogCopy(german, privacyDisclosure)
+		text := privacyDialogCopy(german)
 		if text.desktop == "" || text.browser == "" || text.cancel == "" ||
-			!strings.Contains(text.body, "SmartScreen") || !strings.Contains(text.body, "Microsoft Edge WebView2") {
+			!strings.Contains(text.notice, "SmartScreen") || !strings.Contains(text.notice, "Microsoft Edge WebView2") {
 			t.Errorf("incomplete privacy notice (German: %v): %+v", german, text)
-		}
-		fallback := startupDialogCopy(german, runtimeUnavailable)
-		if fallback.desktop != "" || fallback.browser != text.browser || fallback.link != webViewDownload {
-			t.Errorf("unexpected runtime fallback (German: %v): %+v", german, fallback)
 		}
 	}
 }

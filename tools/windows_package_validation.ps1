@@ -12,6 +12,8 @@ $script:RequiredRailKeeperPackageFiles = @(
   "RailKeeper.exe",
   "Start RailKeeper.exe",
   "start-railkeeper.bat",
+  "PRIVACY-Windows.de.txt",
+  "PRIVACY-Windows.en.txt",
   "LICENSE.md",
   "THIRD_PARTY_NOTICES.md",
   "THIRD_PARTY_LICENSES.txt",

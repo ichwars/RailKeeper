@@ -67,39 +67,65 @@ Datei oeffnet das eigene RailKeeper-Fenster. "RailKeeper.exe" ist der
 Server. Schliessen Sie das RailKeeper-Fenster mit X oder Alt+F4. Die
 Konsole startet minimiert und schliesst sich, sobald RailKeeper beendet ist.
 
-Beim ersten Start zeigt der Starter den Datenschutzhinweis auf Deutsch
-oder Englisch, bevor WebView2 oder der Server startet. Waehlen Sie
-"Im RailKeeper-Fenster starten", "Im Standardbrowser starten" oder
-"Abbrechen". X und Escape brechen ebenfalls ab. Die Browseroption nutzt
-denselben Datenordner ohne RailKeepers WebView2-Fenster. Bei Wahl des
-RailKeeper-Fensters und verfuegbarer Runtime merkt sich der Starter die
-Textfassung lokal fuer dieses Windows-Konto.
+Beim ersten Start zeigt der Starter die vollstaendigen Datenschutzhinweise,
+bevor der Server oder WebView2 startet. Der Text ist offline scrollbar und
+laesst sich zwischen Deutsch und Englisch umschalten. Dieselben Texte stehen
+in PRIVACY-Windows.de.txt und PRIVACY-Windows.en.txt.
 
-Fehlt WebView2, bietet der Starter den Browser und den Microsoft-Download an:
-https://developer.microsoft.com/microsoft-edge/webview2/#download-section
-Alternativ starten Sie start-railkeeper.bat im Terminal. Dann oeffnet sich
-RailKeeper im Standardbrowser. Strg+C im Terminal beendet diese Instanz.
-Auch beim Browserstart aus dem Dialog beendet Strg+C in dessen Konsole
-RailKeeper.
+Waehlen Sie "Im RailKeeper-Fenster starten", "Im Standardbrowser starten"
+oder "Abbrechen". X und Esc brechen ebenfalls ab. Die Browseroption
+oeffnet die lokale Adresse im vorhandenen Standardbrowser und verwendet
+denselben Datenordner. Nur die Wahl des RailKeeper-Fensters mit verfuegbarer
+WebView2-Runtime merkt sich die angezeigte Textfassung lokal fuer dieses
+Windows-Konto. Nach einer Aenderung des Texts erscheint der Hinweis erneut.
+
+Fehlt WebView2, bietet der Starter den vorhandenen Standardbrowser und
+einen Link zum Download der Runtime bei Microsoft an.
+Sie koennen auch start-railkeeper.bat im Terminal verwenden, um RailKeeper
+direkt im Standardbrowser zu oeffnen. Bei diesem Weg lesen Sie die Hinweise
+in den mitgelieferten Textdateien. Strg+C in der jeweiligen Konsole
+beendet die im Browser gestartete Instanz.
 
 Open "Start RailKeeper.exe" in File Explorer. Only this file opens the
 dedicated RailKeeper window. "RailKeeper.exe" runs the server. Close the
 window with X or Alt+F4. The console starts minimized and closes when
 RailKeeper exits.
 
-On first launch, the starter shows a German or English privacy notice
-before WebView2 or the server starts. Choose "Start in the RailKeeper
-window", "Start in the default browser", or "Cancel". X and Escape also
-cancel startup. The browser option uses the same data folder without
-RailKeeper's WebView2 window. When you choose the RailKeeper window and
-the runtime is available, the launcher remembers the notice version for
-this Windows account.
+On first launch, the starter shows the full privacy notice before starting
+the server or loading WebView2. You can scroll through the text offline
+and switch between German and English. The same text is also available in
+PRIVACY-Windows.de.txt and PRIVACY-Windows.en.txt.
 
-If WebView2 is missing, the starter offers the browser and Microsoft's download:
-https://developer.microsoft.com/microsoft-edge/webview2/#download-section
-Alternatively, run start-railkeeper.bat in a terminal. RailKeeper opens
-in your default browser. Press Ctrl+C in that terminal to exit.
-For a browser start from the dialog, press Ctrl+C in its console to exit.
+Choose "Start in the RailKeeper window", "Start in the default browser",
+or "Cancel". X and Esc also cancel startup. The browser option opens the
+local address in your existing default browser and uses the same data
+folder. Only choosing the RailKeeper window with WebView2 available
+remembers the displayed version locally for this Windows account. The
+notice appears again if the text changes.
+
+If WebView2 is missing, the starter offers your existing default browser
+and a link to download the runtime from Microsoft.
+You can also run start-railkeeper.bat in a terminal to open RailKeeper
+directly in your default browser. Read the included text files for the
+privacy notice on this path. Press Ctrl+C in the corresponding console
+to stop an instance started in the browser.
+
+Ersten Admin anlegen / Create the first administrator
+-----------------------------------------------------
+
+Wenn RailKeeper nur auf diesem PC direkt erreichbar ist, legen Sie
+den ersten Admin ohne Einrichtungscode an. Das geht im RailKeeper-
+Fenster und im Standardbrowser. Bei Netzwerk- oder Proxyzugriff steht
+der Einmalcode in setup-code.txt im Datenordner des Servers. Wenn Sie
+eine lokal gebundene Instanz ueber eine lokale Weiterleitung freigeben,
+setzen Sie vorher RAILKEEPER_SETUP_REQUIRE_CODE=true.
+
+When RailKeeper can only be accessed directly on this PC, create the first
+administrator without a setup code. This works in the RailKeeper window
+and your default browser. For network or proxy access, read the one-use code
+from setup-code.txt in the server data folder. Before exposing a loopback-
+bound instance through a local forwarding service, set
+RAILKEEPER_SETUP_REQUIRE_CODE=true.
 
 Sicherer Datenordner
 --------------------

@@ -69,6 +69,10 @@ Copy-Item -Path (Join-Path $backend "migrations") -Destination (Join-Path $packa
 Copy-Item -Path (Join-Path $backend "seeds") -Destination (Join-Path $packageDir "seeds") -Recurse
 Copy-Item -Path (Join-Path $repo "deploy\windows\start-railkeeper.bat") -Destination (Join-Path $packageDir "start-railkeeper.bat")
 Copy-Item -Path (Join-Path $repo "deploy\windows\README-Windows.txt") -Destination (Join-Path $packageDir "README-Windows.txt")
+foreach ($language in @("de", "en")) {
+  $notice = Join-Path $backend "cmd\railkeeper-launcher\PRIVACY-Windows.$language.txt"
+  Copy-Item -LiteralPath $notice -Destination $packageDir
+}
 foreach ($license in @("LICENSE.md", "THIRD_PARTY_NOTICES.md")) {
   Copy-Item -LiteralPath (Join-Path $repo $license) -Destination $packageDir
 }
