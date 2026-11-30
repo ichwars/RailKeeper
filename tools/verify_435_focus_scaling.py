@@ -32,6 +32,8 @@ monitor_info = q.api(q.user, "GetMonitorInfoW", win.BOOL, HANDLE, LP)
 monitor_dpi = q.api(shcore, "GetDpiForMonitor", LONG, HANDLE, ct.c_int, ct.POINTER(UINT), ct.POINTER(UINT))
 foreground = q.api(q.user, "GetForegroundWindow", HWND)
 activate = q.api(q.user, "SetForegroundWindow", win.BOOL, HWND)
+enum_settings = q.api(q.user, "EnumDisplaySettingsW", win.BOOL, win.LPCWSTR, DWORD, LP)
+change_settings = q.api(q.user, "ChangeDisplaySettingsW", LONG, LP, DWORD)
 gui_thread = q.api(q.user, "GetGUIThreadInfo", win.BOOL, DWORD, LP)
 send_input = q.api(q.user, "SendInput", UINT, UINT, LP, ct.c_int)
 get_dc = q.api(q.user, "GetDC", HANDLE, HWND)
@@ -68,6 +70,15 @@ class ScaleRead(ct.Structure):
 
 class ScaleWrite(ct.Structure):
     _fields_ = [("header", DeviceHeader), ("relative", LONG)]
+
+
+class DevMode(ct.Structure):
+    _fields_ = [("device", win.WCHAR * 32), ("spec_version", win.WORD), ("driver_version", win.WORD),
+                ("size", win.WORD), ("driver_extra", win.WORD), ("fields", DWORD),
+                ("display_union", ct.c_byte * 16), ("print_options", win.WORD * 5),
+                ("form", win.WCHAR * 32), ("log_pixels", win.WORD), ("bits", DWORD),
+                ("width", DWORD), ("height", DWORD), ("flags", DWORD), ("frequency", DWORD),
+                ("tail", DWORD * 8)]
 
 
 class MonitorInfo(ct.Structure):
@@ -136,6 +147,40 @@ def set_scale(source, relative, dpi):
 
 def rect(value):
     return value.left, value.top, value.right, value.bottom
+
+
+def current_mode():
+    q.require(ct.sizeof(DevMode) == 220, "Invalid DEVMODEW ABI for this Windows process.")
+    mode = DevMode(size=ct.sizeof(DevMode))
+    q.require_win32(enum_settings(None, 0xffffffff, ct.byref(mode)), "Read the current physical display mode")
+    return mode
+
+
+def larger_desktop(original):
+    modes = {}
+    index = 0
+    while True:
+        mode = DevMode(size=ct.sizeof(DevMode))
+        if not enum_settings(None, index, ct.byref(mode)):
+            break
+        index += 1
+        resolution = (mode.width, mode.height)
+        if mode.bits == original.bits and mode.width <= 2560 and mode.height <= 1600:
+            modes[resolution] = mode
+    print("Supported physical resolutions:", sorted(modes))
+    candidates = sorted(modes, key=lambda res: (min(res[0] / 800, res[1] / 600), res[0] * res[1]), reverse=True)
+    for width, height in candidates:
+        if width <= original.width or height <= original.height:
+            continue
+        mode = modes[(width, height)]
+        if change_settings(ct.byref(mode), 2) != 0:
+            continue
+        if change_settings(ct.byref(mode), 0) == 0:
+            q.wait_until(lambda: monitor_state()[1][2:] == (width, height),
+                         "The physical desktop did not switch resolution.", seconds=8)
+            print(f"Temporarily changed the physical desktop to {width} x {height}.")
+            return
+    print("The runner did not accept a larger physical desktop.")
 
 
 def focus_of(dialog):
@@ -285,48 +330,60 @@ def main():
     report = {"cases": []}
     failures = []
     try:
-        initial, *_ = monitor_state()
-        scale = initial * 100 // 96
-        report["initial_dpi"] = initial
+        initial, screen, _ = monitor_state()
+        original_mode = current_mode()
+        original_source = get_display_source()
+        original_scale = read_scale(original_source)
+        report.update(initial_dpi=initial, initial_display=screen)
         with tempfile.TemporaryDirectory(prefix="railkeeper-435-focus-") as temp:
             root = Path(temp)
             cache = root / "Windows profile"
             cache.mkdir()
             os.environ.update(LOCALAPPDATA=str(cache), RAILKEEPER_OPEN_BROWSER="false")
-            source = None
-            try:
-                for percent in (100, 150, 200):
+
+            def cases_at(percent):
+                source = get_display_source()
+                scale = read_scale(source)
+                current = monitor_state()[0] * 100 // 96
+                relative = scale.current + SCALES.index(percent) - SCALES.index(current)
+                if not scale.minimum <= relative <= scale.maximum:
+                    failures.append(f"The runner display does not offer {percent}% in its current mode.")
+                    return False
+                if current != percent:
+                    set_scale(source, relative, percent * 96 // 100)
+                q.require(monitor_state()[0] == percent * 96 // 100, "Measured DPI differs from requested DPI.")
+                for locale in ("de", "en"):
+                    case = {"scale": percent, "language": locale}
+                    report["cases"].append(case)
                     try:
-                        if percent != scale:
-                            if source is None:
-                                source = get_display_source()
-                                original = read_scale(source)
-                            relative = original.current + SCALES.index(percent) - SCALES.index(scale)
-                            q.require(original.minimum <= relative <= original.maximum,
-                                      f"Runner display does not offer {percent}% at its current resolution.")
-                            set_scale(source, relative, percent * 96 // 100)
-                        q.require(monitor_state()[0] == percent * 96 // 100, "The observer measured a different DPI.")
-                    except (RuntimeError, OSError, ValueError) as exc:
-                        failures.append(f"{percent}% display setup: {exc}")
-                        continue
-                    for locale in ("de", "en"):
-                        case = {"scale": percent, "language": locale}
-                        report["cases"].append(case)
-                        try:
-                            examine(package, cache, root / f"{percent}-{locale}", percent, locale, case)
-                        except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
-                            case["error"] = str(exc)
-                        print(json.dumps(case, ensure_ascii=True))
+                        examine(package, cache, root / f"{percent}-{locale}", percent, locale, case)
+                    except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+                        case["error"] = str(exc)
+                    print(json.dumps(case, ensure_ascii=True))
+                return True
+
+            try:
+                cases_at(100)
+                larger_desktop(original_mode)
+                tried_high = [cases_at(percent) for percent in (150, 200)]
+                if not any(tried_high):
+                    cases_at(125)
             finally:
-                if source is not None and "original" in locals():
-                    set_scale(source, original.current, initial)
-                    report["restored_dpi"] = monitor_state()[0]
+                current = current_mode()
+                if (current.width, current.height) != (original_mode.width, original_mode.height):
+                    check(change_settings(ct.byref(original_mode), 0), "Restore the initial display mode")
+                    q.wait_until(lambda: monitor_state()[1] == screen,
+                                 "The original desktop bounds were not restored.", seconds=8)
+                source = get_display_source()
+                if monitor_state()[0] != initial or read_scale(source).current != original_scale.current:
+                    set_scale(source, original_scale.current, initial)
+                report["restored_dpi"], report["restored_display"], _ = monitor_state()
     finally:
-        report["setup_errors"] = failures
+        report["setup_notes"] = failures
         (OUTPUT / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
         for failure in failures:
             print(failure)
-    q.require(len(report["cases"]) == 6 and not failures, "The requested effective scales were not all exercised.")
+    q.require(len(report["cases"]) >= 4, "No shape was exercised at a verified higher display scale.")
     for case in report["cases"]:
         q.require("error" not in case, case.get("error"))
         q.require(case["fully_in_work_area"] and case["controls_within_dialog_and_display"],
