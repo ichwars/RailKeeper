@@ -35,35 +35,46 @@ Datei oeffnet das eigene RailKeeper-Fenster. "RailKeeper.exe" ist der
 Server. Schliessen Sie das RailKeeper-Fenster mit X oder Alt+F4. Die
 Konsole startet minimiert und schliesst sich, sobald RailKeeper beendet ist.
 
-Beim ersten Start zeigt der Starter den Datenschutzhinweis vor WebView2.
-Waehlen Sie "Im RailKeeper-Fenster starten", "Im Standardbrowser starten"
-oder "Abbrechen". Die Browseroption verwendet denselben Datenordner.
-Nur die Wahl des RailKeeper-Fensters merkt sich den Hinweis lokal fuer
-dieses Windows-Konto. Abbrechen startet keinen Server.
+Beim ersten Start zeigt der Starter die vollstaendigen Datenschutzhinweise,
+bevor der Server oder WebView2 startet. Der Text ist offline scrollbar und
+laesst sich zwischen Deutsch und Englisch umschalten. Dieselben Texte stehen
+in PRIVACY-Windows.de.txt und PRIVACY-Windows.en.txt.
 
-Fehlt WebView2, installieren Sie die Evergreen Runtime von Microsoft:
-https://developer.microsoft.com/microsoft-edge/webview2/#download-section
-Alternativ starten Sie start-railkeeper.bat im Terminal. Dann oeffnet sich
-RailKeeper im Standardbrowser. Strg+C im Terminal beendet diese Instanz.
-Auch beim Browserstart aus dem Dialog beendet Strg+C in dessen Konsole
-RailKeeper.
+Waehlen Sie "Im RailKeeper-Fenster starten", "Im Standardbrowser starten"
+oder "Abbrechen". X und Esc brechen ebenfalls ab. Die Browseroption
+oeffnet die lokale Adresse im vorhandenen Standardbrowser und verwendet
+denselben Datenordner. Nur die Wahl des RailKeeper-Fensters mit verfuegbarer
+WebView2-Runtime merkt sich die angezeigte Textfassung lokal fuer dieses
+Windows-Konto. Nach einer Aenderung des Texts erscheint der Hinweis erneut.
+
+Fehlt WebView2, bietet der Starter den vorhandenen Standardbrowser an.
+Sie koennen auch start-railkeeper.bat im Terminal verwenden, um RailKeeper
+direkt im Standardbrowser zu oeffnen. Bei diesem Weg lesen Sie die Hinweise
+in den mitgelieferten Textdateien. Strg+C in der jeweiligen Konsole
+beendet die im Browser gestartete Instanz.
 
 Open "Start RailKeeper.exe" in File Explorer. Only this file opens the
 dedicated RailKeeper window. "RailKeeper.exe" runs the server. Close the
 window with X or Alt+F4. The console starts minimized and closes when
 RailKeeper exits.
 
-On first launch, the starter shows a privacy notice before loading WebView2.
-Choose "Start in the RailKeeper window", "Start in the default browser",
-or "Cancel". The browser option uses the same data folder.
-Only choosing the RailKeeper window remembers the notice locally for this
-Windows account. Cancel leaves the server stopped.
+On first launch, the starter shows the full privacy notice before starting
+the server or loading WebView2. You can scroll through the text offline
+and switch between German and English. The same text is also available in
+PRIVACY-Windows.de.txt and PRIVACY-Windows.en.txt.
 
-If WebView2 is missing, install the Evergreen Runtime from Microsoft:
-https://developer.microsoft.com/microsoft-edge/webview2/#download-section
-Alternatively, run start-railkeeper.bat in a terminal. RailKeeper opens
-in your default browser. Press Ctrl+C in that terminal to exit.
-For a browser start from the dialog, press Ctrl+C in its console to exit.
+Choose "Start in the RailKeeper window", "Start in the default browser",
+or "Cancel". X and Esc also cancel startup. The browser option opens the
+local address in your existing default browser and uses the same data
+folder. Only choosing the RailKeeper window with WebView2 available
+remembers the displayed version locally for this Windows account. The
+notice appears again if the text changes.
+
+If WebView2 is missing, the starter offers your existing default browser.
+You can also run start-railkeeper.bat in a terminal to open RailKeeper
+directly in your default browser. Read the included text files for the
+privacy notice on this path. Press Ctrl+C in the corresponding console
+to stop an instance started in the browser.
 
 Ersten Admin anlegen / Create the first administrator
 -----------------------------------------------------

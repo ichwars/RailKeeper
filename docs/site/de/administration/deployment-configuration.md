@@ -25,15 +25,17 @@ Bei Paketen mit WebView2 öffnet nur `Start RailKeeper.exe` das eigene RailKeepe
 `RailKeeper.exe` ist der Server. Schließe das Programmfenster über **X** oder **Alt+F4**.
 Die minimierte Konsole schließt sich, sobald RailKeeper beendet ist.
 
-Beim ersten Start mit Datenschutzhinweis zeigt `Start RailKeeper.exe` den Hinweis vor WebView2
-an. Du kannst **Im RailKeeper-Fenster starten**, **Im Standardbrowser starten** oder
-**Abbrechen** wählen. Beide Startwege nutzen denselben Datenordner. RailKeeper merkt
-sich den Hinweis pro Windows-Konto und Textfassung, sobald du das RailKeeper-Fenster
-wählst und WebView2 verfügbar ist.
+Bei Paketen mit den vollständigen Datenschutzhinweisen zeigt `Start RailKeeper.exe` den Text
+offline an, bevor der Server oder WebView2 startet. Du kannst im Text scrollen und zwischen
+Deutsch und Englisch wechseln. Im ZIP stehen die Texte auch in `PRIVACY-Windows.de.txt` und
+`PRIVACY-Windows.en.txt`, etwa für den direkten Browserstart per `start-railkeeper.bat`.
 
-Fehlt WebView2, installiere die [Evergreen Runtime von Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/#download-section)
-oder öffne RailKeeper über die Browseroption im Dialog oder per `start-railkeeper.bat` im Terminal.
-Ein Start im Browser, auch bei älteren Paketen, endet über **Strg+C** in der Konsole.
+Wähle **Im RailKeeper-Fenster starten**, **Im Standardbrowser starten** oder **Abbrechen**.
+**X** und **Esc** brechen ebenfalls ab. Beide Startwege nutzen denselben Datenordner. Die
+Browseroption öffnet die lokale Adresse im vorhandenen Windows-Standardbrowser und steht
+auch ohne WebView2 zur Verfügung. RailKeeper merkt sich die angezeigte Textfassung pro
+Windows-Konto, wenn du das eigene Fenster wählst und WebView2 verfügbar ist. Bei geändertem
+Text erscheint der Hinweis erneut. Einen Start im Browser beendest du mit **Strg+C** in der Konsole.
 
 ## Docker: auf deinem eigenen Rechner oder Server
 

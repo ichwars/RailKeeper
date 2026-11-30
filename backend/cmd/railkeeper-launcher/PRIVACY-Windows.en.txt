@@ -1,0 +1,27 @@
+RailKeeper privacy information for Windows
+
+Local data and startup
+RailKeeper keeps your collection, accounts and attachments in the local data folder. The portable default binds the server to 127.0.0.1. Backups stay where you save them. You can read this notice offline. While this dialog is open, RailKeeper starts neither the server nor WebView2. Cancel, X and Esc close the dialog without starting the application.
+
+Both startup modes use the same data folder. The default browser option opens the local RailKeeper address in your existing Windows default browser. RailKeeper does not start its own WebView2 instance in this mode. Your browser's privacy settings apply. RailKeeper remembers the displayed version of this notice in your Windows account when you choose the RailKeeper window and WebView2 is available. Choosing the browser or cancelling does not change that record. The database and backups do not include it.
+
+RailKeeper window, diagnostics and SmartScreen
+The dedicated window uses the installed Microsoft Edge WebView2 Evergreen Runtime. RailKeeper does not install it. WebView2 can make external connections while displaying the local RailKeeper address. Microsoft receives required diagnostic data for performance and reliability even when optional diagnostics are off. On Windows 11, control optional diagnostics under Settings > Privacy & security > Diagnostics & feedback. If the runtime crashes, Microsoft may receive crash data. Microsoft Defender SmartScreen is on by default in WebView2 and sends information to Microsoft to check the reputation of web content. The default browser option avoids RailKeeper's use of WebView2 and leaves Windows settings as configured.
+https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy
+https://www.microsoft.com/en-us/privacy/privacystatement
+
+Updates and downloads
+Settings shows the installed version from local data. Only “Check now” requests public release data from the configured update source. By default RailKeeper sends an HTTPS GET without a request body to api.github.com. If beta releases are enabled, RailKeeper requests the release list. When you select a download, your browser downloads the ZIP from GitHub. Leaving the manual check or download unused avoids that connection.
+
+Article search
+An article search can send terms derived from manufacturers, article numbers, EANs or other search inputs to DuckDuckGo. Depending on the selected sources, RailKeeper may fetch external supplier, result and document pages. You can turn off article web search for that browser in Settings > General.
+https://duckduckgo.com/privacy
+
+External spare-part lookups
+Automatic price and availability checks, individual searches and bulk searches can send manufacturers and article numbers to external sources. They stay off until explicitly enabled, including after upgrades with general article search enabled. Enabling them in first-time setup or under Settings > General > Article data web search applies to the browser profile and the RailKeeper address. Turning the setting off blocks new external spare-part lookups. Turning off general article web search also blocks them.
+
+GitHub startup check and voluntary bug reports
+If the operator configures bug reporting with a GitHub repository and token, the server reads the repository metadata and labels from api.github.com at startup. If a public screenshot repository is configured, it also reads that repository's metadata. These HTTPS GET requests carry the configured token in the Authorization header and have no request body. This applies in both the RailKeeper window and the default browser. Reading the feature status later can repeat the requests after the cache expires. With no operator configuration there is no GitHub startup check. The operator can remove the configuration.
+
+RailKeeper creates a GitHub issue with the report contents only when you submit a voluntary report. Review the preview first. You can omit diagnostic data. With your consent, RailKeeper stores an optional screenshot in the configured public screenshot repository. An optional contact address is available only if encryption is configured and is stored encrypted. If in-app reporting is unavailable, you can open the GitHub issue page in your browser. RailKeeper does not transfer form entries when opening that page.
+https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement
