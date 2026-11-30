@@ -144,10 +144,18 @@ def test_all(package, root, report, modes):
     def cases(prefix, percent, area=None):
         for locale in ("de", "en"):
             name = f"{prefix}-{percent}-{locale}"
-            try:
-                entry = measure(package, cache, root / name, name, percent, locale, area)
-            except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
-                entry = {"case": name, "error": str(exc)}
+            for attempt in range(3 if area else 1):
+                try:
+                    if area:
+                        set_work_area(area)
+                    entry = measure(package, cache, root / f"{name}-{attempt}", name, percent, locale, area)
+                    break
+                except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
+                    entry = {"case": name, "error": str(exc)}
+                    if not area or "work area changed unexpectedly" not in str(exc):
+                        break
+                    print(f"Retry {name} after the shell restored its natural work area.")
+                    time.sleep(0.4)
             report["cases"].append(entry)
             print(json.dumps(entry, ensure_ascii=True))
 
@@ -166,11 +174,12 @@ def test_all(package, root, report, modes):
     for percent in SCALES:
         if not use_scale(percent, report, "reserved"):
             continue
+        # Explorer updates the taskbar and work area asynchronously after a scale change.
+        time.sleep(4)
         natural_area = work_area()
         try:
             for width, height in RESERVED_WORK_AREAS:
                 bounds = (0, 0, width, height)
-                set_work_area(bounds)
                 cases(f"reserved-{width}x{height}", percent, bounds)
         finally:
             set_work_area(natural_area)
