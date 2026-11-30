@@ -73,6 +73,14 @@ var (
 type privacyDialogText struct {
 	heading, localData, desktopSummary, browserSummary string
 	label, language, notice, desktop, browser, cancel  string
+	shortDesktop, shortBrowser                         string
+}
+
+func (t privacyDialogText) startupLabels(short bool) [3]string {
+	if short {
+		return [3]string{t.cancel, t.shortBrowser, t.shortDesktop}
+	}
+	return [3]string{t.cancel, t.browser, t.desktop}
 }
 
 func privacyDialogCopy(german bool) privacyDialogText {
@@ -88,6 +96,8 @@ func privacyDialogCopy(german bool) privacyDialogText {
 			desktop:        "Im RailKeeper-Fenster starten",
 			browser:        "Im Standardbrowser starten",
 			cancel:         "Abbrechen",
+			shortDesktop:   "Eigenes Fenster",
+			shortBrowser:   "Standardbrowser",
 		}
 	}
 	return privacyDialogText{
@@ -101,6 +111,8 @@ func privacyDialogCopy(german bool) privacyDialogText {
 		desktop:        "Start in the RailKeeper window",
 		browser:        "Start in the default browser",
 		cancel:         "Cancel",
+		shortDesktop:   "App window",
+		shortBrowser:   "Default browser",
 	}
 }
 
@@ -155,10 +167,11 @@ func handlePrivacyDialog(hwnd, message, wParam, lParam uintptr) uintptr {
 			selected = 0
 		}
 		sendDlgItemMessage.Call(hwnd, privacyLanguageControl, cbSetCurSel, selected, 0)
-		setPrivacyDialogLanguage(hwnd, german)
 		if !fitPrivacyDialog(hwnd) {
 			endDialog.Call(hwnd, privacyDialogTooSmall)
+			return 1
 		}
+		setPrivacyDialogLanguage(hwnd, german)
 		return 1 // Windows focuses the first tab stop, the privacy text.
 	case wmClose:
 		endDialog.Call(hwnd, startupCancel)
@@ -181,6 +194,10 @@ func handlePrivacyDialog(hwnd, message, wParam, lParam uintptr) uintptr {
 
 func setPrivacyDialogLanguage(hwnd uintptr, german bool) {
 	text := privacyDialogCopy(german)
+	heading, _, _ := privacyGetDlgItem.Call(hwnd, privacyHeadingControl)
+	index := int32(gwlStyle)
+	style, _, _ := privacyGetWindowLong.Call(heading, uintptr(index))
+	actions := text.startupLabels(style&wsVisible == 0)
 	for _, control := range []struct {
 		id   uintptr
 		text string
@@ -192,9 +209,9 @@ func setPrivacyDialogLanguage(hwnd uintptr, german bool) {
 		{privacyLabelControl, text.label},
 		{privacyLanguageLabel, text.language},
 		{privacyTextControl, windowsPrivacyText(text.notice)},
-		{startupDesktop, text.desktop},
-		{startupBrowser, text.browser},
-		{startupCancel, text.cancel},
+		{startupCancel, actions[0]},
+		{startupBrowser, actions[1]},
+		{startupDesktop, actions[2]},
 	} {
 		setDlgItemText.Call(hwnd, control.id, uintptr(unsafe.Pointer(wide(control.text))))
 	}

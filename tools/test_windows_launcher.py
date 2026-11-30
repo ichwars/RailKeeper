@@ -103,6 +103,10 @@ CHOICES = {
     "de": ("Im RailKeeper-Fenster starten", "Im Standardbrowser starten", "Abbrechen"),
     "en": ("Start in the RailKeeper window", "Start in the default browser", "Cancel"),
 }
+SHORT_CHOICES = {
+    "de": ("Eigenes Fenster", "Standardbrowser", "Abbrechen"),
+    "en": ("App window", "Default browser", "Cancel"),
+}
 
 
 def require(ok, message):
@@ -262,7 +266,7 @@ def assert_visible_disclosures(dialog, package, *, work_area=None, short_layout=
     require(len(button_types) == len(button_sizes) == 1,
             "Cancel and both startup choices must use the same button style and size.")
     cancel, browser, window = reversed(button_bounds)
-    if work_area:
+    if work_area and not short_layout:
         require(cancel.left == browser.left == window.left and
                 cancel.bottom < browser.top and browser.bottom < window.top,
                 "The three narrow-layout actions are not stacked without overlap.")
@@ -278,7 +282,7 @@ def assert_visible_disclosures(dialog, package, *, work_area=None, short_layout=
     require(bool(is_visible(heading)) != short_layout, "The heading visibility does not match the layout.")
     if short_layout:
         notice_bounds = window_rect(text)
-        require(notice_bounds.bottom - notice_bounds.top >= 32 * get_dpi(dialog) // 96,
+        require(notice_bounds.bottom - notice_bounds.top >= 80 * get_dpi(dialog) // 96,
                 "The short layout leaves too little room to read the notice.")
     for action in actions:
         button = window_rect(action)
@@ -296,7 +300,8 @@ def assert_visible_disclosures(dialog, package, *, work_area=None, short_layout=
         notice = (package / f"PRIVACY-Windows.{locale}.txt").read_text(encoding="utf-8").rstrip("\n")
         require(control_text(text).replace("\r\n", "\n") == notice,
                 f"The visible {locale} notice differs from the full offline ZIP text.")
-        require(tuple(map(control_text, actions)) == CHOICES[locale],
+        labels = SHORT_CHOICES if short_layout else CHOICES
+        require(tuple(map(control_text, actions)) == labels[locale],
                 f"The {locale} notice did not show all startup choices.")
         prefix = "short-" if short_layout else "compact-" if work_area else ""
         capture_notice(dialog, prefix + locale)

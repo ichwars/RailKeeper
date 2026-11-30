@@ -121,15 +121,20 @@ func (l privacyCompactLayout) place(short bool) bool {
 		top += heading + rowGap
 	}
 
+	deActions, enActions := de.startupLabels(short), en.startupLabels(short)
 	actions := []struct {
 		id     uintptr
 		de, en string
 	}{
-		{startupCancel, de.cancel, en.cancel},
-		{startupBrowser, de.browser, en.browser},
-		{startupDesktop, de.desktop, en.desktop},
+		{startupCancel, deActions[0], enActions[0]},
+		{startupBrowser, deActions[1], enActions[1]},
+		{startupDesktop, deActions[2], enActions[2]},
 	}
 	actionGap := l.units.x(5)
+	buttonPadding := l.units.x(10)
+	if short {
+		actionGap, buttonPadding = l.units.x(3), l.units.x(4)
+	}
 	buttonWidth, buttonHeight := width, l.units.y(15)
 	longest, captionHeight := int32(0), int32(0)
 	for _, action := range actions {
@@ -142,13 +147,13 @@ func (l privacyCompactLayout) place(short bool) bool {
 	if short {
 		buttonHeight = captionHeight + l.units.y(4)
 	}
-	stacked := (width-2*actionGap)/3 < longest+l.units.x(10)
-	multiline := stacked && longest+l.units.x(10) > width
+	stacked := (width-2*actionGap)/3 < longest+buttonPadding
+	multiline := stacked && longest+buttonPadding > width
 	actionHeight := buttonHeight
 	if stacked {
 		if multiline {
 			for _, action := range actions {
-				buttonHeight = max(buttonHeight, l.heightOf(action.id, max(1, width-l.units.x(10)), action.de, action.en)+l.units.y(4))
+				buttonHeight = max(buttonHeight, l.heightOf(action.id, max(1, width-buttonPadding), action.de, action.en)+l.units.y(4))
 			}
 		}
 		actionHeight = 3*buttonHeight + 2*rowGap
@@ -181,20 +186,29 @@ func (l privacyCompactLayout) place(short bool) bool {
 	var combo privacyRect
 	privacyGetWindowRect.Call(l.control(privacyLanguageControl), uintptr(unsafe.Pointer(&combo)))
 	languageHeight := max(labelHeight, combo.height())
-	inline := width >= l.units.x(93)+languageWidth+comboWidth+actionGap
+	labelWidth := width - comboWidth - languageWidth - actionGap
+	labelTextWidth := max(l.textBounds(privacyLabelControl, de.label, 0, dtSingleLine).width(),
+		l.textBounds(privacyLabelControl, en.label, 0, dtSingleLine).width())
+	inline := labelWidth >= labelTextWidth
 	labelRows := languageHeight
 	if !inline && !short {
 		labelRows += labelHeight + rowGap
 	}
 	noticeEnd := actionTop - rowGap
-	noticeMinHeight := 2*l.textBounds(privacyTextControl, "Ag", 0, dtSingleLine).height() + l.units.y(2)
+	lineHeight := l.textBounds(privacyTextControl, "Ag", 0, dtSingleLine).height()
+	noticeMinHeight := 5*lineHeight + l.units.y(2)
+	if short {
+		noticeMinHeight = 2*lineHeight + l.units.y(2)
+	}
 	if noticeEnd-top-labelRows-rowGap < noticeMinHeight {
 		return false
 	}
 	if short {
 		// The native title and the heading in the notice identify this shorter dialog.
 		showWindow.Call(l.control(privacyHeadingControl), 0)
-		showWindow.Call(l.control(privacyLabelControl), 0)
+		if !inline {
+			showWindow.Call(l.control(privacyLabelControl), 0)
+		}
 	} else {
 		l.move(privacyHeadingControl, gutter, marginY, width, heading)
 	}
@@ -211,12 +225,12 @@ func (l privacyCompactLayout) place(short bool) bool {
 		}
 	}
 
-	labelWidth := width
 	languageTop := top
-	if inline {
-		labelWidth = width - languageWidth - comboWidth - actionGap
-	} else if !short {
-		languageTop += labelHeight + rowGap
+	if !inline {
+		labelWidth = width
+		if !short {
+			languageTop += labelHeight + rowGap
+		}
 	}
 	l.move(privacyLabelControl, gutter, top, labelWidth, labelHeight)
 	l.move(privacyLanguageLabel, gutter+max(0, width-comboWidth-languageWidth), languageTop,
