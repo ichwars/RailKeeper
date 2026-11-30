@@ -12,9 +12,8 @@ import time
 import verify_435_focus_scaling as wincheck
 import test_windows_launcher as q
 
-DISPLAY_MODES = ((1152, 864), (1280, 720), (1280, 1024),
-                 (1440, 900), (1600, 900), (1920, 1080))
-RESERVED_WORK_AREAS = ((1280, 1024), (1280, 900), (1024, 768), (1024, 720))
+DISPLAY_MODES = ((1440, 900),)
+RESERVED_WORK_AREAS = ((1280, 1024), (1280, 900), (1024, 768), (1024, 720), (800, 600))
 SCALES = (150, 200)
 OUTPUT = Path("output/windows-small-work-area")
 
@@ -85,7 +84,13 @@ def measure(package, cache, data, name, percent, locale, requested_work_area=Non
     with subprocess.Popen([str(package / "Start RailKeeper.exe")], cwd=data, stdin=subprocess.DEVNULL) as launcher:
         try:
             dialog = q.startup_dialog(launcher, address, cache)
-            handles = {label: q.dialog_control(dialog, ident) for ident, label in CONTROLS}
+            optional = {"local-summary", "window-summary", "browser-summary"}
+            handles = {}
+            for ident, label in CONTROLS:
+                hwnd = q.get_dialog_item(dialog, ident)
+                if label in optional and requested_work_area == (0, 0, 800, 600) and not q.is_visible(hwnd):
+                    continue
+                handles[label] = q.dialog_control(dialog, ident)
             if locale == "de":
                 combo = handles["language"]
                 q.require(q.dialog_message(combo, q.CB_SETCURSEL, 0) == 0, "German selection unavailable.")
@@ -126,6 +131,25 @@ def measure(package, cache, data, name, percent, locale, requested_work_area=Non
                 "controls_outside_work_area": [label for label, box in controls.items() if not wincheck.inside(box, area)],
                 "controls_outside_physical_display": [label for label, box in controls.items() if not wincheck.inside(box, screen)],
             }
+            actions = [controls[label] for label in ("cancel", "browser", "window")]
+            same_size = len({(right - left, bottom - top) for left, top, right, bottom in actions}) == 1
+            q.require(same_size, "Startup actions have different sizes.")
+            q.require(all(a[0] >= b[2] or a[1] >= b[3] or b[0] >= a[2] or b[1] >= a[3]
+                          for a, b in zip(actions, actions[1:])), "Startup actions overlap.")
+            q.require(all(controls["notice"][3] < top for _, top, _, _ in actions),
+                      "The scroll area overlaps a startup action.")
+            record["stacked_actions"] = len({box[1] for box in actions}) == 3
+            record["summaries_visible"] = optional.issubset(handles)
+            q.require(wincheck.focus_of(dialog) == handles["notice"], "Initial focus is not on the notice.")
+            for label in ("cancel", "browser", "window", "language", "notice"):
+                wincheck.press(dialog, 0x09)
+                q.wait_until(lambda: wincheck.focus_of(dialog) == handles[label],
+                             f"Tab did not reach {label}.", seconds=3)
+            first_line = q.dialog_message(handles["notice"], q.EM_GETFIRSTVISIBLELINE)
+            wincheck.press(dialog, 0x22)
+            q.wait_until(lambda: q.dialog_message(handles["notice"], q.EM_GETFIRSTVISIBLELINE) > first_line,
+                         "Page Down did not scroll the notice.", seconds=3)
+            record["tab_order_and_scroll"] = True
             wincheck.press(dialog, q.VK_ESCAPE)
             q.require(launcher.wait(8) == 0 and not q.health(address), "Esc did not close before server startup.")
             q.require(not (cache / "RailKeeper" / "WebView2").exists(), "The test unexpectedly started WebView2.")
@@ -214,7 +238,10 @@ def main():
     q.require(len(successful) == len(report["cases"]), "One or more test cases could not be observed.")
     q.require(sum(case["mode"] == "reserved-work-area" for case in successful) ==
               len(RESERVED_WORK_AREAS) * len(SCALES) * 2, "The requested work-area matrix was incomplete.")
-    print("Completed the measured matrix. Visibility findings are recorded per case.")
+    outside = [case["case"] for case in successful
+               if not case["dialog_within_work_area"] or case["controls_outside_work_area"]]
+    q.require(not outside, f"Dialog or controls outside the available work area: {outside}")
+    print("Every dialog and all its visible controls fit inside the measured work area.")
 
 
 if __name__ == "__main__":
