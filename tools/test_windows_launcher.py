@@ -239,7 +239,7 @@ def capture_notice(dialog, locale):
         print(f"Could not capture the {locale} native notice (exit {result.returncode}).")
 
 
-def assert_visible_disclosures(dialog, package, *, work_area=None):
+def assert_visible_disclosures(dialog, package, *, work_area=None, short_layout=False):
     text = dialog_control(dialog, PRIVACY_TEXT)
     style = get_window_style(text, GWL_STYLE)
     require(style & (ES_READONLY | WS_VSCROLL) == ES_READONLY | WS_VSCROLL,
@@ -267,6 +267,12 @@ def assert_visible_disclosures(dialog, package, *, work_area=None):
         require(work_area.left <= bounds.left < bounds.right <= work_area.right and
                 work_area.top <= bounds.top < bounds.bottom <= work_area.bottom,
                 "The compact dialog does not fit in the available work area.")
+    heading = get_dialog_item(dialog, PRIVACY_HEADING)
+    require(bool(is_visible(heading)) != short_layout, "The heading visibility does not match the layout.")
+    if short_layout:
+        notice_bounds = window_rect(text)
+        require(notice_bounds.bottom - notice_bounds.top >= 32 * get_dpi(dialog) // 96,
+                "The short layout leaves too little room to read the notice.")
     for action in actions:
         button = window_rect(action)
         require(bounds.left < button.left < button.right < bounds.right and
@@ -277,15 +283,16 @@ def assert_visible_disclosures(dialog, package, *, work_area=None):
         require(dialog_message(language, CB_SETCURSEL, index) == index,
                 f"The {locale} language choice was unavailable.")
         dialog_message(dialog, WM_COMMAND, PRIVACY_LANGUAGE | (CBN_SELCHANGE << 16), language)
-        require(control_text(dialog_control(dialog, PRIVACY_HEADING)) ==
-                ("RailKeeper starten" if locale == "de" else "Start RailKeeper"),
-                f"The {locale} startup heading was not visible.")
+        if not short_layout:
+            require(control_text(heading) == ("RailKeeper starten" if locale == "de" else "Start RailKeeper"),
+                    f"The {locale} startup heading was not visible.")
         notice = (package / f"PRIVACY-Windows.{locale}.txt").read_text(encoding="utf-8").rstrip("\n")
         require(control_text(text).replace("\r\n", "\n") == notice,
                 f"The visible {locale} notice differs from the full offline ZIP text.")
         require(tuple(map(control_text, actions)) == CHOICES[locale],
                 f"The {locale} notice did not show all startup choices.")
-        capture_notice(dialog, f"compact-{locale}" if work_area else locale)
+        prefix = "short-" if short_layout else "compact-" if work_area else ""
+        capture_notice(dialog, prefix + locale)
         before = dialog_message(text, EM_GETFIRSTVISIBLELINE)
         dialog_message(text, EM_SCROLL, SB_PAGEDOWN)
         require(dialog_message(text, EM_GETFIRSTVISIBLELINE) > before,
@@ -376,13 +383,14 @@ def ready_default_browser(browser, cache):
                     winreg.SetValueEx(key, policy_name, 0, kind, value)
 
 
-def assert_privacy_cancellation(package, address, data, cache, receipt, *, action, check_text=False, work_area=None):
+def assert_privacy_cancellation(package, address, data, cache, receipt, *, action,
+                                check_text=False, work_area=None, short_layout=False):
     previous = receipt.read_bytes() if receipt.exists() else None
     with subprocess.Popen([str(package / "Start RailKeeper.exe")], cwd=data) as launcher:
         try:
             dialog = startup_dialog(launcher, address, cache)
             if check_text:
-                assert_visible_disclosures(dialog, package, work_area=work_area)
+                assert_visible_disclosures(dialog, package, work_area=work_area, short_layout=short_layout)
             message, value = {"Cancel": (WM_COMMAND, CANCEL_START),
                               "X": (WM_CLOSE, 0), "Escape": (WM_KEYDOWN, VK_ESCAPE)}[action]
             target = dialog_control(dialog, PRIVACY_TEXT) if action == "Escape" else dialog
@@ -577,16 +585,17 @@ def assert_compact_privacy_dialog(package, data, cache, receipt):
         return
     original = win.RECT()
     require_win32(system_parameters(0x0030, 0, ct.byref(original), 0), "Read the runner work area")
-    small = win.RECT(original.left, original.top, min(original.left + 500, original.right),
-                     min(original.top + 390, original.bottom))
     try:
-        require_win32(system_parameters(0x002f, 0, ct.byref(small), 0), "Set a smaller runner work area")
-        actual = win.RECT()
-        require_win32(system_parameters(0x0030, 0, ct.byref(actual), 0), "Read the smaller runner work area")
-        require(bytes(actual) == bytes(small), "Windows did not apply the requested work area.")
-        assert_privacy_cancellation(package, use_isolated_address(), data, cache, receipt,
-                                    action="Escape", check_text=True, work_area=actual)
-        print("Both compact dialogues fit within the smaller runner work area.")
+        for height in (390, 235):
+            small = win.RECT(original.left, original.top, min(original.left + 500, original.right),
+                             min(original.top + height, original.bottom))
+            require_win32(system_parameters(0x002f, 0, ct.byref(small), 0), "Set a smaller runner work area")
+            actual = win.RECT()
+            require_win32(system_parameters(0x0030, 0, ct.byref(actual), 0), "Read the smaller runner work area")
+            require(bytes(actual) == bytes(small), "Windows did not apply the requested work area.")
+            assert_privacy_cancellation(package, use_isolated_address(), data, cache, receipt,
+                                        action="Escape", check_text=True, work_area=actual, short_layout=height == 235)
+            print(f"Both notices fit the 500 × {height} runner work area.")
     finally:
         require_win32(system_parameters(0x002f, 0, ct.byref(original), 0), "Restore the runner work area")
 

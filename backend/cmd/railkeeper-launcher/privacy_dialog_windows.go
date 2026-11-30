@@ -26,6 +26,7 @@ const (
 	privacyLocalControl    = 107
 	privacyWindowControl   = 108
 	privacyBrowserControl  = 109
+	privacyDialogTooSmall  = 3
 
 	wmSetFont       = 0x0030
 	wmInitDialog    = 0x0110
@@ -131,6 +132,9 @@ func showPrivacyDialog() (int32, error) {
 	if int32(result) == -1 {
 		return 0, fmt.Errorf("show the Windows privacy dialog: %w", callErr)
 	}
+	if result == privacyDialogTooSmall {
+		return 0, fmt.Errorf("Die Windows-Arbeitsfläche ist zu klein für den Datenschutzhinweis. Vergrößere die nutzbare Fläche oder reduziere die Anzeigeskalierung. / The Windows work area is too small for the privacy notice. Increase the usable area or reduce display scaling.")
+	}
 	return int32(result), nil
 }
 
@@ -152,7 +156,9 @@ func handlePrivacyDialog(hwnd, message, wParam, lParam uintptr) uintptr {
 		}
 		sendDlgItemMessage.Call(hwnd, privacyLanguageControl, cbSetCurSel, selected, 0)
 		setPrivacyDialogLanguage(hwnd, german)
-		fitPrivacyDialog(hwnd)
+		if !fitPrivacyDialog(hwnd) {
+			endDialog.Call(hwnd, privacyDialogTooSmall)
+		}
 		return 1 // Windows focuses the first tab stop, the privacy text.
 	case wmClose:
 		endDialog.Call(hwnd, startupCancel)

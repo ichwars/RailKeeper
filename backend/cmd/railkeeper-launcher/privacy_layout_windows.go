@@ -50,48 +50,51 @@ type privacyUnits struct {
 func (u privacyUnits) x(dlu int32) int32 { return (dlu*u.baseX + 2) / 4 }
 func (u privacyUnits) y(dlu int32) int32 { return (dlu*u.baseY + 4) / 8 }
 
-func fitPrivacyDialog(hwnd uintptr) {
+func fitPrivacyDialog(hwnd uintptr) bool {
 	monitor, _, _ := privacyMonitorFromWindow.Call(hwnd, monitorNearest)
 	info := privacyMonitorInfo{size: uint32(unsafe.Sizeof(privacyMonitorInfo{}))}
 	if ok, _, _ := privacyGetMonitorInfo.Call(monitor, uintptr(unsafe.Pointer(&info))); ok == 0 {
-		return
+		return true
 	}
 	var window, client privacyRect
 	if ok, _, _ := privacyGetWindowRect.Call(hwnd, uintptr(unsafe.Pointer(&window))); ok == 0 {
-		return
+		return true
 	}
 	if window.left >= info.work.left && window.top >= info.work.top &&
 		window.right <= info.work.right && window.bottom <= info.work.bottom {
-		return
+		return true
 	}
 	if ok, _, _ := getClientRect.Call(hwnd, uintptr(unsafe.Pointer(&client))); ok == 0 {
-		return
+		return true
 	}
 	base := privacyRect{right: 4, bottom: 8}
 	if ok, _, _ := privacyMapDialogRect.Call(hwnd, uintptr(unsafe.Pointer(&base))); ok == 0 {
-		return
+		return true
 	}
 	units := privacyUnits{base.right, base.bottom}
 	frameWidth, frameHeight := window.width()-client.width(), window.height()-client.height()
 	width := min(client.width(), info.work.width()-frameWidth-units.x(8))
 	height := min(client.height(), info.work.height()-frameHeight-units.y(8))
 	if width <= 2*units.x(8) || height <= 2*units.y(5) {
-		return
+		return false
 	}
 
 	dc, _, _ := privacyGetDC.Call(hwnd)
 	if dc == 0 {
-		return
+		return true
 	}
 	defer privacyReleaseDC.Call(hwnd, dc)
 	layout := privacyCompactLayout{hwnd: hwnd, dc: dc, units: units, width: width, height: height}
-	layout.place()
+	if !layout.place(false) && !layout.place(true) {
+		return false
+	}
 
 	// The initial centering used the full-size template. Recenter after fitting it.
 	outerWidth, outerHeight := width+frameWidth, height+frameHeight
 	x := info.work.left + (info.work.width()-outerWidth)/2
 	y := info.work.top + (info.work.height()-outerHeight)/2
 	movePrivacyWindow(hwnd, x, y, outerWidth, outerHeight)
+	return true
 }
 
 type privacyCompactLayout struct {
@@ -100,15 +103,19 @@ type privacyCompactLayout struct {
 	width, height int32
 }
 
-func (l privacyCompactLayout) place() {
+func (l privacyCompactLayout) place(short bool) bool {
 	de, en := privacyDialogCopy(true), privacyDialogCopy(false)
 	gutter, marginY := l.units.x(8), l.units.y(5)
-	width := l.width - 2*gutter
 	rowGap := l.units.y(3)
-	top := marginY
-	heading := max(l.units.y(14), l.heightOf(privacyHeadingControl, width, de.heading, en.heading))
-	l.move(privacyHeadingControl, gutter, top, width, heading)
-	top += heading + rowGap
+	if short {
+		gutter, marginY, rowGap = l.units.x(4), l.units.y(2), l.units.y(1)
+	}
+	width := l.width - 2*gutter
+	top, heading := marginY, int32(0)
+	if !short {
+		heading = max(l.units.y(14), l.heightOf(privacyHeadingControl, width, de.heading, en.heading))
+		top += heading + rowGap
+	}
 
 	actions := []struct {
 		id     uintptr
@@ -120,19 +127,24 @@ func (l privacyCompactLayout) place() {
 	}
 	actionGap := l.units.x(5)
 	buttonWidth, buttonHeight := width, l.units.y(15)
-	longest := int32(0)
+	longest, captionHeight := int32(0), int32(0)
 	for _, action := range actions {
 		for _, label := range []string{action.de, action.en} {
-			longest = max(longest, l.textBounds(action.id, label, 0, dtSingleLine).width())
+			bounds := l.textBounds(action.id, label, 0, dtSingleLine)
+			longest = max(longest, bounds.width())
+			captionHeight = max(captionHeight, bounds.height())
 		}
 	}
+	if short {
+		buttonHeight = captionHeight + l.units.y(4)
+	}
 	stacked := (width-2*actionGap)/3 < longest+l.units.x(10)
+	multiline := stacked && longest+l.units.x(10) > width
 	actionHeight := buttonHeight
 	if stacked {
-		if longest+l.units.x(10) > width {
+		if multiline {
 			for _, action := range actions {
-				l.enableMultiline(action.id)
-				buttonHeight = max(buttonHeight, l.heightOf(action.id, max(1, width-l.units.x(10)), action.de, action.en)+rowGap)
+				buttonHeight = max(buttonHeight, l.heightOf(action.id, max(1, width-l.units.x(10)), action.de, action.en)+l.units.y(4))
 			}
 		}
 		actionHeight = 3*buttonHeight + 2*rowGap
@@ -157,15 +169,29 @@ func (l privacyCompactLayout) place() {
 	}
 
 	labelHeight := max(l.units.y(10), l.heightOf(privacyLabelControl, width, de.label, en.label))
-	comboWidth := min(l.units.x(54), width)
+	comboWidth := l.units.x(54)
 	languageWidth := l.units.x(43)
+	if width < languageWidth+comboWidth {
+		return false
+	}
 	inline := width >= l.units.x(93)+languageWidth+comboWidth+actionGap
 	labelRows := labelHeight
-	if !inline {
+	if !inline && !short {
 		labelRows += labelHeight + rowGap
 	}
 	noticeEnd := actionTop - rowGap
-	if noticeEnd-top-summaryHeight-labelRows-rowGap >= l.units.y(14) {
+	noticeMinHeight := 2*l.textBounds(privacyTextControl, "Ag", 0, dtSingleLine).height() + l.units.y(2)
+	if noticeEnd-top-labelRows-rowGap < noticeMinHeight {
+		return false
+	}
+	if short {
+		// The native title and the heading in the notice identify this shorter dialog.
+		showWindow.Call(l.control(privacyHeadingControl), 0)
+		showWindow.Call(l.control(privacyLabelControl), 0)
+	} else {
+		l.move(privacyHeadingControl, gutter, marginY, width, heading)
+	}
+	if !short && noticeEnd-top-summaryHeight-labelRows-rowGap >= noticeMinHeight {
 		for i, summary := range summaries {
 			l.move(summary.id, gutter, top, width, summaryHeights[i])
 			top += summaryHeights[i] + l.units.y(2)
@@ -182,7 +208,7 @@ func (l privacyCompactLayout) place() {
 	languageTop := top
 	if inline {
 		labelWidth = width - languageWidth - comboWidth - actionGap
-	} else {
+	} else if !short {
 		languageTop += labelHeight + rowGap
 	}
 	l.move(privacyLabelControl, gutter, top, labelWidth, labelHeight)
@@ -190,15 +216,19 @@ func (l privacyCompactLayout) place() {
 		min(languageWidth, width-comboWidth), labelHeight)
 	l.move(privacyLanguageControl, gutter+width-comboWidth, languageTop, comboWidth, l.units.y(47))
 	top += labelRows + rowGap
-	l.move(privacyTextControl, gutter, top, width, max(1, noticeEnd-top))
+	l.move(privacyTextControl, gutter, top, width, noticeEnd-top)
 
 	for i, action := range actions {
+		if multiline {
+			l.enableMultiline(action.id)
+		}
 		x, y := gutter+int32(i)*(buttonWidth+actionGap), actionTop
 		if stacked {
 			x, y = gutter, actionTop+int32(i)*(buttonHeight+rowGap)
 		}
 		l.move(action.id, x, y, buttonWidth, buttonHeight)
 	}
+	return true
 }
 
 func (l privacyCompactLayout) heightOf(id uintptr, width int32, de, en string) int32 {
