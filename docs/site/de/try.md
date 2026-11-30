@@ -54,7 +54,15 @@ Die Images unterstützen AMD64 und ARM64; ein Raspberry Pi braucht ein 64-Bit-Be
 
 Beim ersten Aufruf erscheint die Ersteinrichtung. Lege dein eigenes Administratorkonto an
 und melde dich an. Es gibt kein Standardpasswort. Für diesen lokalen Versuch brauchst du
-keinen Mailserver. Prüfe unter **Einstellungen > Allgemein** den Datenordner, bevor du fortfährst.
+keinen Mailserver.
+
+Das Windows-ZIP v0.3.0 verlangt einen Einrichtungscode. Beim Start mit dem oben gezeigten
+Demo-Datenordner findest du ihn in `%LOCALAPPDATA%\RailKeeper-Demo\data\setup-code.txt`.
+
+Wenn nach der ersten Anmeldung die Auswahl **Dein Einstieg in RailKeeper** erscheint,
+wähle für diese Übung **Alle Funktionen** und dann **Mit dieser Ansicht starten**.
+So erreichst du **Import/Export** direkt in der Navigation. Prüfe unter
+**Einstellungen > Allgemein** den Datenordner, bevor du fortfährst.
 
 ## 3. Die Beispieldaten verwenden {#beispieldaten}
 
