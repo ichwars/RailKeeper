@@ -85,12 +85,16 @@ func fitPrivacyDialog(hwnd uintptr) bool {
 	}
 	defer privacyReleaseDC.Call(hwnd, dc)
 	layout := privacyCompactLayout{hwnd: hwnd, dc: dc, units: units, width: width, height: height}
-	if !layout.place(false) && !layout.place(true) {
-		return false
+	if !layout.place(false) {
+		layout.width = min(client.width(), info.work.width()-frameWidth-units.x(2))
+		layout.height = min(client.height(), info.work.height()-frameHeight-units.y(2))
+		if !layout.place(true) {
+			return false
+		}
 	}
 
 	// The initial centering used the full-size template. Recenter after fitting it.
-	outerWidth, outerHeight := width+frameWidth, height+frameHeight
+	outerWidth, outerHeight := layout.width+frameWidth, layout.height+frameHeight
 	x := info.work.left + (info.work.width()-outerWidth)/2
 	y := info.work.top + (info.work.height()-outerHeight)/2
 	movePrivacyWindow(hwnd, x, y, outerWidth, outerHeight)
@@ -174,8 +178,11 @@ func (l privacyCompactLayout) place(short bool) bool {
 	if width < languageWidth+comboWidth {
 		return false
 	}
+	var combo privacyRect
+	privacyGetWindowRect.Call(l.control(privacyLanguageControl), uintptr(unsafe.Pointer(&combo)))
+	languageHeight := max(labelHeight, combo.height())
 	inline := width >= l.units.x(93)+languageWidth+comboWidth+actionGap
-	labelRows := labelHeight
+	labelRows := languageHeight
 	if !inline && !short {
 		labelRows += labelHeight + rowGap
 	}
