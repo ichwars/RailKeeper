@@ -191,9 +191,16 @@ def startup_dialog(launcher, address, cache):
     require(not (cache / "RailKeeper" / "WebView2").exists(),
             "WebView2 created a profile before a startup choice.")
     require(not health(address), "RailKeeper started listening before a startup choice.")
+    # Windows can reuse the ID of a parent that exited while its children survived.
+    query = dedent(f"""
+        $parent = Get-CimInstance Win32_Process -Filter "ProcessId = {launcher.pid}"
+        if ($null -eq $parent -or $null -eq $parent.CreationDate) {{ throw 'Launcher creation time unavailable.' }}
+        Get-CimInstance Win32_Process -Filter "ParentProcessId = {launcher.pid}" |
+            Where-Object {{ $null -eq $_.CreationDate -or $_.CreationDate -ge $parent.CreationDate }} |
+            Select-Object -ExpandProperty Name
+    """)
     children = subprocess.check_output(
-        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-         f'Get-CimInstance Win32_Process -Filter "ParentProcessId = {launcher.pid}" | Select-Object -ExpandProperty Name'],
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", query],
         text=True, timeout=20, creationflags=subprocess.CREATE_NO_WINDOW,
     )
     require(not children.strip(), f"Launcher started child processes before a choice: {children}")
