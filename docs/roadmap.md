@@ -4,6 +4,10 @@ Stable baseline: v0.3.0
 
 Reviewed on 2026-11-20. The [v0.3.0 release notes](releases/v0.3.0.md) describe the published build.
 
+The [v0.3.1-beta.1 test build](releases/v0.3.1-beta.1.md) covers the Windows desktop launcher,
+its first-run privacy notice and browser option, and the external spare-part lookup setting.
+Feedback from the Windows trial will inform the stable release.
+
 ## Completed Foundation
 
 - Go API and static frontend runtime

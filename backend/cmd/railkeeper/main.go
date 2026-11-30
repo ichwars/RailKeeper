@@ -23,7 +23,7 @@ import (
 )
 
 var (
-	version = "0.3.0"
+	version = "0.3.1-beta.1"
 )
 
 const defaultUpdateCheckURL = "https://api.github.com/repos/ichwars/RailKeeper/releases/latest"

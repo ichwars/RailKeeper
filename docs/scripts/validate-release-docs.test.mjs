@@ -43,6 +43,19 @@ test("accepts a complete bilingual release and matching capture bytes", async ()
   assert.deepEqual(await f.check(), []);
 });
 
+test("checks prerelease notes and changelogs with stable screenshot provenance", async () => {
+  const f = await fixture();
+  await f.put("backend/cmd/railkeeper/main.go", 'var (\n version = "0.2.1-beta.1"\n)');
+  const errors = await f.check();
+  assert.ok(errors.some((error) => error.includes("docs/releases/v0.2.1-beta.1.md")));
+  assert.ok(errors.some((error) => error.includes("substantive [0.2.1-beta.1] release entry")));
+  for (const path of ["CHANGELOG.md", "CHANGELOG.de.md"]) {
+    await f.put(path, "## [0.2.1-beta.1] - 2026-11-30\n\n- Beta.\n\n## [0.2.0] - 2026-11-09\n\n- Stable.\n");
+  }
+  await f.put("docs/releases/v0.2.1-beta.1.md", "# RailKeeper v0.2.1-beta.1\n\n## Deutsch\n\nBeta.\n\n## English\n\nBeta.\n");
+  assert.deepEqual(await f.check(), []);
+});
+
 test("rejects an absent or empty current release changelog even with older entries", async () => {
   const f = await fixture();
   await f.put("CHANGELOG.md", "## [0.1.22] - 2026-11-01\n\n- Old release.\n");
