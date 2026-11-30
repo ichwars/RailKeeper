@@ -20,7 +20,7 @@ jobs:
       - name: Check out the exact PR source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: 0b0b349c1b51021027cd1a63243213f96e625f7e
+          ref: 41b5d894432c2f55cf853e6d9cd568dc4ed971a3
           path: candidate
           persist-credentials: false
 
@@ -44,7 +44,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $head = git rev-parse HEAD
-          if ($head -cne '0b0b349c1b51021027cd1a63243213f96e625f7e') { throw 'Unexpected test source' }
+          if ($head -cne '41b5d894432c2f55cf853e6d9cd568dc4ed971a3') { throw 'Unexpected test source' }
           # This targeted job runs the layout test below. The normal workflow runs the full suite independently.
           $env:GITHUB_ACTIONS = 'false'
           .\tools\build_windows_standalone.ps1
@@ -59,13 +59,23 @@ jobs:
           $target = Join-Path $env:RUNNER_TEMP 'RailKeeper package with spaces'
           Expand-Archive -LiteralPath $zip.FullName -DestinationPath $target
           $info = & (Join-Path $target 'RailKeeper.exe') version | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0 -or $info.build.commit -cne '0b0b349c1b51021027cd1a63243213f96e625f7e') {
+          if ($LASTEXITCODE -ne 0 -or $info.build.commit -cne '41b5d894432c2f55cf853e6d9cd568dc4ed971a3') {
             throw 'Unexpected packaged source commit'
           }
           New-Item -ItemType Directory -Force -Path output/windows-small-work-area | Out-Null
           Set-Content -LiteralPath output/windows-small-work-area/zip-sha256.txt -Value $sha
+          Copy-Item -LiteralPath candidate/tools/test_windows_launcher.py -Destination tools/test_windows_launcher.py
           python -X utf8 -u ./tools/verify_435_small_work_area.py $target
           if ($LASTEXITCODE -ne 0) { throw 'One or more layout checks failed' }
+          $report = Get-Content -Raw -LiteralPath output/windows-small-work-area/report.json | ConvertFrom-Json
+          foreach ($case in $report.cases | Where-Object { $_.heading_visible -eq $false }) {
+            if ([int]$case.controls.language[3] -ge [int]$case.controls.notice[1]) {
+              throw "Language selector overlaps the notice in $($case.case)"
+            }
+            if ([int]$case.controls.'language-label'[3] -ge [int]$case.controls.notice[1]) {
+              throw "Language label overlaps the notice in $($case.case)"
+            }
+          }
 
       - name: Save DPI report and native screenshots
         if: always()
