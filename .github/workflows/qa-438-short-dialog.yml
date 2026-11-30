@@ -20,7 +20,7 @@ jobs:
       - name: Check out the exact PR source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: a253e47b55ef0c05050fdac56cd19920f760a3a5
+          ref: 0b0b349c1b51021027cd1a63243213f96e625f7e
           path: candidate
           persist-credentials: false
 
@@ -44,7 +44,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $head = git rev-parse HEAD
-          if ($head -cne 'a253e47b55ef0c05050fdac56cd19920f760a3a5') { throw 'Unexpected test source' }
+          if ($head -cne '0b0b349c1b51021027cd1a63243213f96e625f7e') { throw 'Unexpected test source' }
           # This targeted job runs the layout test below. The normal workflow runs the full suite independently.
           $env:GITHUB_ACTIONS = 'false'
           .\tools\build_windows_standalone.ps1
@@ -59,7 +59,7 @@ jobs:
           $target = Join-Path $env:RUNNER_TEMP 'RailKeeper package with spaces'
           Expand-Archive -LiteralPath $zip.FullName -DestinationPath $target
           $info = & (Join-Path $target 'RailKeeper.exe') version | ConvertFrom-Json
-          if ($LASTEXITCODE -ne 0 -or $info.build.commit -cne 'a253e47b55ef0c05050fdac56cd19920f760a3a5') {
+          if ($LASTEXITCODE -ne 0 -or $info.build.commit -cne '0b0b349c1b51021027cd1a63243213f96e625f7e') {
             throw 'Unexpected packaged source commit'
           }
           New-Item -ItemType Directory -Force -Path output/windows-small-work-area | Out-Null
