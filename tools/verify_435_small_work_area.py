@@ -1,0 +1,212 @@
+"""Verify initial dialog visibility on the unchanged PR 435 ZIP in hosted Windows CI."""
+
+import ctypes as ct
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+
+import verify_435_focus_scaling as wincheck
+import test_windows_launcher as q
+
+DISPLAY_MODES = ((1152, 864), (1280, 720), (1280, 1024),
+                 (1440, 900), (1600, 900), (1920, 1080))
+RESERVED_WORK_AREAS = ((1280, 1024), (1280, 900), (1024, 768), (1024, 720))
+SCALES = (150, 200)
+OUTPUT = Path("output/windows-small-work-area")
+
+system_parameters = q.api(q.user, "SystemParametersInfoW", wincheck.win.BOOL,
+                          wincheck.UINT, wincheck.UINT, wincheck.LP, wincheck.UINT)
+
+CONTROLS = (*wincheck.FOCUS, (q.PRIVACY_HEADING, "heading"),
+            (107, "local-summary"), (108, "window-summary"), (109, "browser-summary"),
+            (103, "privacy-label"), (105, "language-label"))
+
+
+def work_area():
+    return wincheck.monitor_state()[2]
+
+
+def set_work_area(bounds):
+    if work_area() != bounds:
+        rect = wincheck.win.RECT(*bounds)
+        q.require_win32(system_parameters(0x002f, 0, ct.byref(rect), 0),
+                        "Apply the temporary desktop work area")
+        q.wait_until(lambda: work_area() == bounds,
+                     f"Actual Windows work area {work_area()} did not match {bounds}.", seconds=3)
+
+
+def physical_mode(mode):
+    current = wincheck.current_mode()
+    suffix = (mode.width, mode.height)
+    if (current.width, current.height) != suffix:
+        wincheck.check(wincheck.change_settings(ct.byref(mode), 0), f"Apply display mode {suffix}")
+        q.wait_until(lambda: wincheck.monitor_state()[1][2:] == suffix,
+                     f"The physical display did not switch to {suffix}.", seconds=8)
+
+
+def enumerated_modes(bits):
+    modes = {}
+    for i in range(300):
+        mode = wincheck.DevMode(size=ct.sizeof(wincheck.DevMode))
+        if not wincheck.enum_settings(None, i, ct.byref(mode)):
+            break
+        if mode.bits == bits:
+            modes[(mode.width, mode.height)] = mode
+    return modes
+
+
+def use_scale(percent, report, name):
+    source = wincheck.get_display_source()
+    state = wincheck.read_scale(source)
+    current = wincheck.monitor_state()[0] * 100 // 96
+    current_index = wincheck.SCALES.index(current)
+    relative = state.current + wincheck.SCALES.index(percent) - current_index
+    if not state.minimum <= relative <= state.maximum:
+        choices = [p for i, p in enumerate(wincheck.SCALES)
+                   if state.minimum <= state.current + i - current_index <= state.maximum]
+        entry = {"case": name, "requested_scale": percent, "available_scales": choices,
+                 "display": wincheck.monitor_state()[1]}
+        report["unsupported"].append(entry)
+        print(json.dumps(entry))
+        return False
+    if relative != state.current or current != percent:
+        wincheck.set_scale(source, relative, percent * 96 // 100)
+    return True
+
+
+def measure(package, cache, data, name, percent, locale, requested_work_area=None):
+    address = q.use_isolated_address()
+    data.mkdir()
+    os.environ["RAILKEEPER_DATA_DIR"] = str(data)
+    with subprocess.Popen([str(package / "Start RailKeeper.exe")], cwd=data, stdin=subprocess.DEVNULL) as launcher:
+        try:
+            dialog = q.startup_dialog(launcher, address, cache)
+            handles = {label: q.dialog_control(dialog, ident) for ident, label in CONTROLS}
+            if locale == "de":
+                combo = handles["language"]
+                q.require(q.dialog_message(combo, q.CB_SETCURSEL, 0) == 0, "German selection unavailable.")
+                q.dialog_message(dialog, q.WM_COMMAND, q.PRIVACY_LANGUAGE | (q.CBN_SELCHANGE << 16), combo)
+            else:
+                combo = handles["language"]
+                q.require(q.dialog_message(combo, q.CB_SETCURSEL, 1) == 1, "English selection unavailable.")
+                q.dialog_message(dialog, q.WM_COMMAND, q.PRIVACY_LANGUAGE | (q.CBN_SELCHANGE << 16), combo)
+            shown = tuple(q.control_text(handles[name]) for name in ("window", "browser", "cancel"))
+            q.require(shown == q.CHOICES[locale], "Dialog actions did not use the expected language.")
+            q.require(q.control_text(handles["notice"]).replace("\r\n", "\n") ==
+                      (package / f"PRIVACY-Windows.{locale}.txt").read_text(encoding="utf-8").rstrip("\n"),
+                      "Visible notice differs from the original ZIP.")
+
+            if wincheck.foreground() != dialog:
+                wincheck.activate(dialog)
+            q.wait_until(lambda: wincheck.foreground() == dialog,
+                         "The dialog did not become the foreground window.", seconds=5)
+            time.sleep(0.12)
+            dpi, screen, area = wincheck.monitor_state()
+            q.require(dpi == q.get_dpi(dialog) == percent * 96 // 100, "Requested DPI was not applied to the dialog.")
+            q.require(requested_work_area is None or area == requested_work_area,
+                      f"The effective work area changed unexpectedly: {area}")
+            bounds = wincheck.rect(q.window_rect(dialog))
+            controls = {label: wincheck.rect(q.window_rect(hwnd)) for label, hwnd in handles.items()}
+            physical = wincheck.intersection(bounds, screen)
+            available = wincheck.intersection(bounds, area)
+            wincheck.capture(physical, name)
+            if available != physical and available[0] < available[2] and available[1] < available[3]:
+                wincheck.capture(available, name + "-within-work-area")
+            record = {
+                "case": name, "requested_scale": percent, "language": locale,
+                "mode": "reserved-work-area" if requested_work_area else "physical-resolution",
+                "monitor_dpi": dpi, "window_dpi": q.get_dpi(dialog),
+                "display": screen, "work_area": area, "dialog": bounds, "controls": controls,
+                "dialog_within_work_area": wincheck.inside(bounds, area),
+                "dialog_within_physical_display": wincheck.inside(bounds, screen),
+                "controls_outside_work_area": [label for label, box in controls.items() if not wincheck.inside(box, area)],
+                "controls_outside_physical_display": [label for label, box in controls.items() if not wincheck.inside(box, screen)],
+            }
+            wincheck.press(dialog, q.VK_ESCAPE)
+            q.require(launcher.wait(8) == 0 and not q.health(address), "Esc did not close before server startup.")
+            q.require(not (cache / "RailKeeper" / "WebView2").exists(), "The test unexpectedly started WebView2.")
+            return record
+        finally:
+            if launcher.poll() is None:
+                launcher.kill()
+                launcher.wait(10)
+
+
+def test_all(package, root, report, modes):
+    cache = root / "Profile"
+    cache.mkdir()
+    os.environ.update(LOCALAPPDATA=str(cache), RAILKEEPER_OPEN_BROWSER="false")
+
+    def cases(prefix, percent, area=None):
+        for locale in ("de", "en"):
+            name = f"{prefix}-{percent}-{locale}"
+            try:
+                entry = measure(package, cache, root / name, name, percent, locale, area)
+            except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
+                entry = {"case": name, "error": str(exc)}
+            report["cases"].append(entry)
+            print(json.dumps(entry, ensure_ascii=True))
+
+    for width, height in DISPLAY_MODES:
+        label = f"physical-{width}x{height}"
+        if (width, height) not in modes:
+            report["unsupported"].append({"case": label, "reason": "The runner did not enumerate this display mode."})
+            continue
+        physical_mode(modes[(width, height)])
+        for percent in SCALES:
+            if use_scale(percent, report, label):
+                cases(label, percent)
+
+    q.require((1600, 1200) in modes, "Missing the proven physical mode for reserved work-area checks.")
+    physical_mode(modes[(1600, 1200)])
+    for percent in SCALES:
+        if not use_scale(percent, report, "reserved"):
+            continue
+        natural_area = work_area()
+        try:
+            for width, height in RESERVED_WORK_AREAS:
+                bounds = (0, 0, width, height)
+                set_work_area(bounds)
+                cases(f"reserved-{width}x{height}", percent, bounds)
+        finally:
+            set_work_area(natural_area)
+
+
+def main():
+    q.require(os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted",
+              "This test changes display settings only on a disposable GitHub-hosted runner.")
+    q.require_win32(wincheck.set_dpi_context(wincheck.HANDLE(-4)), "Use physical desktop coordinates")
+    package = Path(sys.argv[1]).resolve(strict=True)
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    wincheck.OUTPUT = OUTPUT
+    original_dpi, original_display, original_work = wincheck.monitor_state()
+    original_mode = wincheck.current_mode()
+    original_scale = wincheck.read_scale(wincheck.get_display_source())
+    report = {"original_monitor_dpi": original_dpi, "original_display": original_display,
+              "original_work_area": original_work, "cases": [], "unsupported": []}
+    try:
+        try:
+            with tempfile.TemporaryDirectory(prefix="railkeeper-435-small-work-") as temp:
+                test_all(package, Path(temp), report, enumerated_modes(original_mode.bits))
+        finally:
+            physical_mode(original_mode)
+            source = wincheck.get_display_source()
+            if wincheck.monitor_state()[0] != original_dpi or wincheck.read_scale(source).current != original_scale.current:
+                wincheck.set_scale(source, original_scale.current, original_dpi)
+            set_work_area(original_work)
+            report["restored_monitor_dpi"], report["restored_display"], report["restored_work_area"] = wincheck.monitor_state()
+    finally:
+        (OUTPUT / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    successful = [case for case in report["cases"] if "error" not in case]
+    q.require(len(successful) == len(report["cases"]), "One or more test cases could not be observed.")
+    q.require(sum(case["mode"] == "reserved-work-area" for case in successful) ==
+              len(RESERVED_WORK_AREAS) * len(SCALES) * 2, "The requested work-area matrix was incomplete.")
+    print("Completed the measured matrix. Visibility findings are recorded per case.")
+
+
+if __name__ == "__main__":
+    main()
