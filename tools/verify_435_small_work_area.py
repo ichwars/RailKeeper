@@ -88,9 +88,7 @@ def measure(package, cache, data, name, percent, locale, requested_work_area=Non
             handles = {}
             for ident, label in CONTROLS:
                 hwnd = q.get_dialog_item(dialog, ident)
-                if ((label in optional and requested_work_area == (0, 0, 800, 600)) or
-                        (label in optional | {"heading", "privacy-label"} and requested_work_area in
-                         ((0, 0, 680, 390), (0, 0, 500, 235)))) and not q.is_visible(hwnd):
+                if label in optional | {"heading", "privacy-label"} and not q.is_visible(hwnd):
                     continue
                 handles[label] = q.dialog_control(dialog, ident)
             if locale == "de":
@@ -102,7 +100,8 @@ def measure(package, cache, data, name, percent, locale, requested_work_area=Non
                 q.require(q.dialog_message(combo, q.CB_SETCURSEL, 1) == 1, "English selection unavailable.")
                 q.dialog_message(dialog, q.WM_COMMAND, q.PRIVACY_LANGUAGE | (q.CBN_SELCHANGE << 16), combo)
             shown = tuple(q.control_text(handles[name]) for name in ("window", "browser", "cancel"))
-            q.require(shown == q.CHOICES[locale], "Dialog actions did not use the expected language.")
+            labels = q.CHOICES if "heading" in handles else q.SHORT_CHOICES
+            q.require(shown == labels[locale], "Dialog actions did not use the expected language.")
             q.require(q.control_text(handles["notice"]).replace("\r\n", "\n") ==
                       (package / f"PRIVACY-Windows.{locale}.txt").read_text(encoding="utf-8").rstrip("\n"),
                       "Visible notice differs from the original ZIP.")
@@ -144,7 +143,10 @@ def measure(package, cache, data, name, percent, locale, requested_work_area=Non
             record["summaries_visible"] = optional.issubset(handles)
             record["heading_visible"] = "heading" in handles
             notice = controls["notice"]
-            q.require(notice[3] - notice[1] >= percent * 32 // 100, "Notice has less than two lines of space.")
+            record["notice_height"] = notice[3] - notice[1]
+            q.require(record["notice_height"] >= percent * 80 // 100, "The notice cannot show five full lines.")
+            if not record["heading_visible"]:
+                q.require(not record["stacked_actions"], "The compact actions do not fit on one row.")
             if requested_work_area == (0, 0, 500, 235) or (requested_work_area == (0, 0, 680, 390) and percent == 200):
                 q.require(not record["heading_visible"] and not record["summaries_visible"],
                           "The short area did not exercise the condensed layout.")
