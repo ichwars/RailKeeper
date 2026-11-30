@@ -1,0 +1,49 @@
+name: Windows focus and display scaling for PR 435
+
+on:
+  push:
+    branches: [codex/verify-435-focus-scaling]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  fallback:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: railkeeper-windows-verified
+          run-id: 46313656389
+          github-token: ${{ github.token }}
+          path: evidence
+
+      - name: Verify the original ZIP and check native keyboard focus and display scaling
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Get-Item -LiteralPath 'evidence/RailKeeper-windows-x64-v0.3.0.zip'
+          $expected = 'f0fe34314e3dce7724e9f849877141ade5eeaa1ab5ec0d4871844d45854ceeb8'
+          if ((Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expected) {
+            throw 'Unexpected Windows ZIP SHA-256.'
+          }
+          Write-Host "Verified original #435 ZIP SHA-256 $expected"
+          $target = Join-Path $env:RUNNER_TEMP 'RailKeeper package with spaces'
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $target
+          python -X utf8 -u ./tools/verify_435_focus_scaling.py $target
+          if ($LASTEXITCODE -ne 0) { throw "The Windows focus and scaling qualification failed." }
+
+      - name: Save screenshots and the measured report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: railkeeper-435-focus-scaling
+          path: output/windows-focus-scale/
+          if-no-files-found: warn
+          retention-days: 14
