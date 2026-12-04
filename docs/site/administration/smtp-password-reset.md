@@ -39,8 +39,9 @@ recipient. Check the inbox and spam folder.
 An empty password field preserves an already stored password. A separate clear-password switch
 explicitly removes it. Stored passwords are not returned as plain text.
 
-The [SMTP qualification](https://github.com/ichwars/RailKeeper/issues/447) delivered the test
-message over SMTP to an isolated Mailpit inbox. RailKeeper reported the send result in the UI.
+The [SMTP qualification](https://github.com/ichwars/RailKeeper/issues/447) used RailKeeper
+`0.3.1-beta.1` (development commit `a742baba`) to deliver the test message over SMTP to
+an isolated Mailpit inbox. RailKeeper reported the send result in the UI.
 An intentionally unreachable port produced a visible delivery error and no additional message.
 This verifies SMTP transport and result feedback. Verify encryption, authentication and provider
 delivery for the production installation.

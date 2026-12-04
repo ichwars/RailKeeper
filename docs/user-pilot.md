@@ -72,3 +72,8 @@ Ask the participant to determine when the inventory number can be left blank and
 bug reporting and idea entry points. Opening, switching and closing help should preserve their
 inputs. Record language, sample value, next step and help needed. Use the results to prioritize
 field help and search for decoders/CVs, import previews and exhibitions.
+
+The German interactive prototype was checked in Chromium offline on 4 December 2026 with
+a synthetic inventory number. Field help, both feedback previews, Escape, and focus return
+worked. The entry was preserved throughout. Participant testing covers language, discoverability,
+and identification of the next step.

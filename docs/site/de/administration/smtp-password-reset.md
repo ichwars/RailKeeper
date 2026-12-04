@@ -41,8 +41,8 @@ Ein leeres Passwortfeld erhält ein bereits gespeichertes Passwort. Der gesonder
 Löschen entfernt es ausdrücklich. Das vorhandene Passwort wird nicht im Klartext zurückgegeben.
 
 Die separate [SMTP-Abnahme](https://github.com/ichwars/RailKeeper/issues/447) hat mit RailKeeper
-`0.3.1-beta.1` (Entwicklungsstand `a742baba`) die Test-Mail über SMTP an ein isoliertes Mailpit-Postfach zugestellt. RailKeeper meldete den Versand
-in der Oberfläche. Ein absichtlich unerreichbarer Port führte zu einem sichtbaren Versandfehler
+`0.3.1-beta.1` (Entwicklungsstand `a742baba`) die Test-Mail über SMTP an ein
+isoliertes Mailpit-Postfach zugestellt. RailKeeper meldete den Versand in der Oberfläche. Ein absichtlich unerreichbarer Port führte zu einem sichtbaren Versandfehler
 und keiner weiteren Nachricht. Das prüft den SMTP-Transport und die Rückmeldung. Für den
 Produktivbetrieb sind Verschlüsselung, Anmeldung und die Zustellung beim eigenen Anbieter zu prüfen.
 
