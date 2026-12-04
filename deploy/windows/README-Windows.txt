@@ -23,6 +23,38 @@ and THIRD_PARTY_LICENSES.txt for third-party notices and license texts, and
 web/fonts/LICENSE-Selawik.txt for the font license. Source code is available
 under the corresponding version tag at https://github.com/ichwars/RailKeeper/releases.
 
+WebView2, Diagnosedaten und SmartScreen / WebView2, diagnostics and SmartScreen
+-----------------------------------------------------------------------------
+
+"Start RailKeeper.exe" verwendet die vorhandene Microsoft Edge WebView2
+Evergreen Runtime. Microsoft erhebt erforderliche Diagnosedaten auch dann,
+wenn optionale Diagnosedaten in Windows ausgeschaltet sind. Unter Windows 11
+steuern Sie optionale Diagnosedaten unter Einstellungen > Datenschutz
+und Sicherheit > Diagnose und Feedback. Bei einem Absturz der Runtime
+koennen Absturzdaten an Microsoft gesendet werden.
+
+Microsoft Defender SmartScreen ist in WebView2 standardmaessig aktiv und
+sendet Informationen zur Reputationspruefung von Webinhalten an Microsoft.
+Die Browseroption aendert keine Windows-Diagnose- oder SmartScreen-Einstellungen.
+
+"Start RailKeeper.exe" uses the installed Microsoft Edge WebView2 Evergreen
+Runtime. Microsoft collects required diagnostic data even when optional
+diagnostic data is off in Windows. On Windows 11, control optional diagnostics
+under Settings > Privacy & security > Diagnostics & feedback. If the runtime
+crashes, it may send crash data to Microsoft.
+
+Microsoft Defender SmartScreen is enabled by default in WebView2 and sends
+information to Microsoft to check the reputation of web content.
+The browser option leaves Windows diagnostic and SmartScreen settings as configured.
+
+WebView2 data and privacy
+https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy
+
+Microsoft-Datenschutzerklaerung
+https://www.microsoft.com/de-de/privacy/privacystatement
+Microsoft Privacy Statement
+https://www.microsoft.com/en-us/privacy/privacystatement
+
 Empfohlene Nutzung
 ------------------
 
@@ -49,7 +81,8 @@ denselben Datenordner. Nur die Wahl des RailKeeper-Fensters mit verfuegbarer
 WebView2-Runtime merkt sich die angezeigte Textfassung lokal fuer dieses
 Windows-Konto. Nach einer Aenderung des Texts erscheint der Hinweis erneut.
 
-Fehlt WebView2, bietet der Starter den vorhandenen Standardbrowser an.
+Fehlt WebView2, bietet der Starter den vorhandenen Standardbrowser und
+einen Link zum Download der Runtime bei Microsoft an.
 Sie koennen auch start-railkeeper.bat im Terminal verwenden, um RailKeeper
 direkt im Standardbrowser zu oeffnen. Bei diesem Weg lesen Sie die Hinweise
 in den mitgelieferten Textdateien. Strg+C in der jeweiligen Konsole
@@ -74,7 +107,8 @@ folder. Only choosing the RailKeeper window with WebView2 available
 remembers the displayed version locally for this Windows account. The
 notice appears again if the text changes.
 
-If WebView2 is missing, the starter offers your existing default browser.
+If WebView2 is missing, the starter offers your existing default browser
+and a link to download the runtime from Microsoft.
 You can also run start-railkeeper.bat in a terminal to open RailKeeper
 directly in your default browser. Read the included text files for the
 privacy notice on this path. Press Ctrl+C in the corresponding console
@@ -153,3 +187,36 @@ Update
 Kopieren Sie keine Datenbank in den neuen Programmordner. RailKeeper verwendet
 den persistenten Datenordner automatisch weiter. Fehlt eine vertrauenswuerdige,
 passende ZIP-Datei, verwenden Sie stattdessen die verlinkte GitHub-Release-Seite.
+
+RailKeeper entfernen / Remove RailKeeper
+----------------------------------------
+
+1. Pruefen Sie unter Einstellungen > Allgemein den aktiven Datenordner.
+   Wenn Sie Ihre Daten behalten moechten, speichern Sie ein Backup ausserhalb
+   des Programmordners.
+2. Beenden Sie RailKeeper ueber X im Programmfenster oder beim Browserstart
+   mit Strg+C in der Konsole. Loeschen Sie den entpackten
+   Programmordner. Liegt ein Datenordner darin, verschieben oder sichern Sie
+   ihn vorher.
+3. Der separate Datenordner liegt unter %LOCALAPPDATA%\RailKeeper\data
+   oder am von Ihnen gewaehlten Ort. Loeschen Sie ihn nur, wenn Sie die
+   lokalen Daten entfernen moechten. Loeschen Sie den Ordner
+   %LOCALAPPDATA%\RailKeeper\WebView2 nur, wenn Sie alle RailKeeper-
+   Fensterprofile dieses Windows-Kontos entfernen moechten. Um den lokalen
+   Hinweisstatus zu entfernen, loeschen Sie die Datei
+   %LOCALAPPDATA%\RailKeeper\webview2-privacy-notice. Die gemeinsam genutzte
+   Microsoft WebView2 Runtime kann installiert bleiben.
+
+1. Check the active data folder under Settings > General. If you want to keep
+   your data, save a backup outside the application folder.
+2. Close RailKeeper with X in the desktop window or press Ctrl+C in the
+   console if you started it in the browser. Delete the extracted
+   application folder. If it contains a data folder, move or back up that
+   data first.
+3. The separate data folder is at %LOCALAPPDATA%\RailKeeper\data or at
+   your chosen location. Delete it only if you want to remove the local
+   data. Delete %LOCALAPPDATA%\RailKeeper\WebView2 only if you want to remove
+   all RailKeeper desktop window profiles for this Windows account. To
+   clear the local notice record, delete
+   %LOCALAPPDATA%\RailKeeper\webview2-privacy-notice. The shared Microsoft
+   WebView2 Runtime can stay installed.
