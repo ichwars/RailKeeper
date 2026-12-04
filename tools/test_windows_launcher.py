@@ -79,6 +79,7 @@ WM_GETICON = 0x007F
 WM_KEYDOWN = 0x0100
 WM_COMMAND = 0x0111
 STM_GETICON = 0x0171
+TDM_CLICK_BUTTON = 0x0400 + 102
 EM_SCROLL = 0x00B5
 EM_GETFIRSTVISIBLELINE = 0x00CE
 SB_PAGEDOWN = 3
@@ -97,6 +98,7 @@ VK_ESCAPE = 0x1B
 START_DESKTOP = 100
 START_BROWSER = 101
 CANCEL_START = 2
+CLOSE_RAILKEEPER = 100
 PRIVACY_TEXT = 102
 PRIVACY_LANGUAGE = 104
 PRIVACY_HEADING = 106
@@ -444,6 +446,44 @@ def assert_launcher_lifecycle(package, address, working_dir, *, shutdown, cache=
                 "SQLite could not be reopened cleanly after shutdown.")
 
 
+class GuiThreadInfo(ct.Structure):
+    _fields_ = [("size", win.DWORD), ("flags", win.DWORD),
+                *[(name, win.HWND) for name in ("active", "focus", "capture", "menu_owner", "move_size", "caret")],
+                ("caret_rect", win.RECT)]
+
+
+def assert_close_while_editing(desktop, launcher, address):
+    get_gui_thread_info = api(user, "GetGUIThreadInfo", win.BOOL, win.DWORD, ct.POINTER(GuiThreadInfo))
+    german = get_user_ui_language() & 0x3FF == 7
+    expected_close = "RailKeeper beenden" if german else "Close RailKeeper"
+    expected_continue = "Weiterarbeiten" if german else "Keep working"
+
+    def open_confirmation():
+        require_win32(post_message(desktop, WM_CLOSE, 0, 0), "Open the unsaved-changes confirmation")
+        find = lambda: find_window(launcher.pid, "#32770", "RailKeeper")
+        wait_until(find, "The dirty test document did not open a native confirmation.", seconds=10)
+        return find()
+
+    dialog = open_confirmation()
+    keep_working = dialog_control(dialog, CANCEL_START)
+    require(control_text(keep_working) == expected_continue, "Unexpected keep-working label.")
+    require(control_text(dialog_control(dialog, CLOSE_RAILKEEPER)) == expected_close, "Unexpected close label.")
+    require(dialog_message(dialog, WM_GETICON, 0) and dialog_message(dialog, WM_GETICON, 1),
+            "The close confirmation did not load the RailKeeper window icons.")
+    thread_id = window_pid(dialog, None)
+    info = GuiThreadInfo()
+    info.size = ct.sizeof(info)
+    require_win32(get_gui_thread_info(thread_id, ct.byref(info)), "Read native close-dialog focus")
+    require(info.focus == keep_working, "The initial focus was not on Keep working.")
+    print(f"Native unsaved-changes dialog: {'de' if german else 'en'}, {get_dpi(dialog)} DPI, icon and default focus verified.")
+    require_win32(post_message(dialog, TDM_CLICK_BUTTON, CANCEL_START, 0), "Keep working in the desktop app")
+    wait_until(lambda: not is_window(dialog), "Keep working did not dismiss the confirmation.", seconds=10)
+    require(launcher.poll() is None and is_window(desktop) and health(address),
+            "Keep working unexpectedly shut down the app.")
+    dialog = open_confirmation()
+    require_win32(post_message(dialog, TDM_CLICK_BUTTON, CLOSE_RAILKEEPER, 0), "Confirm closing the desktop app")
+
+
 def assert_server_lifecycle(package, address, launcher, *, shutdown, browser, browser_connection=None):
     wait_until(lambda: health(address), "RailKeeper did not become ready from the relocated launcher.")
     desktop = None
@@ -504,6 +544,8 @@ def assert_server_lifecycle(package, address, launcher, *, shutdown, browser, br
                 launcher.wait(timeout=10)
             elif shutdown == "window X":
                 require_win32(post_message(desktop, WM_CLOSE, 0, 0), "Close the RailKeeper desktop window")
+            elif shutdown == "close with edits":
+                assert_close_while_editing(desktop, launcher, address)
             else:
                 send_console_interrupt(pid)
 
@@ -618,6 +660,16 @@ def main():
         require(receipt.read_bytes() == b"2\n", "The desktop choice did not record the current notice version.")
         assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown="window X")
         print("Desktop mode reused the browser's data and skipped the acknowledged notice on restart.")
+        static = root / "Synthetic workspace"
+        static.mkdir()
+        (static / "index.html").write_text(
+            "<!doctype html><meta charset=utf-8><title>Launcher test</title>"
+            "<main data-railkeeper-editing>Synthetic unsaved form</main>", encoding="utf-8",
+        )
+        # The launcher still serves the packaged executable and uses its normal WebView2 edit guard.
+        address = use_isolated_address()
+        env = dict(os.environ, RAILKEEPER_STATIC_DIR=str(static))
+        assert_launcher_lifecycle(package, address, data, shutdown="close with edits", env=env)
         for shutdown in ("Ctrl+C", "pipe"):
             data = Path(root) / shutdown
             data.mkdir()
