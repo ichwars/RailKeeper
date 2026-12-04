@@ -28,8 +28,11 @@ FROM alpine:3.24 AS runtime
 LABEL org.opencontainers.image.source="https://github.com/ichwars/RailKeeper" \
   org.opencontainers.image.licenses="AGPL-3.0-only"
 RUN apk add --no-cache --upgrade \
+  'busybox>=1.37.0-r32' \
+  'busybox-binsh>=1.37.0-r32' \
   'libcrypto3>=3.5.8-r0' \
   'libssl3>=3.5.8-r0' \
+  'ssl_client>=1.37.0-r32' \
   ca-certificates \
   tzdata \
   && adduser -D -H -u 10001 railkeeper \
