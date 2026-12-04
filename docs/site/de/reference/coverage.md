@@ -52,7 +52,7 @@ Aufnahme verdeckt. Eine öffentlich herunterladbare echte Sicherung oder Anmelde
 - CS3-Kompatibilitätsdaten sind über dokumentierte Antwortformen und Fixtures geprüft; eine eigene vollständige Hardwareabnahme ist nicht belegt.
 - Z21 und Intellibox 3 bieten noch keinen gleichwertigen Lok-/CV-Import wie ECoS. Eine Anleitung erfindet diesen Funktionsumfang nicht.
 - Die Decoderbibliothek enthält weiter gekennzeichnete Modell-, Firmware- und Quellenlücken. Ein Katalogeintrag bedeutet nicht, dass jede CV dieses Modells interpretiert werden kann.
-- Windows-/Docker-Migrationsabläufe, SMTP-Zustellung, physische Kamera/Scanner sowie native Druck-/PDF-Dialoge sind durch diese Demo nicht abgenommen. Weitere Netzwerkausfälle und Restore-Konstellationen benötigen eigene Prüfungen.
+- Die SMTP-Zustellung in ein getrenntes Testpostfach ist [separat geprüft](../administration/smtp-password-reset). Windows-/Docker-Migrationsabläufe, physische Kamera/Scanner sowie native Druck-/PDF-Dialoge sind durch diese Demo nicht abgenommen. Weitere Netzwerkausfälle und Restore-Konstellationen benötigen eigene Prüfungen.
 
 ## Wie halten wir das aktuell?
 

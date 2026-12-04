@@ -70,14 +70,15 @@ Filter groups combine with AND logic. A vehicle must satisfy every active group.
 | Group | Available choices |
 | --- | --- |
 | Inventory state | **All**, **Digital**, **Analog**, **With image**, **Without image** |
-| Maintenance | **All**, **Maintenance due**, **Without maintenance** |
+| Maintenance | **All**, **Maintenance due**, **No maintenance due** |
 | Master data | Manufacturer, Category, Subtype, Railway company, Epoch |
 | Digital technology | Adapter / interface |
 | Operational flag | **Exhibition ready** |
 | Overview data gap | **Without article no.**, **Without EAN**, or **Digital without decoder no.** when opened from **Overview** |
 
-The **Without maintenance** label is imprecise currently. It selects vehicles without a due
-maintenance entry, including vehicles that have completed or non-due maintenance history.
+**No maintenance due** selects vehicles without a due entry, including vehicles with completed or later scheduled maintenance.
+
+The inventory status card shows the total due. Use **Maintenance due** to find affected vehicles. Individual tasks and their completion stay in each vehicle’s maintenance view.
 
 Selecting a category limits the subtype choices to distinct subtypes among the currently loaded
 server-search results in that category and clears the current subtype selection. **Clear filters**

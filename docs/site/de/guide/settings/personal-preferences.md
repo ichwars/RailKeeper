@@ -107,3 +107,10 @@ Digitalzentralen bleiben unter **Weitere Funktionen** erreichbar. **Alle Funktio
 alle für deine Rolle erlaubten Bereiche. Die Auswahl erhält die Reihenfolge und deine Daten.
 Einzelne Bereiche kannst du danach weiterhin ausblenden oder verschieben. Neue Erstinstallationen
 bieten diese Auswahl nach der ersten Anmeldung an; bestehende Konten behalten ihre Vorgaben.
+
+## Navigieren mit schmalem Fenster
+
+Im Seitenmenü ist der aktuelle Bereich hervorgehoben. Auf schmalen Ansichten öffnet die
+Menüschaltfläche die Navigation. Wähle einen Bereich, um das Menü zu schließen. Wenn der
+Tastaturfokus im Menü liegt, schließt **Esc** das Menü und setzt den Fokus zurück auf die
+Menüschaltfläche. Die Zurück-Funktion des Browsers führt zur vorherigen Ansicht.

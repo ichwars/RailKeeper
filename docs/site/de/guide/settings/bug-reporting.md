@@ -104,3 +104,18 @@ eine bestehende Bericht-ID verbraucht keinen weiteren Platz. GitHub-Ausfälle, w
 fehlende Labels oder ein nicht verfügbares öffentliches Asset-Repository können das Senden
 verhindern. Die Texte bleiben im Formular. Bei deaktivierter In-App-Funktion bleibt die externe
 GitHub-Issue-Seite als Ausweichweg erhalten.
+
+## Zustellung in einer Testinstallation abnehmen
+
+Richte für einen Abnahmelauf ein vom Betreiber freigegebenes GitHub-Testziel ein und nutze
+einen getrennten Bestand mit Beispieldaten. Sende einen synthetischen Bericht über die Oberfläche.
+Vergleiche Vorschau, Meldetext, Quell- und Bereichslabels, GitHub-Link und Ergebnisanzeige. Prüfe
+die Diagnose mit und ohne Freigabe. Bei aktivierten optionalen Funktionen prüfe auch einen
+bereinigten Beispiel-Screenshot und einen verschlüsselten Rückkontakt getrennt. Halte die
+RailKeeper-Version, die tatsächlich geprüften Fähigkeiten und das Ergebnis fest.
+
+Am 4. Dezember 2026 wurde auf einer isolierten Installation ein vom Betreiber freigegebener
+Beispielbericht aus dem Bereich Fahrzeuge an GitHub zugestellt. Vorschau mit aktivierter
+Diagnose, Abschalten der Diagnose, alle drei Meldetexte, die Labels und der GitHub-Link
+wurden geprüft. Der zugestellte Bericht enthielt keine Diagnose. Screenshot und Rückkontakt
+waren in diesem Lauf deaktiviert. [Geschlossener Testbericht](https://github.com/ichwars/RailKeeper/issues/460).
