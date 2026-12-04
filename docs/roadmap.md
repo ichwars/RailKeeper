@@ -4,6 +4,10 @@ Stable baseline: v0.3.0
 
 Reviewed on 2026-11-20. The [v0.3.0 release notes](releases/v0.3.0.md) describe the published build.
 
+The [v0.3.1-beta.1 test build](releases/v0.3.1-beta.1.md) covers the Windows desktop launcher,
+its first-run privacy notice and browser option, and the external spare-part lookup setting.
+Feedback from the Windows trial will inform the stable release.
+
 ## Completed Foundation
 
 - Go API and static frontend runtime
@@ -130,7 +134,7 @@ Reviewed on 2026-11-20. The [v0.3.0 release notes](releases/v0.3.0.md) describe 
 4. Ongoing Bambuddy-inspired design polish
    - continue refining dense toolbar/table layouts without boxed hover effects
    - keep icon buttons transparent by default with color-only hover feedback
-   - review mobile navigation after the collapsible desktop sidebar work
+   - narrow navigation supports Escape and returns keyboard focus to the menu button
    - continue checking table, card and modal readability in dark mode
    - refine maintenance placement and visual hierarchy in the inventory area
    - adapt Bambuddy-style row context menus further where they add clear value
@@ -142,6 +146,8 @@ Reviewed on 2026-11-20. The [v0.3.0 release notes](releases/v0.3.0.md) describe 
   an additional real-device acceptance run.
 - The v0.2.0 Windows executable was run on Windows. A timed first run by a new user and a physical
   Raspberry Pi check are still open. The independent build and restore exercise and club pilot are pending.
+- The [structured user pilot](user-pilot.md) defines the first-run and collection checks.
+- The [club submission scenario](architecture/exhibition-submissions.md) describes the cases to review after the club trial.
 - The [club poll](https://github.com/ichwars/RailKeeper/discussions/391) collects practical feedback.
   The Stummiforum follow-up was published. The maintainer reported no replies as of 20 November.
 - [Discussion #399](https://github.com/ichwars/RailKeeper/discussions/399) accepts files, photos and links. [Issue #400](https://github.com/ichwars/RailKeeper/issues/400) tracks verification. The [decoder source list](architecture/decoder-cv-remaining-models.md) identifies 15 variants without

@@ -103,3 +103,9 @@ and Command stations remain under **More functions**. **All functions** shows ev
 role allows. The choice preserves navigation order and data. You can still hide or move individual
 areas afterward. New first installations offer this choice after the first sign-in; existing
 accounts retain their settings.
+
+## Navigate in a narrow window
+
+The sidebar highlights the current section. On narrow screens, open the navigation with the
+menu button. Selecting a destination closes the menu. While focus is in the menu, **Esc**
+closes it and returns focus to the menu button. The browser Back action opens the previous view.

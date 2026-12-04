@@ -258,17 +258,12 @@ func (w *desktopWindow) confirmClose(request uintptr, confirm bool) {
 	if !w.closePending || request != w.closeRequest || w.stopping {
 		return
 	}
-	// Claim the request before MessageBox pumps messages on this thread.
+	// Claim the request before the modal dialog pumps messages on this thread.
 	w.closeRequest++
 	killTimer.Call(uintptr(w.hwnd), request)
 	defer func() { w.closePending = false }()
-	if confirm {
-		answer, _ := windows.MessageBox(windows.HWND(w.hwnd), wide("Ungespeicherte Eingaben können verloren gehen. RailKeeper beenden?\nUnsaved changes may be lost. Close RailKeeper?"),
-			wide(windowTitle), windows.MB_YESNO|windows.MB_ICONWARNING|windows.MB_DEFBUTTON2)
-		const idYes = 6
-		if answer != idYes {
-			return
-		}
+	if confirm && !confirmDesktopClose(w.hwnd) {
+		return
 	}
 	w.beginShutdown()
 }

@@ -6,6 +6,28 @@ Diese Datei dokumentiert alle wesentlichen Änderungen an RailKeeper.
 
 ## Unveröffentlicht
 
+## [0.3.1-beta.1] - 2026-11-30
+
+### Geändert
+
+- Das Windows-ZIP startet RailKeeper über `Start RailKeeper.exe` im eigenen WebView2-Fenster.
+  Der Starter zeigt beim ersten Start den vollständigen Datenschutzhinweis auf Deutsch oder
+  Englisch. Der Standardbrowser bleibt als Alternative verfügbar, auch wenn WebView2 fehlt.
+  Beim Schließen des Programmfensters beendet RailKeeper den lokalen Server kontrolliert.
+- Die direkt auf demselben Windows-PC erreichbare Ersteinrichtung legt den ersten Administrator
+  ohne Code an. Für Netzwerk- oder Proxyzugriffe gilt der Einrichtungscode weiterhin.
+- Externe Ersatzteilabfragen sind standardmäßig ausgeschaltet und lassen sich in den
+  Einstellungen gezielt aktivieren.
+- Das Windows-ZIP enthält Versionsinformationen, Programmsymbol und Drittanbieter-Lizenzen.
+  Die Release-Pipeline prüft das native Paket, seine SHA-256-Prüfsumme und Herkunft.
+  Docker-Builds liefern Software-Stücklisten und Herkunftsnachweise.
+
+### Geprüft
+
+- Die CI prüft das Upgrade von der letzten stabilen Version und das Einspielen ihrer
+  unveränderten RailKeeper-Sicherung. Der alte OpenPGP-Testgenerator wurde durch synthetische
+  Testdateien ersetzt.
+
 ## [0.3.0] - 2026-11-20
 
 - Zubehörsets mit Stücklisten, Fahrzeugbilder per Ziehen sortieren, direkte Mehrfachuploads im Schnellmenü sowie ZIP-Download und bestätigtes Löschen ausgewählter Unterlagen.
@@ -574,3 +596,5 @@ Diese Datei dokumentiert alle wesentlichen Änderungen an RailKeeper.
 [0.1.17.1]: https://github.com/ichwars/RailKeeper/compare/v0.1.17...v0.1.17.1
 [0.1.17]: https://github.com/ichwars/RailKeeper/compare/v0.1.16...v0.1.17
 [0.1.16]: https://github.com/ichwars/RailKeeper/compare/v0.1.15...v0.1.16
+
+[0.3.1-beta.1]: https://github.com/ichwars/RailKeeper/compare/v0.3.0...v0.3.1-beta.1

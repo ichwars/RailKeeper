@@ -69,6 +69,7 @@ export function Shell({
 }) {
   const loadBugReportDiagnostics = useCallback(() => api.bugReportConfig(true), []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuButton = useRef<HTMLButtonElement>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed);
   const [theme, setTheme] = useState<ThemePreference>(readThemePreference);
   const [orderedNavItems, setOrderedNavItems] = useState(() => readNavItems(roles, username));
@@ -222,6 +223,11 @@ export function Shell({
     });
   }
 
+  function closeMobileMenu() {
+    setMobileMenuOpen(false);
+    mobileMenuButton.current?.focus();
+  }
+
   async function submitBugReport(input: Parameters<typeof api.submitBugReport>[0]) {
     try {
       const result = await api.submitBugReport(input);
@@ -237,9 +243,15 @@ export function Shell({
 
   return (
     <div className={`layout${mobileMenuOpen ? " nav-open" : ""}${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
-      {mobileMenuOpen && <button type="button" className="mobile-nav-scrim" aria-label={t("nav.menu.close")} onClick={() => setMobileMenuOpen(false)} />}
-      <aside className={sidebarCollapsed ? "sidebar collapsed" : "sidebar"}>
+      {mobileMenuOpen && <button type="button" className="mobile-nav-scrim" aria-label={t("nav.menu.close")} onClick={closeMobileMenu} />}
+      <aside className={sidebarCollapsed ? "sidebar collapsed" : "sidebar"} onKeyDown={(event) => {
+        if (mobileMenuOpen && event.key === "Escape" && !event.defaultPrevented) {
+          event.preventDefault();
+          closeMobileMenu();
+        }
+      }}>
         <button
+          ref={mobileMenuButton}
           type="button"
           className="mobile-menu-button"
           aria-controls="main-navigation"
