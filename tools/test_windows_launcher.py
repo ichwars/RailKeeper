@@ -44,6 +44,7 @@ process_path = api(kernel, "QueryFullProcessImageNameW", win.BOOL,
 wait_for_process = api(kernel, "WaitForSingleObject", win.DWORD, win.HANDLE, win.DWORD)
 get_exit_code = api(kernel, "GetExitCodeProcess", win.BOOL, win.HANDLE, ct.POINTER(win.DWORD))
 terminate_process = api(kernel, "TerminateProcess", win.BOOL, win.HANDLE, win.UINT)
+get_user_ui_language = api(kernel, "GetUserDefaultUILanguage", win.WORD)
 close_handle = api(kernel, "CloseHandle", win.BOOL, win.HANDLE)
 enum_windows_callback = ct.WINFUNCTYPE(win.BOOL, win.HWND, win.LPARAM)
 enum_windows = api(user, "EnumWindows", win.BOOL, enum_windows_callback, win.LPARAM)
@@ -74,8 +75,10 @@ WAIT_TIMEOUT = 258
 CTRL_C_EVENT = 0
 WM_CLOSE = 0x0010
 WM_GETTEXT = 0x000D
+WM_GETICON = 0x007F
 WM_KEYDOWN = 0x0100
 WM_COMMAND = 0x0111
+STM_GETICON = 0x0171
 EM_SCROLL = 0x00B5
 EM_GETFIRSTVISIBLELINE = 0x00CE
 SB_PAGEDOWN = 3
@@ -97,6 +100,7 @@ CANCEL_START = 2
 PRIVACY_TEXT = 102
 PRIVACY_LANGUAGE = 104
 PRIVACY_HEADING = 106
+PRIVACY_ICON = 110
 CHOICES = {
     "de": ("Im RailKeeper-Fenster starten", "Im Standardbrowser starten", "Abbrechen"),
     "en": ("Start in the RailKeeper window", "Start in the default browser", "Cancel"),
@@ -239,6 +243,16 @@ def capture_notice(dialog, locale):
 
 def assert_visible_disclosures(dialog, package):
     text = dialog_control(dialog, PRIVACY_TEXT)
+    locale = "de" if get_user_ui_language() & 0x3FF == 7 else "en"
+    expected = package / f"PRIVACY-Windows.{locale}.txt"
+    require(control_text(text).replace("\r\n", "\n") == expected.read_text(encoding="utf-8").rstrip("\n"),
+            "The startup notice did not match the Windows display language.")
+    require(dialog_message(dialog, WM_GETICON, 0) and dialog_message(dialog, WM_GETICON, 1),
+            "The startup window did not load the RailKeeper window icons.")
+    icon = dialog_control(dialog, PRIVACY_ICON)
+    require(dialog_message(icon, STM_GETICON), "The application icon is missing from the notice.")
+    require(window_rect(icon).right <= window_rect(dialog_control(dialog, PRIVACY_HEADING)).left,
+            "The application icon overlaps the notice heading.")
     style = get_window_style(text, GWL_STYLE)
     require(style & (ES_READONLY | WS_VSCROLL) == ES_READONLY | WS_VSCROLL,
             "The notice text must be read-only and vertically scrollable.")

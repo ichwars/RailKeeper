@@ -36,9 +36,11 @@ Server. Schliessen Sie das RailKeeper-Fenster mit X oder Alt+F4. Die
 Konsole startet minimiert und schliesst sich, sobald RailKeeper beendet ist.
 
 Beim ersten Start zeigt der Starter die vollstaendigen Datenschutzhinweise,
-bevor der Server oder WebView2 startet. Der Text ist offline scrollbar und
-laesst sich zwischen Deutsch und Englisch umschalten. Dieselben Texte stehen
-in PRIVACY-Windows.de.txt und PRIVACY-Windows.en.txt.
+bevor der Server oder WebView2 startet. Die Windows-Anzeigesprache legt die
+Vorauswahl fest. Der Text ist offline scrollbar und laesst sich zwischen
+Deutsch und Englisch umschalten. Dieselben Texte stehen in
+PRIVACY-Windows.de.txt und PRIVACY-Windows.en.txt. Die Rueckfrage bei
+ungespeicherten Eingaben folgt ebenfalls der Windows-Anzeigesprache.
 
 Waehlen Sie "Im RailKeeper-Fenster starten", "Im Standardbrowser starten"
 oder "Abbrechen". X und Esc brechen ebenfalls ab. Die Browseroption
@@ -59,9 +61,11 @@ window with X or Alt+F4. The console starts minimized and closes when
 RailKeeper exits.
 
 On first launch, the starter shows the full privacy notice before starting
-the server or loading WebView2. You can scroll through the text offline
-and switch between German and English. The same text is also available in
-PRIVACY-Windows.de.txt and PRIVACY-Windows.en.txt.
+the server or loading WebView2. Your Windows display language sets the
+initial language. You can scroll through the offline text and switch
+between German and English. The same text is also available in
+PRIVACY-Windows.de.txt and PRIVACY-Windows.en.txt. The unsaved changes
+confirmation also follows your Windows display language.
 
 Choose "Start in the RailKeeper window", "Start in the default browser",
 or "Cancel". X and Esc also cancel startup. The browser option opens the
