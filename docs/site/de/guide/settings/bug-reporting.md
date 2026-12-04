@@ -114,7 +114,8 @@ die Diagnose mit und ohne Freigabe. Bei aktivierten optionalen Funktionen prüfe
 bereinigten Beispiel-Screenshot und einen verschlüsselten Rückkontakt getrennt. Halte die
 RailKeeper-Version, die tatsächlich geprüften Fähigkeiten und das Ergebnis fest.
 
-Am 4. Dezember 2026 wurde auf einer isolierten Installation ein vom Betreiber freigegebener
+Am 4. Dezember 2026 wurde auf einer isolierten Installation mit RailKeeper `0.3.1-beta.1`
+(Entwicklungsstand `a742baba`) ein vom Betreiber freigegebener
 Beispielbericht aus dem Bereich Fahrzeuge an GitHub zugestellt. Vorschau mit aktivierter
 Diagnose, Abschalten der Diagnose, alle drei Meldetexte, die Labels und der GitHub-Link
 wurden geprüft. Der zugestellte Bericht enthielt keine Diagnose. Screenshot und Rückkontakt

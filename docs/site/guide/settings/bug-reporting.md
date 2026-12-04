@@ -104,7 +104,8 @@ labels, GitHub link and result display. Verify diagnostics with and without cons
 optional capabilities are enabled, check a sanitized sample screenshot and encrypted contact
 data separately. Record the RailKeeper version, tested capabilities and result.
 
-On 4 December 2026, an isolated installation delivered an operator-approved synthetic
+On 4 December 2026, an isolated RailKeeper `0.3.1-beta.1` installation (development commit
+`a742baba`) delivered an operator-approved synthetic
 report from Vehicles to GitHub. The check covered the enabled diagnostics preview, the
 opt-out, all three submitted fields, the labels and the GitHub link. The delivered issue
 contained no diagnostics. Screenshots and contact details were disabled for this run.

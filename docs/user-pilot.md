@@ -35,6 +35,11 @@ Die Eingaben sollen beim Öffnen, Wechseln und Schließen der Hilfe erhalten ble
 Sprache, Beispielwert, gefundener nächster Schritt und benötigte Unterstützung. Danach lassen sich
 Feldhilfe und Suche für Decoder/CV, Importvorschau und Ausstellung priorisieren.
 
+Der klickbare deutsche Entwurf wurde am 4. Dezember 2026 in Chromium ohne Netzwerk
+mit einer synthetischen Inventarnummer geprüft. Feldhilfe, Vorschauen für Fehler und Ideen,
+Schließen per Esc und Fokusrückgabe funktionierten. Der Eingabewert blieb bei allen Wechseln
+erhalten. Sprache, Auffindbarkeit und nächster Schritt werden mit Teilnehmenden erprobt.
+
 ## English
 
 The [user pilot](https://github.com/ichwars/RailKeeper/issues/444) checks what five people can do
