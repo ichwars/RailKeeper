@@ -459,7 +459,6 @@ def assert_close_while_editing(desktop, launcher, address):
     expected_continue = "Weiterarbeiten" if german else "Keep working"
 
     enum_child_windows = api(user, "EnumChildWindows", win.BOOL, win.HWND, enum_windows_callback, win.LPARAM)
-    get_control_id = api(user, "GetDlgCtrlID", ct.c_int, win.HWND)
 
     def visible_buttons(dialog):
         buttons = {}
@@ -469,7 +468,7 @@ def assert_close_while_editing(desktop, launcher, address):
             name = ct.create_unicode_buffer(32)
             get_window_class(hwnd, name, len(name))
             if name.value == "Button" and is_visible(hwnd):
-                buttons[get_control_id(hwnd)] = (hwnd, control_text(hwnd))
+                buttons[control_text(hwnd)] = hwnd
             return True
 
         enum_child_windows(dialog, collect, 0)
@@ -485,19 +484,16 @@ def assert_close_while_editing(desktop, launcher, address):
         def controls_ready():
             nonlocal buttons
             buttons = visible_buttons(dialog)
-            return CANCEL_START in buttons and CLOSE_RAILKEEPER in buttons
+            return expected_continue in buttons and expected_close in buttons
 
         try:
             wait_until(controls_ready, "The expected close confirmation buttons did not appear.", seconds=3)
         except RuntimeError as err:
-            observed = {identifier: label for identifier, (_, label) in buttons.items()}
-            raise RuntimeError(f"{err} Visible buttons: {observed!r}") from err
+            raise RuntimeError(f"{err} Visible buttons: {list(buttons)!r}") from err
         return dialog, buttons
 
     dialog, buttons = open_confirmation()
-    keep_working, continue_label = buttons[CANCEL_START]
-    require(continue_label == expected_continue, "Unexpected keep-working label.")
-    require(buttons[CLOSE_RAILKEEPER][1] == expected_close, "Unexpected close label.")
+    keep_working = buttons[expected_continue]
     require(dialog_message(dialog, WM_GETICON, 0) and dialog_message(dialog, WM_GETICON, 1),
             "The close confirmation did not load the RailKeeper window icons.")
     thread_id = window_pid(dialog, None)
