@@ -1,16 +1,17 @@
 ---
 title: Signaturrichtlinie für Windows
-description: Entwurf zur Freigabe, Signierung und Prüfung von RailKeeper für Windows.
+description: Richtlinie zur Freigabe, Signierung und Prüfung von RailKeeper für Windows.
 audience: reference
 status: development
 reviewedVersion: main
-lastReviewed: 2026-11-29
+lastReviewed: 2026-12-04
 ---
 
 # Signaturrichtlinie für Windows
 
-> **Entwurf.** Die beschriebenen Signaturregeln sind zur Einführung vorgesehen.
-> RailKeeper hat derzeit keine aktive Signierung über die SignPath Foundation.
+> **Aktueller Stand.** Die veröffentlichten Windows-Pakete sind unsigniert. RailKeeper
+> sieht die kostenlose Codesignierung über SignPath.io mit Zertifikat der SignPath Foundation vor.
+> Voraussetzung sind die Aufnahme und die technische Freischaltung.
 
 ## Welche Dateien werden signiert?
 
@@ -24,14 +25,14 @@ mit dem Paket und dem Release-Tag ab.
 
 ## Wer prüft und gibt frei?
 
-| Aufgabe | Zuständigkeit im Entwurf |
+| Aufgabe | Zuständigkeit |
 | --- | --- |
 | Autor mit Commit-Recht | `@ichwars` ist der in `CODEOWNERS` benannte Maintainer. |
-| Review | `@ichwars` ist als Reviewer vorgesehen. Beiträge von Personen ohne Commit-Recht benötigen vor der Übernahme ein Review durch ein zuständiges Teammitglied. |
-| Manuelle Signaturfreigabe | `@ichwars` ist als Freigabeperson vorgesehen. Jede Signaturanfrage erfordert eine Freigabe für den konkreten Release-Build. |
+| Review | `@ichwars` prüft Beiträge. Beiträge von Personen ohne Commit-Recht benötigen vor der Übernahme ein Review durch ein zuständiges Teammitglied. |
+| Manuelle Signaturfreigabe | `@ichwars` erteilt die Signaturfreigabe. Jede Signaturanfrage erfordert eine Freigabe für den konkreten Release-Build. |
 
-Vor der Aktivierung werden die Rollen bestätigt und Mehrfaktor-Authentifizierung für
-die beteiligten Konten auf GitHub und beim Signaturdienst geprüft.
+Mehrfaktor-Authentifizierung ist für die beteiligten Konten auf GitHub und bei SignPath
+verbindlich. Vor der ersten Signierung wird die Einrichtung bei SignPath geprüft.
 [Zuständigkeiten im Repository](https://github.com/ichwars/RailKeeper/blob/main/.github/CODEOWNERS) ·
 [Bedingungen der SignPath Foundation](https://signpath.org/terms)
 

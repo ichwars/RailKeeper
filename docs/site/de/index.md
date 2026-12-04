@@ -71,7 +71,7 @@ Windows startet aus einem ZIP. Für den Heimserver gibt es Docker-Images für AM
 Das [Handbuch](guide/) hilft bei den nächsten Schritten, die
 [Installationsanleitung](administration/deployment-configuration) beim dauerhaften Betrieb.
 
-[Code signing policy für Windows (Entwurf)](reference/code-signing-policy)
+[Code signing policy für Windows](reference/code-signing-policy)
 
 Die Abbildungen zeigen **v0.3.0** mit künstlichen Demodaten. Den Versionsumfang findest du in den
 [Release-Notizen](https://github.com/ichwars/RailKeeper/releases/tag/v0.3.0) und im

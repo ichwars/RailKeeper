@@ -68,7 +68,7 @@ Windows runs from a ZIP. AMD64 and ARM64 Docker images are available for your ho
 Use the [handbook](guide/) for the next tasks and the
 [installation guide](administration/deployment-configuration) for ongoing operation.
 
-[Code signing policy for Windows (draft)](reference/code-signing-policy)
+[Code signing policy for Windows](reference/code-signing-policy)
 
 The pictures show **v0.3.0** with synthetic demo data. See the
 [release notes](https://github.com/ichwars/RailKeeper/releases/tag/v0.3.0) and

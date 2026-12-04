@@ -1,16 +1,17 @@
 ---
 title: Code signing policy for Windows
-description: Draft policy for approving, signing and verifying RailKeeper for Windows.
+description: Policy for approving, signing and verifying RailKeeper for Windows.
 audience: reference
 status: development
 reviewedVersion: main
-lastReviewed: 2026-11-29
+lastReviewed: 2026-12-04
 ---
 
 # Code signing policy for Windows
 
-> **Draft.** The signing rules below are proposed for introduction. RailKeeper currently
-> has no active signing through the SignPath Foundation.
+> **Current status.** Published Windows packages are unsigned. RailKeeper plans to use free code
+> signing provided by SignPath.io, with a certificate from the SignPath Foundation.
+> Signing depends on acceptance and technical activation.
 
 ## Which files will be signed?
 
@@ -24,14 +25,14 @@ against the package and release tag.
 
 ## Who reviews and approves?
 
-| Responsibility | Assignment in this draft |
+| Responsibility | Assignment |
 | --- | --- |
 | Author with commit rights | `@ichwars` is the maintainer named in `CODEOWNERS`. |
-| Review | `@ichwars` is the proposed reviewer. Contributions from people without commit rights require review by an authorized team member before acceptance. |
-| Manual signing approval | `@ichwars` is the proposed approver. Each signing request requires approval for the specific release build. |
+| Review | `@ichwars` reviews contributions. Contributions from people without commit rights require review by an authorized team member before acceptance. |
+| Manual signing approval | `@ichwars` approves signing requests. Each signing request requires approval for the specific release build. |
 
-Before activation, the project confirms these roles and verifies multi-factor authentication
-for the accounts involved on GitHub and with the signing service.
+Multi-factor authentication is required for the accounts involved on GitHub and SignPath.
+The project verifies SignPath setup before the first signing request.
 [Repository code owners](https://github.com/ichwars/RailKeeper/blob/main/.github/CODEOWNERS) ·
 [SignPath Foundation conditions](https://signpath.org/terms)
 
