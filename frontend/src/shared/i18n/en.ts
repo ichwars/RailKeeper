@@ -1557,7 +1557,7 @@ export const enTranslations: Record<string, string> = {
     "vehicles.filter.withImages": "With image",
     "vehicles.filter.withoutImages": "Without image",
     "vehicles.filter.maintenanceDue": "Maintenance due",
-    "vehicles.filter.withoutMaintenance": "Without maintenance",
+    "vehicles.filter.withoutMaintenance": "No maintenance due",
     "vehicles.filter.manufacturer": "Manufacturer",
     "vehicles.filter.category": "Category",
     "vehicles.filter.gattung": "Subtype",

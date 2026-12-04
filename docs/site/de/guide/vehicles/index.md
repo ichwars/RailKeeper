@@ -73,14 +73,15 @@ Filtergruppen sind UND-verknüpft. Ein Fahrzeug muss jede aktive Gruppe erfülle
 | Gruppe | Stabile Auswahl derzeit |
 | --- | --- |
 | Bestandsstatus | **Alle**, **Digital**, **Analog**, **Mit Bild**, **Ohne Bild** |
-| Wartung | **Alle**, **Wartung fällig**, **Ohne Wartung** |
+| Wartung | **Alle**, **Wartung fällig**, **Keine fällige Wartung** |
 | Stammdaten | Hersteller, Kategorie, Gattung, Bahngesellschaft, Epoche |
 | Digitaltechnik | Adapter / Schnittstelle |
 | Betriebsmerkmal | **Messe tauglich** |
 | Datenlücke aus der Übersicht | **Ohne Artikel-Nr.**, **Ohne EAN** oder **Digital ohne Decoder-Nr.**, wenn der Bestand aus der **Übersicht** geöffnet wurde |
 
-Die Bezeichnung **Ohne Wartung** ist derzeit ungenau. Der Filter zeigt Fahrzeuge ohne fälligen
-Wartungseintrag. Dazu können Fahrzeuge mit erledigten oder noch nicht fälligen Wartungen gehören.
+**Keine fällige Wartung** zeigt Fahrzeuge ohne fälligen Eintrag. Dazu zählen auch Fahrzeuge mit erledigten oder erst später fälligen Wartungen.
+
+Für die Arbeit im Bestand genügen die Gesamtzahl auf der Statuskarte und der Filter **Wartung fällig**, um die betroffenen Fahrzeuge zu finden. Einzelne Wartungsaufgaben und ihr Abschluss bleiben im Wartungsbereich des jeweiligen Fahrzeugs.
 
 Eine ausgewählte Kategorie beschränkt die Gattungen auf die unterschiedlichen Werte der aktuell vom
 Server geladenen Suchergebnisse in dieser Kategorie und entfernt die aktuelle Gattungsauswahl.

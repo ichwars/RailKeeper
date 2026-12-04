@@ -52,7 +52,7 @@ No actual backup or credentials are publicly downloadable.
 - CS3 compatibility uses documented response forms and fixtures; a complete project hardware acceptance is not established.
 - Z21 and Intellibox 3 do not yet provide an ECoS-equivalent locomotive/CV import. The guide does not invent that capability.
 - The decoder library retains explicit model, firmware and source gaps. A catalogue entry does not imply interpretation of every CV on that model.
-- Windows/Docker migrations, SMTP delivery, physical cameras/scanners and native printer/PDF dialogs are not accepted by this demo. Additional network-failure and restore scenarios need separate checks.
+- SMTP delivery to a separate test inbox is [verified separately](../administration/smtp-password-reset). Windows/Docker migrations, physical cameras/scanners and native printer/PDF dialogs are not accepted by this demo. Additional network-failure and restore scenarios need separate checks.
 
 ## Keeping it current
 
