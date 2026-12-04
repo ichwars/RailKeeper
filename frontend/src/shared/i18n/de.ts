@@ -1557,7 +1557,7 @@ export const deTranslations: Record<string, string> = {
     "vehicles.filter.withImages": "Mit Bild",
     "vehicles.filter.withoutImages": "Ohne Bild",
     "vehicles.filter.maintenanceDue": "Wartung fällig",
-    "vehicles.filter.withoutMaintenance": "Ohne Wartung",
+    "vehicles.filter.withoutMaintenance": "Keine fällige Wartung",
     "vehicles.filter.manufacturer": "Hersteller",
     "vehicles.filter.category": "Kategorie",
     "vehicles.filter.gattung": "Gattung",
