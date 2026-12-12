@@ -69,7 +69,7 @@ Source freezing retains its existing atomicity until a separately tested equival
 
 ## Build and analysis policy
 
-The module and release builds use Go 1.27.4. `.github/scripts/check_go_toolchain.py` verifies
+The module and release builds use Go 1.27.5. `.github/scripts/check_go_toolchain.py` verifies
 that their pins match and checks the dedicated minimum-compiler CI path. The qualified
 golangci-lint 2.14.0 analyzer uses the same compiler.
 
