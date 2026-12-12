@@ -88,14 +88,17 @@ def main():
         active = active_registration()
         assert active["Slot"] != initial["Slot"] and active["Mode"] == "browser"
         assert data_file.read_text(encoding="utf-8") == "KEEP"
-        assert json.loads(subprocess.check_output([program / "versions" / active["Slot"] / "RailKeeper.exe", "version"]))[
-            "version"
-        ] == active["Version"]
+        # After FreeConsole, subprocess must not inherit the previous console handles.
+        installed = program / "versions" / active["Slot"] / "RailKeeper.exe"
+        version = subprocess.run(
+            [installed, "version"], stdin=subprocess.DEVNULL, capture_output=True, timeout=30, check=True,
+        )
+        assert json.loads(version.stdout)["version"] == active["Version"]
 
         uninstaller = registration(UNINSTALL)["UninstallString"].strip('"')
         subprocess.run(
             [uninstaller, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
-            timeout=120, check=True,
+            stdin=subprocess.DEVNULL, capture_output=True, timeout=120, check=True,
         )
         wait_until(lambda: registration(STATE) is None and registration(UNINSTALL) is None,
                    "The RailKeeper installation is still registered.")
