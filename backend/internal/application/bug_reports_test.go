@@ -226,32 +226,47 @@ func TestBugReportRenderingBoundsUnicodeTitle(t *testing.T) {
 }
 
 func TestBugReportContactEncryptionRoundTripsWithConfiguredRecipient(t *testing.T) {
-	identity, err := age.GenerateX25519Identity()
+	hybrid, err := age.GenerateHybridIdentity()
 	if err != nil {
 		t.Fatal(err)
 	}
-	encryptor, err := application.NewAgeContactEncryptor(identity.Recipient().String())
+	legacy, err := age.GenerateX25519Identity() //nolint:staticcheck // Exercise existing installations' recipient format.
 	if err != nil {
 		t.Fatal(err)
 	}
-	ciphertext, err := encryptor.Encrypt("maintainer@example.de")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.HasPrefix(ciphertext, "-----BEGIN AGE ENCRYPTED FILE-----") {
-		t.Fatalf("ciphertext is not armored: %q", ciphertext)
-	}
-	armorReader := armor.NewReader(strings.NewReader(ciphertext))
-	reader, err := age.Decrypt(armorReader, identity)
-	if err != nil {
-		t.Fatal(err)
-	}
-	plaintext, err := io.ReadAll(reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(plaintext, []byte("maintainer@example.de")) {
-		t.Fatalf("plaintext = %q", plaintext)
+	for _, tc := range []struct {
+		name      string
+		identity  age.Identity
+		recipient string
+	}{
+		{name: "hybrid", identity: hybrid, recipient: hybrid.Recipient().String()},
+		{name: "legacy", identity: legacy, recipient: legacy.Recipient().String()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			encryptor, err := application.NewAgeContactEncryptor("  " + tc.recipient + "\n")
+			if err != nil {
+				t.Fatal(err)
+			}
+			ciphertext, err := encryptor.Encrypt("maintainer@example.de")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.HasPrefix(ciphertext, "-----BEGIN AGE ENCRYPTED FILE-----") {
+				t.Fatal("ciphertext is not armored")
+			}
+			armorReader := armor.NewReader(strings.NewReader(ciphertext))
+			reader, err := age.Decrypt(armorReader, tc.identity)
+			if err != nil {
+				t.Fatal(err)
+			}
+			plaintext, err := io.ReadAll(reader)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(plaintext, []byte("maintainer@example.de")) {
+				t.Fatalf("plaintext = %q", plaintext)
+			}
+		})
 	}
 }
 

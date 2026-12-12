@@ -110,15 +110,17 @@ RAILKEEPER_GITHUB_ASSET_REPOSITORY=github-owner/railkeeper-bug-assets
 RAILKEEPER_BUG_REPORT_LABELS=bug,source:in-app
 ```
 
-The optional contact field is available only with an age X25519 recipient. Generate and retain the
-private identity outside the RailKeeper data directory, backups, repository, and `.env` file:
+The optional contact field requires an age recipient. For a new setup, use age 1.4 or newer to
+generate a hybrid recipient. Keep the private identity outside the RailKeeper data directory,
+backups, repository, and `.env` file:
 
 ```bash
 age-keygen -o railkeeper-bug-report-identity.txt
 age-keygen -y railkeeper-bug-report-identity.txt
 ```
 
-Set only the printed public `age1...` recipient:
+Set only the printed public `age1pq1...` recipient. Existing `age1...` X25519 recipients still work.
+When rotating to a hybrid recipient, keep the previous identity to decrypt existing reports.
 
 ```env
 RAILKEEPER_BUG_REPORT_CONTACT_AGE_RECIPIENT=
