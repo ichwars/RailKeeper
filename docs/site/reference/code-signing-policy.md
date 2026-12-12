@@ -100,6 +100,9 @@ files, shortcuts and the dedicated WebView2 profile. It keeps the default data u
 installation used that folder, it offers to remove it and displays its path. Keep backups
 you want to retain outside that folder.
 
-Custom data locations and the shared WebView2 Runtime are retained. For an older ZIP,
+When present, the uninstaller asks separately about ZIP-era WebView2 profiles and their privacy
+acknowledgement and about the recovery copies created by setup. It retains files you manually
+saved in the recovery folder, custom data locations, and the shared Microsoft WebView2 Runtime.
+For an older ZIP,
 check **Settings > General > Storage usage**. After closing RailKeeper and backing up,
 you can remove the extracted program folder.

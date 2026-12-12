@@ -33,7 +33,9 @@ Startmodus zu ändern.
 ### Vom ZIP wechseln
 
 Beende das ZIP-Programm und sichere die Daten. Das Setup verwendet den bestehenden Standardbestand.
-Für Daten neben der alten EXE wähle deren `data`-Ordner auf der Umstiegsseite. Die vorhandene
+Das Setup zeigt den Zielordner und ob dort bereits eine Datenbank liegt. Es schlägt ZIP-Datenordner
+neben der Setup-Datei sowie in Downloads, Dokumente und Desktop vor. Wähle einen Vorschlag oder
+durchsuche die Ordner manuell. Für Daten neben der alten EXE wähle deren `data`-Ordner. Die vorhandene
 Quelle bleibt als Sicherung erhalten. Bei zwei unterschiedlichen Beständen zeigt das Setup beide
 Pfade und stoppt die Übernahme. Lass das Feld bei einem erneuten Versuch leer, um den bisherigen
 Standardbestand zu verwenden. Richte bei Bedarf einen separaten absoluten Datenpfad ein.

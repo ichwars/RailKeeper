@@ -76,14 +76,22 @@ english.PrivacyDescription=Read before continuing with the RailKeeper window.
 german.PrivacyDescription=Lies die Hinweise, bevor du mit dem RailKeeper-Fenster fortfährst.
 english.PrivacyHelp=By selecting Next, you confirm that you have read this information.
 german.PrivacyHelp=Mit Weiter bestätigst du, dass du diese Hinweise gelesen hast.
-english.LegacyTitle=Switch from a ZIP installation
-german.LegacyTitle=Von einem ZIP wechseln
-english.LegacyDescription=Select an old data folder if your ZIP stored data next to the executable.
-german.LegacyDescription=Wähle den alten Datenordner, falls dein ZIP die Daten neben der EXE gespeichert hat.
-english.LegacyHelp=Leave this field empty to use your current Windows data folder. Close all RailKeeper windows and server consoles before continuing.
-german.LegacyHelp=Lass das Feld frei, wenn du den aktuellen Windows-Datenordner verwenden willst. Beende vorher alle RailKeeper-Fenster und Serverkonsolen.
+english.LegacyTitle=RailKeeper data folders
+german.LegacyTitle=RailKeeper-Datenordner
+english.LegacyDescription=Check the destination and select a ZIP data folder if you want to import it.
+german.LegacyDescription=Prüfe das Ziel und wähle bei Bedarf einen ZIP-Datenordner für die Übernahme.
+english.LegacyHelp=Close existing RailKeeper windows and server consoles. Leave the ZIP field empty to use the destination as shown.
+german.LegacyHelp=Beende vorhandene RailKeeper-Fenster und Serverkonsolen. Lass das ZIP-Feld frei, um das angezeigte Ziel zu verwenden.
 english.LegacyPath=Old data folder (optional)
-german.LegacyPath=Alter Datenordner (optional)
+german.LegacyPath=ZIP-Datenordner für die Übernahme (optional)
+english.DestinationExisting=Destination (existing RailKeeper data)
+german.DestinationExisting=Zieldatenordner (RailKeeper-Bestand gefunden)
+english.DestinationEmpty=Destination (no RailKeeper database found)
+german.DestinationEmpty=Zieldatenordner (keine RailKeeper-Datenbank gefunden)
+english.DestinationUnknown=Destination could not be checked
+german.DestinationUnknown=Zieldatenordner konnte nicht geprüft werden
+english.LegacySuggestion=Select a detected ZIP data folder...
+german.LegacySuggestion=Erkannten ZIP-Datenordner auswählen...
 english.BrowseLegacy=Browse...
 german.BrowseLegacy=Durchsuchen...
 english.ReadError=Setup could not read the WebView2 privacy information.
@@ -118,12 +126,16 @@ english.RecoveryCopy=Recovery copy of your previous data:
 german.RecoveryCopy=Sicherung deines bisherigen Bestands:
 english.RemoveData=Also delete this RailKeeper data folder? It contains your collection, local sign-in, media and any backups stored there. A ZIP installation may also use it. Save any backup you need outside that folder before selecting Yes.
 german.RemoveData=Diesen RailKeeper-Datenordner ebenfalls löschen? Er enthält deinen Bestand, die lokale Anmeldung, Medien und dort gespeicherte Sicherungen. Ein ZIP kann ihn ebenfalls verwenden. Sichere benötigte Daten außerhalb dieses Ordners, bevor du Ja wählst.
+english.RemoveLegacyWebView=Also remove the RailKeeper WebView2 profiles and privacy acknowledgement from earlier ZIP versions? The shared Microsoft WebView2 Runtime stays installed.
+german.RemoveLegacyWebView=Auch die RailKeeper-WebView2-Profile und die Bestätigung des Datenschutzhinweises früherer ZIP-Versionen entfernen? Die gemeinsam genutzte Microsoft-WebView2-Runtime bleibt installiert.
+english.RemoveRecovery=Also delete the recovery copies created by RailKeeper Setup? You will lose the ability to restore those earlier states.
+german.RemoveRecovery=Auch die vom RailKeeper-Setup angelegten Wiederherstellungskopien löschen? Diese früheren Datenstände lassen sich danach aus den Kopien nicht mehr zurückholen.
 english.UninstallError=RailKeeper could not complete the cleanup. Retry from Installed apps after checking the reported path.
 german.UninstallError=RailKeeper konnte die Bereinigung nicht abschließen. Prüfe den genannten Pfad und versuche es erneut über Installierte Apps.
 english.RepairFirst=RailKeeper program files are missing. Run Setup for this version to repair the installation before uninstalling.
 german.RepairFirst=RailKeeper-Programmdateien fehlen. Starte Setup für diese Version, um die Installation vor dem Deinstallieren zu reparieren.
-english.DataKept=RailKeeper retained your data. Standard data folder:
-german.DataKept=RailKeeper hat deine Daten behalten. Standard-Datenordner:
+english.DataKept=The following data or folders were retained:
+german.DataKept=Diese Daten oder Ordner wurden behalten:
 
 [Code]
 const
@@ -137,9 +149,11 @@ var
   ModePage: TInputOptionWizardPage;
   NoticePage: TOutputMsgMemoWizardPage;
   LegacyPage: TInputQueryWizardPage;
+  LegacySuggestions: TNewComboBox;
   DownloadPage: TDownloadWizardPage;
   NewSlot, PreviousVersion, PreviousNotice, NoticeHash, Recovery: String;
-  NoticeAccepted, KeepData: Boolean;
+  NoticeAccepted: Boolean;
+  RetainedPaths: String;
   UninstallMutex: THandle;
 
 function CreateInstallerMutex(Security: NativeUInt; InitialOwner: LongBool; Name: String): THandle;
@@ -247,9 +261,77 @@ procedure ChooseLegacyFolder(Sender: TObject);
 var
   Directory: String;
 begin
-  Directory := LegacyPage.Values[0];
+  Directory := LegacyPage.Values[1];
   if BrowseForFolder(CustomMessage('LegacyDescription'), Directory, False) then
-    LegacyPage.Values[0] := Directory;
+    LegacyPage.Values[1] := Directory;
+end;
+
+procedure SelectLegacySuggestion(Sender: TObject);
+begin
+  if LegacySuggestions.ItemIndex > 0 then
+    LegacyPage.Values[1] := LegacySuggestions.Items[LegacySuggestions.ItemIndex];
+end;
+
+procedure InitializeDataPage;
+var
+  BrowseButton: TNewButton;
+  Paths: TArrayOfString;
+  Info, SetupDirectory: String;
+  I, FullWidth: Integer;
+begin
+  LegacyPage := CreateInputQueryPage(NoticePage.ID, CustomMessage('LegacyTitle'),
+    CustomMessage('LegacyDescription'), CustomMessage('LegacyHelp'));
+  LegacyPage.Add(CustomMessage('DestinationUnknown'), False);
+  LegacyPage.Edits[0].ReadOnly := True;
+  if PreviousVersion <> '' then
+    Exit;
+
+  if Trim(GetEnv('RAILKEEPER_DATA_DIR')) = '' then
+  begin
+    LegacyPage.Add(CustomMessage('LegacyPath'), False);
+    LegacyPage.Values[1] := ExpandConstant('{param:LEGACYDATA|}');
+    BrowseButton := TNewButton.Create(LegacyPage.Surface);
+    BrowseButton.Parent := LegacyPage.Surface;
+    BrowseButton.Caption := CustomMessage('BrowseLegacy');
+    BrowseButton.Width := ScaleX(100);
+    BrowseButton.Height := LegacyPage.Edits[1].Height;
+    BrowseButton.Top := LegacyPage.Edits[1].Top;
+    FullWidth := LegacyPage.Edits[1].Width;
+    LegacyPage.Edits[1].Width := FullWidth - BrowseButton.Width - ScaleX(8);
+    BrowseButton.Left := LegacyPage.Edits[1].Left + LegacyPage.Edits[1].Width + ScaleX(8);
+    BrowseButton.OnClick := @ChooseLegacyFolder;
+  end;
+
+  if WizardSilent then
+    Exit;
+  SetupDirectory := ExtractFileDir(ExpandConstant('{srcexe}'));
+  if not SetupMaintenance('discover-data ' + QuotePath(SetupDirectory), Info) then
+  begin
+    LegacyPage.Values[0] := Info;
+    Exit;
+  end;
+  Paths := StringSplit(Info, [#10], stAll);
+  if GetArrayLength(Paths) < 2 then
+    Exit;
+  LegacyPage.Values[0] := Paths[0];
+  if Paths[1] = 'existing' then
+    LegacyPage.PromptLabels[0].Caption := CustomMessage('DestinationExisting')
+  else
+    LegacyPage.PromptLabels[0].Caption := CustomMessage('DestinationEmpty');
+  if GetArrayLength(Paths) = 2 then
+    Exit;
+
+  LegacySuggestions := TNewComboBox.Create(LegacyPage.Surface);
+  LegacySuggestions.Parent := LegacyPage.Surface;
+  LegacySuggestions.Style := csDropDownList;
+  LegacySuggestions.Left := LegacyPage.Edits[1].Left;
+  LegacySuggestions.Top := LegacyPage.Edits[1].Top + LegacyPage.Edits[1].Height + ScaleY(8);
+  LegacySuggestions.Width := FullWidth;
+  LegacySuggestions.Items.Add(CustomMessage('LegacySuggestion'));
+  for I := 2 to GetArrayLength(Paths) - 1 do
+    LegacySuggestions.Items.Add(Paths[I]);
+  LegacySuggestions.ItemIndex := 0;
+  LegacySuggestions.OnChange := @SelectLegacySuggestion;
 end;
 
 procedure InitializeWizard;
@@ -257,7 +339,6 @@ var
   PreviousMode, NoticeFile, RequestedMode: String;
   Previous: TArrayOfString;
   NoticeBytes: AnsiString;
-  BrowseButton: TNewButton;
 begin
   ExtractTemporaryFile('RailKeeper.exe');
   ExtractTemporaryFile('PRIVACY-Windows.de.txt');
@@ -290,20 +371,7 @@ begin
     CustomMessage('PrivacyDescription'), CustomMessage('PrivacyHelp'), '');
   NoticePage.RichEditViewer.Lines.Text := Utf8Decode(NoticeBytes);
 
-  LegacyPage := CreateInputQueryPage(NoticePage.ID, CustomMessage('LegacyTitle'),
-    CustomMessage('LegacyDescription'), CustomMessage('LegacyHelp'));
-  LegacyPage.Add(CustomMessage('LegacyPath'), False);
-  BrowseButton := TNewButton.Create(LegacyPage.Surface);
-  BrowseButton.Parent := LegacyPage.Surface;
-  BrowseButton.Caption := CustomMessage('BrowseLegacy');
-  BrowseButton.Width := ScaleX(100);
-  BrowseButton.Height := LegacyPage.Edits[0].Height;
-  BrowseButton.Top := LegacyPage.Edits[0].Top;
-  LegacyPage.Edits[0].Width := LegacyPage.Edits[0].Width - BrowseButton.Width - ScaleX(8);
-  BrowseButton.Left := LegacyPage.Edits[0].Left + LegacyPage.Edits[0].Width + ScaleX(8);
-  BrowseButton.OnClick := @ChooseLegacyFolder;
-  if PreviousVersion = '' then
-    LegacyPage.Values[0] := ExpandConstant('{param:LEGACYDATA|}');
+  InitializeDataPage;
 
   DownloadPage := CreateDownloadPage(CustomMessage('DownloadTitle'), CustomMessage('DownloadHelp'), nil);
 end;
@@ -314,7 +382,7 @@ begin
   if PageID = NoticePage.ID then
     Result := (LaunchMode('') <> 'webview2') or SameText(NoticeHash, AcknowledgedNotice(''));
   if PageID = LegacyPage.ID then
-    Result := (PreviousVersion <> '') or (Trim(GetEnv('RAILKEEPER_DATA_DIR')) <> '');
+    Result := PreviousVersion <> '';
 end;
 
 function NextButtonClick(PageID: Integer): Boolean;
@@ -408,9 +476,9 @@ begin
   Result := EnsureRuntime;
   if Result <> '' then
     Exit;
-  Legacy := Trim(LegacyPage.Values[0]);
-  if ShouldSkipPage(LegacyPage.ID) then
-    Legacy := '';
+  Legacy := '';
+  if (PreviousVersion = '') and (Trim(GetEnv('RAILKEEPER_DATA_DIR')) = '') then
+    Legacy := Trim(LegacyPage.Values[1]);
   if Pos('"', Legacy) > 0 then
     Result := CustomMessage('InvalidLegacyPath')
   else if not SetupMaintenance('prepare ' + QuotePath(FromVersion) + ' ' + QuotePath(Legacy), Recovery) then
@@ -448,7 +516,6 @@ begin
     SuppressibleMsgBox(CustomMessage('AnotherSetup'), mbError, MB_OK, IDOK);
     Exit;
   end;
-  KeepData := True;
   Result := True;
 end;
 
@@ -458,10 +525,27 @@ begin
     CloseInstallerMutex(UninstallMutex);
 end;
 
+function CleanupChoice(Exe, Operation, MessageKey, DisplayPath: String): String;
+var
+  DetectedPaths: String;
+begin
+  Result := 'keep';
+  if UninstallSilent then
+    Exit;
+  if CallMaintenance(Exe, Operation, DetectedPaths) and (DetectedPaths <> '') then
+  begin
+    if DisplayPath = '' then
+      DisplayPath := DetectedPaths;
+    if MsgBox(WithDetails(CustomMessage(MessageKey), DisplayPath),
+      mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      Result := 'delete';
+  end;
+end;
+
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 var
   Active: TArrayOfString;
-  Exe, DataPath, Detail, DataAction: String;
+  Exe, DataAction, WebViewAction, RecoveryAction: String;
 begin
   if Step = usUninstall then
   begin
@@ -474,16 +558,13 @@ begin
     Exe := AddBackslash(DefaultProgramDir) + 'versions\' + Active[0] + '\RailKeeper.exe';
     if not FileExists(Exe) then
       RaiseException(CustomMessage('RepairFirst'));
-    DataAction := 'keep';
-    if not UninstallSilent and CallMaintenance(Exe, 'data-managed', DataPath) then
-      if MsgBox(WithDetails(CustomMessage('RemoveData'), DataPath),
-        mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
-        DataAction := 'delete';
-    if not CallMaintenance(Exe, 'uninstall ' + DataAction, Detail) then
-      RaiseException(WithDetails(CustomMessage('UninstallError'), Detail));
-    KeepData := DataAction = 'keep';
+    DataAction := CleanupChoice(Exe, 'data-managed', 'RemoveData', '');
+    WebViewAction := CleanupChoice(Exe, 'legacy-webview', 'RemoveLegacyWebView', '');
+    RecoveryAction := CleanupChoice(Exe, 'recovery-managed', 'RemoveRecovery',
+      ExpandConstant('{localappdata}\RailKeeper\recovery'));
+    if not CallMaintenance(Exe, 'uninstall ' + DataAction + ' ' + WebViewAction + ' ' + RecoveryAction, RetainedPaths) then
+      RaiseException(WithDetails(CustomMessage('UninstallError'), RetainedPaths));
   end;
-  if (Step = usPostUninstall) and KeepData and not UninstallSilent then
-    MsgBox(WithDetails(CustomMessage('DataKept'), ExpandConstant('{localappdata}\RailKeeper\data')),
-      mbInformation, MB_OK);
+  if (Step = usPostUninstall) and (RetainedPaths <> '') and not UninstallSilent then
+    MsgBox(WithDetails(CustomMessage('DataKept'), RetainedPaths), mbInformation, MB_OK);
 end;

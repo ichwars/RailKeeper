@@ -32,7 +32,9 @@ server console to shut down. Run the same setup version again to change startup 
 ### Switch from the ZIP
 
 Close the ZIP application and back up your data. Setup reuses the existing default data folder.
-For data next to the old executable, select its `data` folder on the migration page.
+Setup displays the destination and whether it already contains a database. It suggests ZIP data folders
+next to the setup file and in Downloads, Documents and Desktop. Choose a suggestion or browse manually.
+For data next to the old executable, select its `data` folder.
 The source stays available as a backup. If two data folders differ, setup shows both paths and
 stops the migration. Leave the field empty on the next attempt to use the existing default data.
 You can also configure a separate absolute data path.

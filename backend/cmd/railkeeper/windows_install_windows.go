@@ -111,21 +111,35 @@ func windowsMaintenance(ctx context.Context, operation string, args []string) (s
 			return "", errors.New("invalid Microsoft WebView2 Bootstrapper path")
 		}
 		return "", windowsinstall.InstallEvergreen(ctx, args[0])
-	case "data-managed":
-		return startup.ManagedWindowsData(local)
-	case "uninstall":
-		if len(args) != 1 || (args[0] != "keep" && args[0] != "delete") {
-			return "", errors.New("invalid Windows uninstall data option")
+	case "discover-data":
+		if len(args) != 1 {
+			return "", errors.New("missing Windows Setup download folder")
 		}
-		if err := startup.ValidateWindowsTree(windowsinstall.ProgramRoot(local)); err != nil {
+		data, err := startup.DiscoverInstalledData(local, args[0])
+		if err != nil {
 			return "", err
 		}
-		if args[0] == "delete" {
-			if err := startup.RemoveManagedWindowsData(local); err != nil {
-				return "", err
-			}
+		state := "empty"
+		if data.HasDatabase {
+			state = "existing"
 		}
-		return "", startup.RemoveInstalledProfile(local)
+		return strings.Join(append([]string{data.Destination, state}, data.Legacy...), "\n"), nil
+	case "data-managed":
+		return startup.ManagedWindowsData(local)
+	case "legacy-webview":
+		paths, err := startup.LegacyWindowsWebView(local)
+		return strings.Join(paths, "\r\n"), err
+	case "recovery-managed":
+		copies, err := startup.WindowsRecoveryCopies(local)
+		return strings.Join(copies, "\r\n"), err
+	case "uninstall":
+		if len(args) != 3 || (args[0] != "keep" && args[0] != "delete") ||
+			(args[1] != "keep" && args[1] != "delete") || (args[2] != "keep" && args[2] != "delete") {
+			return "", errors.New("invalid Windows uninstall data options")
+		}
+		return startup.CleanupWindowsInstallation(local, startup.WindowsCleanupOptions{
+			DefaultData: args[0] == "delete", LegacyWebView: args[1] == "delete", Recovery: args[2] == "delete",
+		})
 	default:
 		return "", fmt.Errorf("unknown RailKeeper Windows maintenance operation %q", operation)
 	}

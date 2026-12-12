@@ -102,6 +102,9 @@ unter `%LOCALAPPDATA%\RailKeeper\data` bleibt standardmäßig erhalten. Die inte
 Deinstallation bietet bei eindeutiger Zuordnung an, diesen Ordner zu löschen, und zeigt
 den Pfad an. Lege Sicherungen, die du behalten willst, außerhalb dieses Ordners ab.
 
-Abweichende Datenordner und die gemeinsam genutzte WebView2-Runtime bleiben erhalten. Für ein
+Wenn vorhanden, fragt der Assistent separat nach den WebView2-Profilen früherer ZIP-Versionen
+mit ihrer Datenschutzbestätigung und den vom Setup angelegten Wiederherstellungskopien.
+Manuell im Wiederherstellungsordner abgelegte Dateien, abweichende Datenordner und die
+gemeinsam genutzte Microsoft-WebView2-Runtime bleiben erhalten. Für ein
 älteres, entpacktes ZIP gilt der Pfad unter **Einstellungen > Allgemein > Speichernutzung**.
 Dort kannst du nach dem Beenden und Sichern den entpackten Programmordner selbst entfernen.
