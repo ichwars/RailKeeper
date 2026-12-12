@@ -338,7 +338,7 @@ export const enTranslations: Record<string, string> = {
     "settings.storage.category.attachments": "Attachments",
     "settings.storage.category.other": "Other",
     "settings.storage.location.mode": "Runtime mode",
-    "settings.storage.location.mode.windows_standalone": "Windows Standalone (no installation)",
+    "settings.storage.location.mode.windows_standalone": "Local Windows data folder",
     "settings.storage.location.mode.configured": "Explicitly configured",
     "settings.storage.location.mode.server": "Server / Docker",
     "settings.storage.location.path": "Active data folder",

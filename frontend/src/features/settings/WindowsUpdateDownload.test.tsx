@@ -43,6 +43,19 @@ describe("WindowsUpdateDownload", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("labels the matching installer separately from a ZIP", () => {
+    const name = "RailKeeper-windows-x64-setup-v0.2.0.exe";
+    const url = "https://github.com/ichwars/RailKeeper/releases/download/v0.2.0/" + name;
+    render(<WindowsUpdateDownload info={{
+      ...availableUpdate,
+      windowsPackage: { version: "v0.2.0", name, url, kind: "setup" }
+    }} />);
+
+    expect(screen.getByRole("link", { name: "Windows-Setup v0.2.0 herunterladen" })).toHaveAttribute("href", url);
+    expect(screen.getByText(/Beende RailKeeper regulär/)).toBeInTheDocument();
+    expect(screen.queryByText(/Das ZIP wird/)).not.toBeInTheDocument();
+  });
+
   it("shows only the release-page fallback when no trusted package is available", () => {
     render(<WindowsUpdateDownload info={{ ...availableUpdate, windowsPackage: undefined }} />);
 

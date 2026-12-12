@@ -7,7 +7,7 @@ import (
 )
 
 // Bump this when the disclosure changes so existing Windows profiles see it again.
-const privacyNoticeVersion = "2\n"
+const privacyNoticeVersion = "3\n"
 
 func privacyNoticePath(cache string) string {
 	if cache == "" {
