@@ -116,9 +116,17 @@ func (l privacyCompactLayout) place(short bool) bool {
 	}
 	width := l.width - 2*gutter
 	top, heading := marginY, int32(0)
+	headingOffset := int32(0)
+	var icon privacyRect
 	if !short {
-		heading = max(l.units.y(14), l.heightOf(privacyHeadingControl, width, de.heading, en.heading))
-		top += heading + rowGap
+		privacyGetWindowRect.Call(l.control(privacyIconControl), uintptr(unsafe.Pointer(&icon)))
+		headingOffset = icon.width() + l.units.x(3)
+		headingWidth := width - headingOffset
+		if headingWidth <= 0 {
+			return false
+		}
+		heading = max(l.units.y(14), l.heightOf(privacyHeadingControl, headingWidth, de.heading, en.heading))
+		top += max(heading, icon.height()) + rowGap
 	}
 
 	deActions, enActions := de.startupLabels(short), en.startupLabels(short)
@@ -205,12 +213,14 @@ func (l privacyCompactLayout) place(short bool) bool {
 	}
 	if short {
 		// The native title and the heading in the notice identify this shorter dialog.
+		showWindow.Call(l.control(privacyIconControl), 0)
 		showWindow.Call(l.control(privacyHeadingControl), 0)
 		if !inline {
 			showWindow.Call(l.control(privacyLabelControl), 0)
 		}
 	} else {
-		l.move(privacyHeadingControl, gutter, marginY, width, heading)
+		l.move(privacyIconControl, gutter, marginY, icon.width(), icon.height())
+		l.move(privacyHeadingControl, gutter+headingOffset, marginY, width-headingOffset, heading)
 	}
 	if !short && noticeEnd-top-summaryHeight-labelRows-rowGap >= noticeMinHeight {
 		for i, summary := range summaries {

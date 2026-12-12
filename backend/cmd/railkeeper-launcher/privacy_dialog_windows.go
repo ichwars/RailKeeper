@@ -26,6 +26,7 @@ const (
 	privacyLocalControl    = 107
 	privacyWindowControl   = 108
 	privacyBrowserControl  = 109
+	privacyIconControl     = 110
 	privacyDialogTooSmall  = 3
 
 	wmSetFont       = 0x0030
@@ -45,6 +46,8 @@ const (
 	esMultiline     = 0x0004
 	esAutoVScroll   = 0x0040
 	esReadOnly      = 0x0800
+	ssIcon          = 0x0003
+	stmSetIcon      = 0x0170
 	emSetMargins    = 0x00d3
 	ecBothMargins   = 0x0003
 	cbAddString     = 0x0143
@@ -153,12 +156,14 @@ func showPrivacyDialog() (int32, error) {
 func handlePrivacyDialog(hwnd, message, wParam, lParam uintptr) uintptr {
 	switch message {
 	case wmInitDialog:
+		if icon := setRailKeeperDialogIcon(hwnd); icon != 0 {
+			sendDlgItemMessage.Call(hwnd, privacyIconControl, stmSetIcon, icon, 0)
+		}
 		if lParam != 0 {
 			sendDlgItemMessage.Call(hwnd, privacyHeadingControl, wmSetFont, lParam, 1)
 		}
 		sendDlgItemMessage.Call(hwnd, privacyTextControl, emSetMargins, ecBothMargins, 8|8<<16)
-		language, _, _ := getUserDefaultUILanguage.Call()
-		german := language&0x3ff == 7
+		german := windowsUsesGerman()
 		for _, name := range []string{"Deutsch", "English"} {
 			sendDlgItemMessage.Call(hwnd, privacyLanguageControl, cbAddString, 0, uintptr(unsafe.Pointer(wide(name))))
 		}
@@ -221,17 +226,18 @@ func privacyDialogTemplate() []uint16 {
 	// Standard DLGTEMPLATE, followed by DWORD-aligned DLGITEMTEMPLATE entries.
 	// Positions are dialog units, based on the same font as the native controls.
 	style := uint32(wsPopup | wsVisible | wsCaption | wsSysMenu | dsSetFont | dsModalFrame | dsCenter)
-	dialog := []uint16{uint16(style), uint16(style >> 16), 0, 0, 11, 0, 0, 340, 224}
+	dialog := []uint16{uint16(style), uint16(style >> 16), 0, 0, 0, 0, 0, 340, 224}
 	dialog = append(dialog, 0, 0) // No menu, standard dialog class.
 	dialog = appendDialogString(dialog, "RailKeeper")
 	dialog = append(dialog, 9)
 	dialog = appendDialogString(dialog, "Segoe UI")
-	for _, control := range []struct {
+	controls := []struct {
 		id, class, x, y, width, height uint16
 		style                          uint32
 		title                          string
 	}{
-		{privacyHeadingControl, dialogStatic, 12, 11, 316, 20, 0, ""},
+		{privacyIconControl, dialogStatic, 12, 8, 24, 23, ssIcon, ""},
+		{privacyHeadingControl, dialogStatic, 39, 11, 289, 20, 0, ""},
 		{privacyLocalControl, dialogStatic, 12, 36, 316, 12, 0, ""},
 		{privacyWindowControl, dialogStatic, 12, 51, 316, 12, 0, ""},
 		{privacyBrowserControl, dialogStatic, 12, 64, 316, 12, 0, ""},
@@ -242,7 +248,9 @@ func privacyDialogTemplate() []uint16 {
 		{startupDesktop, dialogButton, 228, 198, 100, 17, wsTabStop, ""},
 		{privacyLanguageLabel, dialogStatic, 232, 88, 37, 12, 0, ""},
 		{privacyLanguageControl, dialogCombo, 274, 84, 54, 47, wsTabStop | cbsDropDownList, ""},
-	} {
+	}
+	dialog[4] = uint16(len(controls))
+	for _, control := range controls {
 		if len(dialog)%2 != 0 {
 			dialog = append(dialog, 0)
 		}

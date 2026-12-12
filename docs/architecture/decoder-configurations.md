@@ -202,3 +202,18 @@ Every comparison and mutation uses the existing transaction, so a later conflict
 earlier edits in the same batch. Legacy callers
 that omit the optional scope retain their contract. Confirmed deletion preserves recorded
 partial states and any original blobs retained by those states.
+
+
+## Belege für weitere LokProgrammer-Exporte / Evidence for additional LokProgrammer exports
+
+Ein reproduzierbarer Fall für [#453](https://github.com/ichwars/RailKeeper/issues/453) enthält
+LokProgrammer-Version, Modell und Firmware, Exportweg, eine weitergabefähige Beispieldatei und
+die erwarteten CV-Werte, Indexseiten oder Funktionsbelegungen. Das
+[ESU-Handbuch für LokProgrammer 2.6.2, Abschnitt 8.7](https://www.esu.eu/uploads/tx_esudownloads/00408-06053_53451_LokProgrammer_ESUKG_EN_manual_ab_V2-6-2_edition_II_eBook.pdf#page=14)
+beschreibt den TXT-Export. Für eine zusätzliche Variante belegt erst die Kombination aus Datei,
+Sollwert und konkreter Abweichung in der RailKeeper-Vorschau den Änderungsbedarf.
+
+A reproducible [#453](https://github.com/ichwars/RailKeeper/issues/453) case includes the
+LokProgrammer version, model and firmware, export path, a shareable sample and the expected
+CV values, indexed pages or function mappings. The ESU manual above describes TXT export.
+A sample, its expected values and an observed preview difference are the basis for expanding support.

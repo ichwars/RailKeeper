@@ -68,6 +68,21 @@ describe("Shell article navigation", () => {
     expect(view.container.querySelector(".layout")).not.toHaveClass("nav-open");
   });
 
+  it("closes mobile navigation with Escape and returns keyboard focus to the toggle", async () => {
+    const user = userEvent.setup();
+    const view = render(<Shell username="admin" roles={["Admin"]} activeView="overview"
+      onLogout={vi.fn()}><p>Inhalt</p></Shell>);
+    const toggle = screen.getByRole("button", { name: "Menü öffnen" });
+    await user.click(toggle);
+    screen.getByRole("link", { name: "Fahrzeugbestand" }).focus();
+
+    await user.keyboard("{Escape}");
+
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+    expect(view.container.querySelector(".layout")).not.toHaveClass("nav-open");
+  });
+
   it("starts explicit sidebar destinations at the top and focuses their main content", async () => {
     const user = userEvent.setup(), navigate = vi.fn();
     render(<Shell username="admin" roles={["Admin"]} activeView="vehicles"

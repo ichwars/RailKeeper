@@ -19,6 +19,7 @@ This exercise does not need a command station or your real collection data.
 
 1. Open the [latest release](https://github.com/ichwars/RailKeeper/releases/latest).
    Under **Assets**, download the Windows x64 ZIP and extract it completely.
+   [Code signing policy for Windows](reference/code-signing-policy)
 2. Open PowerShell in the extracted folder. Start with a separate demo data directory:
 
 ```powershell
@@ -54,7 +55,14 @@ Images support AMD64 and ARM64; a Raspberry Pi needs a 64-bit operating system.
 
 On first opening, complete the setup with your own administrator account and sign in.
 There is no default password. This local trial does not need a mail server.
-Check the data directory under **Settings > General** before continuing.
+
+The v0.3.0 Windows ZIP asks for a setup code. If you use the demo data directory shown
+above, the code is in `%LOCALAPPDATA%\RailKeeper-Demo\data\setup-code.txt`.
+
+If the **Your start in RailKeeper** screen appears after your first sign-in, choose
+**All functions** and then **Start with this view** for this exercise. This puts
+**Import/Export** directly in the navigation. Check the data directory under
+**Settings > General** before continuing.
 
 ## 3. Use the sample data {#sample-data}
 

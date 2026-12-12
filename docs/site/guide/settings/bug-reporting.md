@@ -95,3 +95,18 @@ Each user can start up to five new report IDs per hour. A retry for an existing 
 consume another new-report slot. GitHub outages, revoked tokens, missing labels, or an unavailable
 public asset repository can prevent submission. Your text remains in the form, and the external
 GitHub Issues page remains the fallback when in-app reporting is disabled.
+
+## Verify delivery in a test installation
+
+Use an operator-approved GitHub test destination and a separate collection with sample data.
+Submit a synthetic report through the UI. Compare the preview, submitted text, origin and area
+labels, GitHub link and result display. Verify diagnostics with and without consent. Where
+optional capabilities are enabled, check a sanitized sample screenshot and encrypted contact
+data separately. Record the RailKeeper version, tested capabilities and result.
+
+On 4 December 2026, an isolated RailKeeper `0.3.1-beta.1` installation (development commit
+`a742baba`) delivered an operator-approved synthetic
+report from Vehicles to GitHub. The check covered the enabled diagnostics preview, the
+opt-out, all three submitted fields, the labels and the GitHub link. The delivered issue
+contained no diagnostics. Screenshots and contact details were disabled for this run.
+[Closed test report](https://github.com/ichwars/RailKeeper/issues/460).

@@ -14,6 +14,7 @@ Wähle zuerst, wo dein Bestand liegen soll: auf einem Windows-PC oder auf einem 
 ## Windows: ohne zusätzliche Installation
 
 1. Öffne die [GitHub-Releases](https://github.com/ichwars/RailKeeper/releases) und lade das Windows-x64-ZIP der gewünschten Version herunter.
+   [Code signing policy für Windows](../reference/code-signing-policy)
 2. Entpacke das gesamte ZIP in einen eigenen Programmordner.
 3. Öffne `Start RailKeeper.exe` im Explorer. Ältere Pakete starten per `start-railkeeper.bat`.
 4. Lege beim ersten Aufruf deinen Admin an. Es gibt kein Standardpasswort.
@@ -26,9 +27,10 @@ Bei Paketen mit WebView2 öffnet nur `Start RailKeeper.exe` das eigene RailKeepe
 Die minimierte Konsole schließt sich, sobald RailKeeper beendet ist.
 
 Bei Paketen mit den vollständigen Datenschutzhinweisen zeigt `Start RailKeeper.exe` den Text
-offline an, bevor der Server oder WebView2 startet. Du kannst im Text scrollen und zwischen
-Deutsch und Englisch wechseln. Im ZIP stehen die Texte auch in `PRIVACY-Windows.de.txt` und
-`PRIVACY-Windows.en.txt`, etwa für den direkten Browserstart per `start-railkeeper.bat`.
+offline an, bevor der Server oder WebView2 startet. Die Vorauswahl folgt der Windows-Anzeigesprache.
+Du kannst im Text scrollen und zwischen Deutsch und Englisch wechseln. Im ZIP stehen die Texte
+auch in `PRIVACY-Windows.de.txt` und `PRIVACY-Windows.en.txt`, etwa für den direkten
+Browserstart per `start-railkeeper.bat`.
 
 Wähle **Im RailKeeper-Fenster starten**, **Im Standardbrowser starten** oder **Abbrechen**.
 **X** und **Esc** brechen ebenfalls ab. Beide Startwege nutzen denselben Datenordner. Die

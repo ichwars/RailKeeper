@@ -44,6 +44,7 @@ process_path = api(kernel, "QueryFullProcessImageNameW", win.BOOL,
 wait_for_process = api(kernel, "WaitForSingleObject", win.DWORD, win.HANDLE, win.DWORD)
 get_exit_code = api(kernel, "GetExitCodeProcess", win.BOOL, win.HANDLE, ct.POINTER(win.DWORD))
 terminate_process = api(kernel, "TerminateProcess", win.BOOL, win.HANDLE, win.UINT)
+get_user_ui_language = api(kernel, "GetUserDefaultUILanguage", win.WORD)
 close_handle = api(kernel, "CloseHandle", win.BOOL, win.HANDLE)
 enum_windows_callback = ct.WINFUNCTYPE(win.BOOL, win.HWND, win.LPARAM)
 enum_windows = api(user, "EnumWindows", win.BOOL, enum_windows_callback, win.LPARAM)
@@ -76,8 +77,11 @@ WAIT_TIMEOUT = 258
 CTRL_C_EVENT = 0
 WM_CLOSE = 0x0010
 WM_GETTEXT = 0x000D
+WM_GETICON = 0x007F
 WM_KEYDOWN = 0x0100
 WM_COMMAND = 0x0111
+STM_GETICON = 0x0171
+TDM_CLICK_BUTTON = 0x0400 + 102
 EM_SCROLL = 0x00B5
 EM_GETFIRSTVISIBLELINE = 0x00CE
 SB_PAGEDOWN = 3
@@ -96,9 +100,11 @@ VK_ESCAPE = 0x1B
 START_DESKTOP = 100
 START_BROWSER = 101
 CANCEL_START = 2
+CLOSE_RAILKEEPER = 100
 PRIVACY_TEXT = 102
 PRIVACY_LANGUAGE = 104
 PRIVACY_HEADING = 106
+PRIVACY_ICON = 110
 CHOICES = {
     "de": ("Im RailKeeper-Fenster starten", "Im Standardbrowser starten", "Abbrechen"),
     "en": ("Start in the RailKeeper window", "Start in the default browser", "Cancel"),
@@ -252,6 +258,18 @@ def capture_notice(dialog, locale):
 
 def assert_visible_disclosures(dialog, package, *, work_area=None, short_layout=False):
     text = dialog_control(dialog, PRIVACY_TEXT)
+    locale = "de" if get_user_ui_language() & 0x3FF == 7 else "en"
+    expected = package / f"PRIVACY-Windows.{locale}.txt"
+    require(control_text(text).replace("\r\n", "\n") == expected.read_text(encoding="utf-8").rstrip("\n"),
+            "The startup notice did not match the Windows display language.")
+    require(dialog_message(dialog, WM_GETICON, 0) and dialog_message(dialog, WM_GETICON, 1),
+            "The startup window did not load the RailKeeper window icons.")
+    icon = get_dialog_item(dialog, PRIVACY_ICON)
+    require(icon and dialog_message(icon, STM_GETICON), "The application icon is missing from the notice.")
+    require(bool(is_visible(icon)) != short_layout, "The inline icon visibility does not match the layout.")
+    if not short_layout:
+        require(window_rect(icon).right <= window_rect(dialog_control(dialog, PRIVACY_HEADING)).left,
+                "The application icon overlaps the notice heading.")
     style = get_window_style(text, GWL_STYLE)
     require(style & (ES_READONLY | WS_VSCROLL) == ES_READONLY | WS_VSCROLL,
             "The notice text must be read-only and vertically scrollable.")
@@ -464,6 +482,70 @@ def assert_launcher_lifecycle(package, address, working_dir, *, shutdown, cache=
                 "SQLite could not be reopened cleanly after shutdown.")
 
 
+class GuiThreadInfo(ct.Structure):
+    _fields_ = [("size", win.DWORD), ("flags", win.DWORD),
+                *[(name, win.HWND) for name in ("active", "focus", "capture", "menu_owner", "move_size", "caret")],
+                ("caret_rect", win.RECT)]
+
+
+def assert_close_while_editing(desktop, launcher, address):
+    get_gui_thread_info = api(user, "GetGUIThreadInfo", win.BOOL, win.DWORD, ct.POINTER(GuiThreadInfo))
+    german = get_user_ui_language() & 0x3FF == 7
+    expected_close = "RailKeeper beenden" if german else "Close RailKeeper"
+    expected_continue = "Weiterarbeiten" if german else "Keep working"
+
+    enum_child_windows = api(user, "EnumChildWindows", win.BOOL, win.HWND, enum_windows_callback, win.LPARAM)
+
+    def visible_buttons(dialog):
+        buttons = {}
+
+        @enum_windows_callback
+        def collect(hwnd, _):
+            name = ct.create_unicode_buffer(32)
+            get_window_class(hwnd, name, len(name))
+            if name.value == "Button" and is_visible(hwnd):
+                buttons[control_text(hwnd)] = hwnd
+            return True
+
+        enum_child_windows(dialog, collect, 0)
+        return buttons
+
+    def open_confirmation():
+        require_win32(post_message(desktop, WM_CLOSE, 0, 0), "Open the unsaved-changes confirmation")
+        find = lambda: find_window(launcher.pid, "#32770", "RailKeeper")
+        wait_until(find, "The dirty test document did not open a native confirmation.", seconds=10)
+        dialog = find()
+        buttons = {}
+
+        def controls_ready():
+            nonlocal buttons
+            buttons = visible_buttons(dialog)
+            return expected_continue in buttons and expected_close in buttons
+
+        try:
+            wait_until(controls_ready, "The expected close confirmation buttons did not appear.", seconds=3)
+        except RuntimeError as err:
+            raise RuntimeError(f"{err} Visible buttons: {list(buttons)!r}") from err
+        return dialog, buttons
+
+    dialog, buttons = open_confirmation()
+    keep_working = buttons[expected_continue]
+    require(dialog_message(dialog, WM_GETICON, 0) and dialog_message(dialog, WM_GETICON, 1),
+            "The close confirmation did not load the RailKeeper window icons.")
+    thread_id = window_pid(dialog, None)
+    info = GuiThreadInfo()
+    info.size = ct.sizeof(info)
+    require_win32(get_gui_thread_info(thread_id, ct.byref(info)), "Read native close-dialog focus")
+    require(info.focus == keep_working, "The initial focus was not on Keep working.")
+    print(f"Native unsaved-changes dialog: {'de' if german else 'en'}, {get_dpi(dialog)} DPI, icon and default focus verified.")
+    require_win32(post_message(dialog, TDM_CLICK_BUTTON, CANCEL_START, 0), "Keep working in the desktop app")
+    wait_until(lambda: not is_window(dialog), "Keep working did not dismiss the confirmation.", seconds=10)
+    require(launcher.poll() is None and is_window(desktop) and health(address),
+            "Keep working unexpectedly shut down the app.")
+    dialog, _ = open_confirmation()
+    require_win32(post_message(dialog, TDM_CLICK_BUTTON, CLOSE_RAILKEEPER, 0), "Confirm closing the desktop app")
+
+
 def assert_server_lifecycle(package, address, launcher, *, shutdown, browser, browser_connection=None):
     wait_until(lambda: health(address), "RailKeeper did not become ready from the relocated launcher.")
     desktop = None
@@ -524,6 +606,8 @@ def assert_server_lifecycle(package, address, launcher, *, shutdown, browser, br
                 launcher.wait(timeout=10)
             elif shutdown == "window X":
                 require_win32(post_message(desktop, WM_CLOSE, 0, 0), "Close the RailKeeper desktop window")
+            elif shutdown == "close with edits":
+                assert_close_while_editing(desktop, launcher, address)
             else:
                 send_console_interrupt(pid)
 
@@ -660,6 +744,16 @@ def main():
         require(receipt.read_bytes() == b"2\n", "The desktop choice did not record the current notice version.")
         assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown="window X")
         print("Desktop mode reused the browser's data and skipped the acknowledged notice on restart.")
+        static = root / "Synthetic workspace"
+        static.mkdir()
+        (static / "index.html").write_text(
+            "<!doctype html><meta charset=utf-8><title>Launcher test</title>"
+            "<main data-railkeeper-editing>Synthetic unsaved form</main>", encoding="utf-8",
+        )
+        # The launcher still serves the packaged executable and uses its normal WebView2 edit guard.
+        address = use_isolated_address()
+        env = dict(os.environ, RAILKEEPER_STATIC_DIR=str(static))
+        assert_launcher_lifecycle(package, address, data, shutdown="close with edits", env=env)
         for shutdown in ("Ctrl+C", "pipe"):
             data = Path(root) / shutdown
             data.mkdir()

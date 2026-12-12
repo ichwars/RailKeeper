@@ -18,7 +18,8 @@ export async function validateReleaseDocs(repositoryRoot, versions, sources) {
   const version = versions.stable;
   const runtime = await read("backend/cmd/railkeeper/main.go");
   const runtimeVersion = runtime.match(/^\s*version\s*=\s*"([^"]+)"/m)?.[1];
-  if (!version || runtimeVersion !== version) {
+  const prerelease = /^\d+\.\d+\.\d+(?:\.\d+)?-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*$/.test(runtimeVersion ?? "");
+  if (!version || (runtimeVersion !== version && !prerelease)) {
     errors.push(`docs/versions.json: stable ${version} differs from runtime ${runtimeVersion}`);
   }
   const roadmap = await read("docs/roadmap.md");
@@ -26,23 +27,25 @@ export async function validateReleaseDocs(repositoryRoot, versions, sources) {
   if (baselines.length !== 1 || baselines[0][1] !== version) {
     errors.push(`docs/roadmap.md: expected stable baseline v${version}`);
   }
-  const dates = [];
-  for (const path of ["CHANGELOG.de.md", "CHANGELOG.md"]) {
-    const source = await read(path);
-    const entry = [...source.matchAll(/^## \[([^\]]+)\] - (\d{4}-\d{2}-\d{2})\n([\s\S]*?)(?=^## |$(?![\s\S]))/gm)]
-      .filter((match) => match[1] === version);
-    if (entry.length !== 1 || !/^\s*- \S/m.test(entry[0]?.[3] ?? "")) {
-      errors.push(`${path}: needs one substantive [${version}] release entry`);
-    } else {
-      dates.push(entry[0][2]);
+  for (const releaseVersion of prerelease ? [version, runtimeVersion] : [version]) {
+    const dates = [];
+    for (const path of ["CHANGELOG.de.md", "CHANGELOG.md"]) {
+      const source = await read(path);
+      const entry = [...source.matchAll(/^## \[([^\]]+)\] - (\d{4}-\d{2}-\d{2})\n([\s\S]*?)(?=^## |$(?![\s\S]))/gm)]
+        .filter((match) => match[1] === releaseVersion);
+      if (entry.length !== 1 || !/^\s*- \S/m.test(entry[0]?.[3] ?? "")) {
+        errors.push(`${path}: needs one substantive [${releaseVersion}] release entry`);
+      } else {
+        dates.push(entry[0][2]);
+      }
     }
-  }
-  if (dates.length === 2 && dates[0] !== dates[1]) {
-    errors.push("changelogs: German and English release dates differ");
-  }
-  const release = await read(`docs/releases/v${version}.md`);
-  if (!/^## Deutsch\s*$/m.test(release) || !/^## English\s*$/m.test(release)) {
-    errors.push(`docs/releases/v${version}.md: needs German and English release notes`);
+    if (dates.length === 2 && dates[0] !== dates[1]) {
+      errors.push("changelogs: German and English release dates differ");
+    }
+    const release = await read(`docs/releases/v${releaseVersion}.md`);
+    if (!/^## Deutsch\s*$/m.test(release) || !/^## English\s*$/m.test(release)) {
+      errors.push(`docs/releases/v${releaseVersion}.md: needs German and English release notes`);
+    }
   }
   if (sources.schemaVersion !== 2 || sources.applicationVersion !== version ||
       sources.buildStatus !== "release" || !/^[a-f0-9]{40}$/.test(sources.applicationCommit ?? "")) {

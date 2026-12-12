@@ -13,10 +13,8 @@ import (
 )
 
 const (
-	windowTitle   = "RailKeeper"
-	windowClass   = "RailKeeperDesktopWindow"
-	startingTitle = "RailKeeper startet … / Starting RailKeeper …"
-	stoppingTitle = "RailKeeper wird beendet … / Closing RailKeeper …"
+	windowTitle = "RailKeeper"
+	windowClass = "RailKeeperDesktopWindow"
 
 	wmDestroy       = 0x0002
 	wmMove          = 0x0003
@@ -178,8 +176,8 @@ func (w *desktopWindow) create() error {
 		return err
 	}
 	name := wide(windowClass)
-	cursor, _, _ := loadCursor.Call(0, 32512)       // IDC_ARROW
-	icon, _, _ := loadIcon.Call(uintptr(module), 1) // Packaged application icon.
+	cursor, _, _ := loadCursor.Call(0, 32512) // IDC_ARROW
+	icon, _, _ := loadIcon.Call(uintptr(module), railKeeperIcon)
 	class := windowClassEx{
 		proc: windowProc, module: module, name: name,
 		icon: icon, smallIcon: icon, cursor: cursor, background: 6, // COLOR_WINDOW + 1
@@ -188,7 +186,7 @@ func (w *desktopWindow) create() error {
 	if result, _, err := registerClass.Call(uintptr(unsafe.Pointer(&class))); result == 0 {
 		return fmt.Errorf("register RailKeeper window: %w", err)
 	}
-	title := wide(startingTitle)
+	title := wide(localizedWindowsText("RailKeeper startet …", "Starting RailKeeper …"))
 	hwnd, _, err := createWindow.Call(0, uintptr(unsafe.Pointer(name)), uintptr(unsafe.Pointer(title)),
 		wsOverlappedWindow, cwUseDefault, cwUseDefault, 1160, 800, 0, 0, uintptr(module), 0)
 	if hwnd == 0 {
@@ -300,7 +298,7 @@ func (w *desktopWindow) beginShutdown() {
 		return
 	}
 	w.stopping = true
-	w.setTitle(stoppingTitle)
+	w.setTitle(localizedWindowsText("RailKeeper wird beendet …", "Closing RailKeeper …"))
 	if w.controller != nil {
 		_ = w.controller.PutIsVisible(false)
 	}
