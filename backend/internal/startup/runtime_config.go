@@ -28,6 +28,7 @@ type RuntimeInputs struct {
 type RuntimeConfig struct {
 	Standalone              bool
 	WindowsStandalone       bool
+	WindowsInstalled        bool
 	StorageMode             StorageMode
 	DataDir                 string
 	LegacyDataDir           string

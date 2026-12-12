@@ -11,33 +11,38 @@ lastReviewed: 2026-11-01
 
 Wähle zuerst, wo dein Bestand liegen soll: auf einem Windows-PC oder auf einem eigenen Server. RailKeeper benötigt keinen Cloud-Dienst. Auf dem eigenen Server greifst du über den Browser auf die Anwendung zu.
 
-## Windows: ohne zusätzliche Installation
+## Windows-Setup
 
-1. Öffne die [GitHub-Releases](https://github.com/ichwars/RailKeeper/releases) und lade das Windows-x64-ZIP der gewünschten Version herunter.
-   [Code signing policy für Windows](../reference/code-signing-policy)
-2. Entpacke das gesamte ZIP in einen eigenen Programmordner.
-3. Öffne `Start RailKeeper.exe` im Explorer. Ältere Pakete starten per `start-railkeeper.bat`.
-4. Lege beim ersten Aufruf deinen Admin an. Es gibt kein Standardpasswort.
-5. Prüfe unter **Einstellungen > Allgemein > Speichernutzung** den aktiven Datenordner.
+1. Wähle in den [GitHub-Releases](https://github.com/ichwars/RailKeeper/releases) den gewünschten
+   Kanal und lade das Windows-x64-Setup aus dem zugehörigen Release.
+   [Download prüfen und Signaturstatus](../reference/code-signing-policy).
+2. Starte das Setup und wähle **Standardbrowser** oder **RailKeeper-Fenster mit Microsoft WebView2**.
+   Das Setup installiert RailKeeper für dein Windows-Konto. Die Browserwahl benötigt keine
+   WebView2-Runtime. Beim eigenen Fenster zeigt der Assistent die Datenschutzhinweise und bietet
+   eine fehlende Runtime zum Download an.
+3. Öffne **RailKeeper** im Startmenü. Lege beim ersten Aufruf deinen Admin an. Es gibt kein
+   Standardpasswort. Prüfe unter **Einstellungen > Allgemein > Speichernutzung** den aktiven Pfad.
 
-Der Standard ist `%LOCALAPPDATA%\RailKeeper\data`. Er liegt außerhalb des austauschbaren Programmordners. Bei einem alten `data`-Ordner neben der EXE übernimmt RailKeeper die Daten nur nach den [Sicherheitsregeln für Updates](system-operations). Vermische keine Datenbanken.
+Der Standard ist `%LOCALAPPDATA%\RailKeeper\data`. Das Programm liegt getrennt unter
+`%LOCALAPPDATA%\Programs\RailKeeper`. Ein bewusst gesetztes `RAILKEEPER_DATA_DIR` muss
+für das Setup ein absoluter Pfad außerhalb der Programm- und Profilordner sein.
+Das RailKeeper-Fenster schließt über **X** oder **Alt+F4**. Beim Browserstart stoppt **Strg+C** in
+der Serverkonsole die Anwendung. Dieselbe Setup-Version lässt sich erneut starten, um den
+Startmodus zu ändern.
 
-Bei Paketen mit WebView2 öffnet nur `Start RailKeeper.exe` das eigene RailKeeper-Fenster.
-`RailKeeper.exe` ist der Server. Schließe das Programmfenster über **X** oder **Alt+F4**.
-Die minimierte Konsole schließt sich, sobald RailKeeper beendet ist.
+### Vom ZIP wechseln
 
-Bei Paketen mit den vollständigen Datenschutzhinweisen zeigt `Start RailKeeper.exe` den Text
-offline an, bevor der Server oder WebView2 startet. Die Vorauswahl folgt der Windows-Anzeigesprache.
-Du kannst im Text scrollen und zwischen Deutsch und Englisch wechseln. Im ZIP stehen die Texte
-auch in `PRIVACY-Windows.de.txt` und `PRIVACY-Windows.en.txt`, etwa für den direkten
-Browserstart per `start-railkeeper.bat`.
+Beende das ZIP-Programm und sichere die Daten. Das Setup verwendet den bestehenden Standardbestand.
+Das Setup zeigt den Zielordner und ob dort bereits eine Datenbank liegt. Es schlägt ZIP-Datenordner
+neben der Setup-Datei sowie in Downloads, Dokumente und Desktop vor. Wähle einen Vorschlag oder
+durchsuche die Ordner manuell. Für Daten neben der alten EXE wähle deren `data`-Ordner. Die vorhandene
+Quelle bleibt als Sicherung erhalten. Bei zwei unterschiedlichen Beständen zeigt das Setup beide
+Pfade und stoppt die Übernahme. Lass das Feld bei einem erneuten Versuch leer, um den bisherigen
+Standardbestand zu verwenden. Richte bei Bedarf einen separaten absoluten Datenpfad ein.
 
-Wähle **Im RailKeeper-Fenster starten**, **Im Standardbrowser starten** oder **Abbrechen**.
-**X** und **Esc** brechen ebenfalls ab. Beide Startwege nutzen denselben Datenordner. Die
-Browseroption öffnet die lokale Adresse im vorhandenen Windows-Standardbrowser und steht
-auch ohne WebView2 zur Verfügung. RailKeeper merkt sich die angezeigte Textfassung pro
-Windows-Konto, wenn du das eigene Fenster wählst und WebView2 verfügbar ist. Bei geändertem
-Text erscheint der Hinweis erneut. Einen Start im Browser beendest du mit **Strg+C** in der Konsole.
+Releases vor Einführung des Setups enthalten weiterhin das ZIP. Entpacke ein solches ZIP vollständig
+und starte `Start RailKeeper.exe` oder bei älteren Ausgaben `start-railkeeper.bat`.
+[Updates, Datenpfade und Wiederherstellung](system-operations).
 
 ## Docker: auf deinem eigenen Rechner oder Server
 

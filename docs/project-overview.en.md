@@ -89,6 +89,15 @@ Does RailKeeper help you? Support the project with a [star on GitHub](https://gi
 
 ## Quick Start
 
+### Windows setup
+
+Download Windows x64 setup from the [matching release](https://github.com/ichwars/RailKeeper/releases)
+and verify the file. Choose the default browser or the RailKeeper window, then open RailKeeper
+from the Start menu. Windows **Installed apps** removes the application and keeps data by default.
+Older releases provide a ZIP.
+[Setup and data migration](site/administration/deployment-configuration.md) ·
+[Updates and recovery](site/administration/system-operations.md).
+
 ### Windows Standalone (no installation required)
 
 Download the Windows x64 ZIP from a release, extract it completely, and open
@@ -215,15 +224,17 @@ The production runtime serves the built frontend from `frontend/dist`.
 test, typecheck and build scripts generate ignored transport types from `openapi/railkeeper.yaml`
 automatically. Generated types do not need to be committed or prepared by hand.
 
-Create a Windows Standalone package:
+Build the installer on Windows with the Inno Setup compiler pinned in CI:
 
 ```powershell
-.\tools\build_windows_standalone.ps1
+$compiler = (Get-Command ISCC.exe -ErrorAction Stop).Source
+.\tools\build_windows_standalone.ps1 -SetupPayloadOnly
+.\tools\build_windows_setup.ps1 -CompilerPath $compiler -PackageDir dist/windows-standalone/RailKeeper-Windows-Standalone
 ```
 
-The script builds the frontend, cross-compiles `RailKeeper.exe` for Windows x64, rejects any user-data
-content in the staged tree and ZIP, and creates
-`dist\windows-standalone\RailKeeper-windows-x64-v<version>.zip`.
+The scripts check the application files for user data and produce
+`dist\windows-setup\RailKeeper-windows-x64-setup-v<version>.exe`. To create a portable ZIP,
+run only `build_windows_standalone.ps1` without the switch.
 
 Useful local defaults:
 

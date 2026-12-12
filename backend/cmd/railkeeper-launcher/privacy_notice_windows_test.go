@@ -18,7 +18,7 @@ func TestPrivacyNoticeVersion(t *testing.T) {
 	if !hasCurrentPrivacyNotice(path) {
 		t.Fatal("the written version should suppress the notice")
 	}
-	for _, content := range []string{"1\n", "invalid", privacyNoticeVersion + "trailing"} {
+	for _, content := range []string{"1\n", "2\n", "invalid", privacyNoticeVersion + "trailing"} {
 		if err := os.WriteFile(path, []byte(content), 0600); err != nil {
 			t.Fatal(err)
 		}

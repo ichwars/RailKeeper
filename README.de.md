@@ -12,18 +12,18 @@ Die Beschreibung folgt Main; einzelne Funktionen können dem stabilen Release vo
 
 ## Start unter Windows
 
-1. Das Windows-x64-ZIP aus dem [aktuellen Release](https://github.com/ichwars/RailKeeper/releases/latest)
-   vollständig in einen eigenen Programmordner entpacken.
-2. `Start RailKeeper.exe` im Explorer öffnen und das eigene Administratorkonto anlegen.
-   Bei Paketen mit WebView2 öffnet nur diese Datei das eigene Programmfenster.
-   `RailKeeper.exe` ist der Server. Ältere Pakete starten per `start-railkeeper.bat`.
-   Ein abgefragter Einrichtungscode steht lokal in `%LOCALAPPDATA%\RailKeeper\data\setup-code.txt`.
-3. Die aktiven Daten liegen standardmäßig unter `%LOCALAPPDATA%\RailKeeper\data`.
+1. Lade das Windows-x64-Setup aus dem [passenden GitHub-Release](https://github.com/ichwars/RailKeeper/releases).
+   Bei älteren Releases findest du dort das ZIP. Prüfe den Download vor dem Start.
+2. Installiere RailKeeper für dein Windows-Konto und wähle Standardbrowser oder RailKeeper-Fenster
+   mit WebView2. Starte danach **RailKeeper** im Startmenü.
+3. Lege beim ersten Aufruf dein Administratorkonto an. Der Standard-Datenordner ist
+   `%LOCALAPPDATA%\RailKeeper\data`.
 
-Vor einem Update sichern und RailKeeper schließen. Das neue ZIP in einen neuen
-Programmordner entpacken, starten und den angezeigten Datenpfad und Bestand prüfen.
-Der Download in RailKeeper installiert oder ersetzt keine Dateien automatisch.
-[Details und ältere Datenordner](docs/project-overview.de.md#windows-standalone-ohne-installation).
+Unter **Einstellungen > Allgemein > Updates** findest du das passende Setup. Schließe RailKeeper
+vor dem Start des Installers. Windows entfernt die Anwendung unter **Einstellungen > Apps >
+Installierte Apps**. Der Bestand bleibt standardmäßig erhalten.
+[Installation und ZIP-Umstieg](docs/site/de/administration/deployment-configuration.md) ·
+[Download prüfen und aktualisieren](docs/site/de/administration/system-operations.md).
 
 ## Start mit Docker
 

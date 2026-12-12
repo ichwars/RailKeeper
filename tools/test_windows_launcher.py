@@ -741,7 +741,7 @@ def main():
         require(not receipt.exists(), "Browser mode with a runtime override recorded an acknowledgement.")
         assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown="window X",
                                   cache=cache, choice=START_DESKTOP)
-        require(receipt.read_bytes() == b"2\n", "The desktop choice did not record the current notice version.")
+        require(receipt.read_bytes() == b"3\n", "The desktop choice did not record the current notice version.")
         assert_launcher_lifecycle(package, use_isolated_address(), data, shutdown="window X")
         print("Desktop mode reused the browser's data and skipped the acknowledged notice on restart.")
         static = root / "Synthetic workspace"

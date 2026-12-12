@@ -15,6 +15,8 @@ import (
 	wv "github.com/wailsapp/wails/webview2/pkg/edge"
 	"github.com/wailsapp/wails/webview2/webviewloader"
 	"golang.org/x/sys/windows"
+
+	"railkeeper/backend/internal/windowsinstall"
 )
 
 //go:embed watch_edits.js
@@ -25,7 +27,7 @@ func webViewRuntimeAvailable() bool {
 	return err == nil && version != ""
 }
 
-func webViewProfile() (string, error) {
+func webViewProfile(profileRoot string) (string, error) {
 	cache, err := os.UserCacheDir()
 	if err != nil {
 		return "", err
@@ -35,7 +37,15 @@ func webViewProfile() (string, error) {
 		data = filepath.Join(cache, "RailKeeper", "data")
 	}
 	profile := sha256.Sum256([]byte(strings.ToLower(filepath.Clean(data))))
-	return filepath.Join(cache, "RailKeeper", "WebView2", fmt.Sprintf("%x", profile[:16])), nil
+	installed := profileRoot != ""
+	if !installed {
+		profileRoot = filepath.Join(cache, "RailKeeper")
+	}
+	profilePath := filepath.Join(profileRoot, "WebView2", fmt.Sprintf("%x", profile[:16]))
+	if installed {
+		return profilePath, windowsinstall.RejectReparse(profilePath)
+	}
+	return profilePath, nil
 }
 
 func (w *desktopWindow) createWebView(profile string) error {

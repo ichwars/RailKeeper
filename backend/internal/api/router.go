@@ -53,6 +53,7 @@ type Config struct {
 	PublicURL                   string
 	CookieSecure                bool
 	WindowsStandaloneDownload   bool
+	WindowsInstalled            bool
 	StorageLocation             StorageLocationConfig
 }
 
@@ -92,6 +93,7 @@ type App struct {
 	publicURL                   string
 	cookieSecure                bool
 	windowsStandaloneDownload   bool
+	windowsInstalled            bool
 	rateLimits                  rateLimitStore
 	bugReportService            *application.BugReportService
 	bugReportCapability         BugReportCapability
@@ -154,6 +156,7 @@ func NewRouter(config Config) http.Handler {
 		publicURL:                   strings.TrimRight(strings.TrimSpace(config.PublicURL), "/"),
 		cookieSecure:                config.CookieSecure,
 		windowsStandaloneDownload:   config.WindowsStandaloneDownload,
+		windowsInstalled:            config.WindowsInstalled,
 		rateLimits:                  config.RateLimitService,
 		bugReportService:            config.BugReportService,
 		bugReportCapability:         normalizeBugReportCapability(config.BugReportCapability),

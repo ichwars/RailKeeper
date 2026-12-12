@@ -8,12 +8,15 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"railkeeper/backend/internal/windowsinstall"
 )
 
 func main() {
@@ -33,9 +36,49 @@ func launchRailKeeper() error {
 		return err
 	}
 	directory := filepath.Dir(path)
+	closeApp, err := windowsinstall.TrackApplication()
+	if err != nil {
+		return err
+	}
+	defer closeApp()
+	state, err := windowsinstall.Registration(directory)
+	if err != nil {
+		return err
+	}
+	if state != nil {
+		active := state.ActiveDirectory()
+		if !strings.EqualFold(directory, active) {
+			target := filepath.Join(active, "Start RailKeeper.exe")
+			if err := windowsinstall.RejectReparse(target); err != nil {
+				return err
+			}
+			command := exec.Command(target)
+			command.Dir = active
+			if err := command.Start(); err != nil {
+				return fmt.Errorf("start registered RailKeeper: %w", err)
+			}
+			return command.Process.Release()
+		}
+		if state.Mode == "browser" {
+			return startInBrowser(directory)
+		}
+	}
+
 	cache, _ := os.UserCacheDir()
 	noticePath := privacyNoticePath(cache)
-	needsNotice := !hasCurrentPrivacyNotice(noticePath)
+	profileRoot := ""
+	runtimeAvailable := webViewRuntimeAvailable
+	setupAcknowledged := false
+	if state != nil {
+		profileRoot = windowsinstall.ProfileRoot(state.LocalAppData)
+		if err := windowsinstall.RejectReparse(profileRoot); err != nil {
+			return err
+		}
+		noticePath = filepath.Join(profileRoot, "webview2-privacy-notice")
+		setupAcknowledged = strings.EqualFold(state.Notice, windowsinstall.NoticeDigest(privacyNoticeDE, privacyNoticeEN))
+		runtimeAvailable = windowsinstall.EvergreenAvailable
+	}
+	needsNotice := !setupAcknowledged && !hasCurrentPrivacyNotice(noticePath)
 	if needsNotice {
 		choice, err := showPrivacyDialog()
 		if err != nil {
@@ -50,7 +93,7 @@ func launchRailKeeper() error {
 			return nil
 		}
 	}
-	if !webViewRuntimeAvailable() {
+	if !runtimeAvailable() {
 		choice, err := showRuntimeUnavailableDialog()
 		if err != nil {
 			return err
@@ -64,7 +107,7 @@ func launchRailKeeper() error {
 		// A write failure leaves the notice due again at the next startup.
 		_ = recordPrivacyNotice(noticePath)
 	}
-	return startRailKeeper(directory)
+	return startRailKeeper(directory, profileRoot)
 }
 
 func startInBrowser(directory string) error {

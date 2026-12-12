@@ -90,6 +90,15 @@ RailKeeper hilft dir? Mit einem [Stern auf GitHub](https://github.com/ichwars/Ra
 
 ## Schnellstart
 
+### Windows-Setup
+
+Lade das Windows-x64-Setup aus dem [passenden Release](https://github.com/ichwars/RailKeeper/releases)
+und prüfe die Datei. Wähle Standardbrowser oder RailKeeper-Fenster, dann starte RailKeeper
+im Startmenü. Windows entfernt die Anwendung über **Installierte Apps** und behält den Bestand
+standardmäßig. Bei älteren Releases findest du dort das ZIP.
+[Setup und Datenübernahme](site/de/administration/deployment-configuration.md) ·
+[Updates und Wiederherstellung](site/de/administration/system-operations.md).
+
 ### Windows Standalone (ohne Installation)
 
 Lade das Windows-x64-ZIP aus einem Release herunter, entpacke es vollständig und öffne
@@ -220,15 +229,17 @@ npm run build
 
 Die Produktionslaufzeit stellt das gebaute Frontend aus `frontend/dist` bereit.
 
-Erstelle ein Windows-Standalone-Paket:
+Erstelle auf Windows das Setup mit dem für CI festgelegten Inno-Setup-Compiler:
 
 ```powershell
-.\tools\build_windows_standalone.ps1
+$compiler = (Get-Command ISCC.exe -ErrorAction Stop).Source
+.\tools\build_windows_standalone.ps1 -SetupPayloadOnly
+.\tools\build_windows_setup.ps1 -CompilerPath $compiler -PackageDir dist/windows-standalone/RailKeeper-Windows-Standalone
 ```
 
-Das Skript baut das Frontend, kompiliert `RailKeeper.exe` für Windows x64, weist Benutzerdaten im
-Paketbaum und ZIP zurück und erstellt
-`dist\windows-standalone\RailKeeper-windows-x64-v<version>.zip`.
+Die Skripte prüfen die Anwendungsdateien auf Benutzerdaten und erzeugen
+`dist\windows-setup\RailKeeper-windows-x64-setup-v<version>.exe`. Für ein portables ZIP führe
+nur `build_windows_standalone.ps1` ohne den Schalter aus.
 
 Nützliche lokale Standardwerte:
 
