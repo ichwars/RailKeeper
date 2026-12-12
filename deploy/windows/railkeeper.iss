@@ -30,6 +30,7 @@ SetupIconFile={#RKBrandDir}\railkeeper.ico
 WizardImageFile={#RKBrandDir}\railkeeper-wizard.png
 WizardSmallImageFile={#RKBrandDir}\railkeeper-symbol.png
 WizardStyle=modern
+UninstallDisplayName=RailKeeper
 UninstallDisplayIcon={code:SlotDir}\Start RailKeeper.exe
 VersionInfoVersion={#RKNumericVersion}
 VersionInfoProductName=RailKeeper
