@@ -275,7 +275,8 @@ begin
   if not LoadStringFromFile(NoticeFile, NoticeBytes) then
     RaiseException(CustomMessage('ReadError'));
   NoticePage := CreateOutputMsgMemoPage(ModePage.ID, CustomMessage('PrivacyTitle'),
-    CustomMessage('PrivacyDescription'), CustomMessage('PrivacyHelp'), Utf8Decode(NoticeBytes));
+    CustomMessage('PrivacyDescription'), CustomMessage('PrivacyHelp'), '');
+  NoticePage.RichEditViewer.Lines.Text := Utf8Decode(NoticeBytes);
 
   LegacyPage := CreateInputDirPage(NoticePage.ID, CustomMessage('LegacyTitle'),
     CustomMessage('LegacyDescription'), CustomMessage('LegacyHelp'), False, '');
@@ -297,7 +298,7 @@ end;
 
 function NextButtonClick(PageID: Integer): Boolean;
 begin
-  if PageID = NoticePage.ID then
+  if (PageID = NoticePage.ID) and not WizardSilent then
     NoticeAccepted := True;
   Result := True;
 end;
