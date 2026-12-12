@@ -46,8 +46,11 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $setup -PathType Leaf))
   throw 'The RailKeeper Setup compiler did not produce the expected installer.'
 }
 $setupInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($setup)
-if ($setupInfo.ProductName -cne 'RailKeeper' -or $setupInfo.ProductVersion -cne $version) {
-  throw 'The Setup executable has missing or inconsistent product metadata.'
+# Inno Setup pads the version-resource strings with spaces.
+$productName = ([string]$setupInfo.ProductName).TrimEnd()
+$productVersion = ([string]$setupInfo.ProductVersion).TrimEnd()
+if ($productName -cne 'RailKeeper' -or $productVersion -cne $version) {
+  throw "Unexpected Setup metadata (ProductName='$productName', ProductVersion='$productVersion')."
 }
 if ((Get-AuthenticodeSignature -LiteralPath $setup).Status -ne 'NotSigned') {
   throw 'The Setup Authenticode status does not match the unsigned release policy.'
