@@ -84,6 +84,8 @@ english.LegacyHelp=Leave this field empty to use your current Windows data folde
 german.LegacyHelp=Lass das Feld frei, wenn du den aktuellen Windows-Datenordner verwenden willst. Beende vorher alle RailKeeper-Fenster und Serverkonsolen.
 english.LegacyPath=Old data folder (optional)
 german.LegacyPath=Alter Datenordner (optional)
+english.BrowseLegacy=Browse...
+german.BrowseLegacy=Durchsuchen...
 english.ReadError=Setup could not read the WebView2 privacy information.
 german.ReadError=Setup konnte den WebView2-Datenschutzhinweis nicht lesen.
 english.PathError=Install RailKeeper in the default folder shown by Setup.
@@ -134,7 +136,7 @@ const
 var
   ModePage: TInputOptionWizardPage;
   NoticePage: TOutputMsgMemoWizardPage;
-  LegacyPage: TInputDirWizardPage;
+  LegacyPage: TInputQueryWizardPage;
   DownloadPage: TDownloadWizardPage;
   NewSlot, PreviousVersion, PreviousNotice, NoticeHash, Recovery: String;
   NoticeAccepted, KeepData: Boolean;
@@ -241,11 +243,21 @@ begin
   until not FileOrDirExists(AddBackslash(DefaultProgramDir) + 'versions\' + Result);
 end;
 
+procedure ChooseLegacyFolder(Sender: TObject);
+var
+  Directory: String;
+begin
+  Directory := LegacyPage.Values[0];
+  if BrowseForFolder(CustomMessage('LegacyDescription'), Directory, False) then
+    LegacyPage.Values[0] := Directory;
+end;
+
 procedure InitializeWizard;
 var
   PreviousMode, NoticeFile, RequestedMode: String;
   Previous: TArrayOfString;
   NoticeBytes: AnsiString;
+  BrowseButton: TNewButton;
 begin
   ExtractTemporaryFile('RailKeeper.exe');
   ExtractTemporaryFile('PRIVACY-Windows.de.txt');
@@ -278,9 +290,18 @@ begin
     CustomMessage('PrivacyDescription'), CustomMessage('PrivacyHelp'), '');
   NoticePage.RichEditViewer.Lines.Text := Utf8Decode(NoticeBytes);
 
-  LegacyPage := CreateInputDirPage(NoticePage.ID, CustomMessage('LegacyTitle'),
-    CustomMessage('LegacyDescription'), CustomMessage('LegacyHelp'), False, '');
-  LegacyPage.Add(CustomMessage('LegacyPath'));
+  LegacyPage := CreateInputQueryPage(NoticePage.ID, CustomMessage('LegacyTitle'),
+    CustomMessage('LegacyDescription'), CustomMessage('LegacyHelp'));
+  LegacyPage.Add(CustomMessage('LegacyPath'), False);
+  BrowseButton := TNewButton.Create(LegacyPage.Surface);
+  BrowseButton.Parent := LegacyPage.Surface;
+  BrowseButton.Caption := CustomMessage('BrowseLegacy');
+  BrowseButton.Width := ScaleX(100);
+  BrowseButton.Height := LegacyPage.Edits[0].Height;
+  BrowseButton.Top := LegacyPage.Edits[0].Top;
+  LegacyPage.Edits[0].Width := LegacyPage.Edits[0].Width - BrowseButton.Width - ScaleX(8);
+  BrowseButton.Left := LegacyPage.Edits[0].Left + LegacyPage.Edits[0].Width + ScaleX(8);
+  BrowseButton.OnClick := @ChooseLegacyFolder;
   if PreviousVersion = '' then
     LegacyPage.Values[0] := ExpandConstant('{param:LEGACYDATA|}');
 
