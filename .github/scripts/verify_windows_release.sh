@@ -11,17 +11,17 @@ fail() {
 }
 
 shopt -s nullglob
-packages=("$directory"/RailKeeper-windows-x64-*.zip)
-[[ "${#packages[@]}" == 1 && -s "${packages[0]}" ]] || fail "Exactly one nonempty Windows x64 ZIP is required."
+packages=("$directory"/RailKeeper-windows-x64-setup-*.exe)
+[[ "${#packages[@]}" == 1 && -s "${packages[0]}" ]] || fail "Exactly one nonempty Windows x64 Setup is required."
 package="${packages[0]}"
 name="${package##*/}"
-if [[ "$source_ref" == refs/tags/* && "$name" != "RailKeeper-windows-x64-${source_ref#refs/tags/}.zip" ]]; then
+if [[ "$source_ref" == refs/tags/* && "$name" != "RailKeeper-windows-x64-setup-${source_ref#refs/tags/}.exe" ]]; then
   fail "Windows package filename does not match the release tag."
 fi
 
 digest="$(sha256sum -- "$package")"
 printf '%s  %s\n' "${digest%% *}" "$name" |
-  cmp -s -- - "$directory/checksums.txt" || fail "Windows ZIP does not match checksums.txt."
+  cmp -s -- - "$directory/checksums.txt" || fail "Windows Setup does not match checksums.txt."
 [[ -s "$directory/windows-provenance.jsonl" ]] || fail "Windows build attestation is missing."
 
 gh attestation verify "$package" --bundle "$directory/windows-provenance.jsonl" \

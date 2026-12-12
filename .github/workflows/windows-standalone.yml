@@ -69,20 +69,53 @@ jobs:
         shell: pwsh
         run: .\tools\build_windows_standalone.ps1 -SourceRoot (Resolve-Path $env:SOURCE_DIR)
 
-      - name: Calculate the Windows ZIP SHA-256 checksum
+      - name: Install pinned Inno Setup compiler
+        if: ${{ !inputs.qualification_tag }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $download = Join-Path $env:RUNNER_TEMP 'innosetup-7.1.1-x64.exe'
+          Invoke-WebRequest -Uri 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe' -OutFile $download
+          $expected = '8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0'
+          if ((Get-FileHash -LiteralPath $download -Algorithm SHA256).Hash -ine $expected) {
+            throw 'Inno Setup compiler checksum does not match the reviewed release.'
+          }
+          if ((Get-AuthenticodeSignature -LiteralPath $download).Status -ne 'Valid') {
+            throw 'Inno Setup compiler Authenticode signature is invalid.'
+          }
+          $compilerDir = Join-Path $env:RUNNER_TEMP 'RailKeeper Inno Setup'
+          $process = Start-Process -FilePath $download -ArgumentList @(
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$compilerDir`"") -Wait -PassThru
+          $compiler = Join-Path $compilerDir 'ISCC.exe'
+          if ($process.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $compiler -PathType Leaf)) {
+            throw 'Inno Setup compiler installation failed.'
+          }
+          "INNO_SETUP_COMPILER=$compiler" >> $env:GITHUB_ENV
+
+      - name: Build and verify Windows Setup
+        if: ${{ !inputs.qualification_tag }}
+        shell: pwsh
+        run: |
+          .\tools\build_windows_setup.ps1 -CompilerPath $env:INNO_SETUP_COMPILER -PackageDir dist/windows-standalone/RailKeeper-Windows-Standalone
+          $setups = @(Get-ChildItem -Path 'dist/windows-setup/RailKeeper-windows-x64-setup-*.exe' -File)
+          if ($setups.Count -ne 1) { throw 'Exactly one Windows x64 Setup is required.' }
+          & python -u (Join-Path $PWD 'tools/test_windows_setup.py') $setups[0].FullName
+          if ($LASTEXITCODE -ne 0) { throw 'Native Windows installer qualification failed.' }
+
+      - name: Calculate the Windows Setup SHA-256 checksum
         id: checksum
         if: ${{ !inputs.qualification_tag }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $files = @(Get-ChildItem -Path "dist/windows-standalone/RailKeeper-windows-x64-*.zip" -File)
-          if ($files.Count -ne 1) { throw 'Exactly one Windows x64 ZIP is required.' }
-          $zip = $files[0]
-          $hash = (Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-          "${hash}  $($zip.Name)`n" | Set-Content -LiteralPath (Join-Path $zip.DirectoryName 'checksums.txt') -Encoding ascii -NoNewline
-          "subject=dist/windows-standalone/$($zip.Name)" >> $env:GITHUB_OUTPUT
+          $files = @(Get-ChildItem -Path "dist/windows-setup/RailKeeper-windows-x64-setup-*.exe" -File)
+          if ($files.Count -ne 1) { throw 'Exactly one Windows x64 Setup is required.' }
+          $setup = $files[0]
+          $hash = (Get-FileHash -LiteralPath $setup.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "${hash}  $($setup.Name)`n" | Set-Content -LiteralPath (Join-Path $setup.DirectoryName 'checksums.txt') -Encoding ascii -NoNewline
+          "subject=dist/windows-setup/$($setup.Name)" >> $env:GITHUB_OUTPUT
 
-      - name: Attest Windows ZIP build provenance
+      - name: Attest Windows Setup build provenance
         id: attest
         if: ${{ !inputs.qualification_tag }}
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
@@ -94,7 +127,7 @@ jobs:
         shell: pwsh
         env:
           ATTESTATION_BUNDLE: ${{ steps.attest.outputs.bundle-path }}
-        run: Copy-Item -LiteralPath $env:ATTESTATION_BUNDLE -Destination dist/windows-standalone/windows-provenance.jsonl
+        run: Copy-Item -LiteralPath $env:ATTESTATION_BUNDLE -Destination dist/windows-setup/windows-provenance.jsonl
 
       - name: Upload sanitized qualification reports and screenshots
         if: always()
@@ -107,16 +140,24 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Upload workflow artifact
+      - name: Upload historical ZIP qualification
+        if: inputs.qualification_tag
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: railkeeper-windows-standalone
-          path: |
-            ${{ env.SOURCE_DIR }}/dist/windows-standalone/*.zip
-            dist/windows-standalone/checksums.txt
-            dist/windows-standalone/windows-provenance.jsonl
+          path: ${{ env.SOURCE_DIR }}/dist/windows-standalone/*.zip
           if-no-files-found: error
-          include-hidden-files: true
+
+      - name: Upload Setup evidence
+        if: ${{ !inputs.qualification_tag }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: railkeeper-windows-setup
+          path: |
+            dist/windows-setup/RailKeeper-windows-x64-setup-*.exe
+            dist/windows-setup/checksums.txt
+            dist/windows-setup/windows-provenance.jsonl
+          if-no-files-found: error
           overwrite: true
 
   verify-windows-package:
@@ -134,7 +175,7 @@ jobs:
       - name: Download staged Windows package
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: railkeeper-windows-standalone
+          name: railkeeper-windows-setup
           path: evidence
 
       - name: Verify checksum and source attestation
@@ -148,10 +189,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           shopt -s nullglob
-          packages=(evidence/RailKeeper-windows-x64-*.zip)
+          packages=(evidence/RailKeeper-windows-x64-setup-*.exe)
           name="${packages[0]##*/}"
-          tag="${name#RailKeeper-windows-x64-}"
-          tag="${tag%.zip}"
+          tag="${name#RailKeeper-windows-x64-setup-}"
+          tag="${tag%.exe}"
           if bash .github/scripts/verify_windows_release.sh evidence "refs/tags/$tag" "$GITHUB_SHA"; then
             echo "::error::A branch build was accepted as release-tag evidence."
             exit 1
@@ -175,7 +216,7 @@ jobs:
         with:
           name: railkeeper-windows-verified
           path: |
-            evidence/RailKeeper-windows-x64-*.zip
+            evidence/RailKeeper-windows-x64-setup-*.exe
             evidence/checksums.txt
             evidence/windows-provenance.jsonl
           if-no-files-found: error

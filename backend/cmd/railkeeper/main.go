@@ -29,6 +29,13 @@ var (
 const defaultUpdateCheckURL = "https://api.github.com/repos/ichwars/RailKeeper/releases/latest"
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "windows-install" {
+		if err := runWindowsMaintenance(os.Args[2:]); err != nil {
+			_, _ = fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) > 1 && (os.Args[1] == "version" || os.Args[1] == "--version") {
 		if err := writeVersion(os.Stdout, version, buildinfo.Current()); err != nil {
 			_, _ = fmt.Fprintln(os.Stderr, err)
@@ -82,6 +89,14 @@ func runServer(logger *slog.Logger) (exitErr error) {
 	if err != nil {
 		return fmt.Errorf("runtime configuration failed: %w", err)
 	}
+	closeWindowsRuntime, recordWindowsData, err := prepareWindowsRuntime(&runtimeConfig, baseDir)
+	if err != nil {
+		return fmt.Errorf("prepare Windows runtime: %w", err)
+	}
+	if closeWindowsRuntime != nil {
+		defer closeWindowsRuntime()
+	}
+
 	control, err := openDesktopControl(os.Args[1:], runtimeConfig.WindowsStandalone)
 	if err != nil {
 		return err
@@ -113,8 +128,8 @@ func runServer(logger *slog.Logger) (exitErr error) {
 		return fmt.Errorf("server listen failed: %w", err)
 	}
 	defer func() { _ = listener.Close() }()
-	if control != nil && !addressIsLoopback(listener.Addr()) {
-		return errors.New("desktop control requires a loopback listener")
+	if (control != nil || runtimeConfig.WindowsInstalled) && !addressIsLoopback(listener.Addr()) {
+		return errors.New("Windows Setup and desktop control require a loopback listener")
 	}
 
 	publicURL := env("RAILKEEPER_PUBLIC_URL", "")
@@ -171,6 +186,11 @@ func runServer(logger *slog.Logger) (exitErr error) {
 	}
 	if startupResult.StopBackground != nil {
 		defer startupResult.StopBackground()
+	}
+	if recordWindowsData != nil && startupResult.Database != nil {
+		if err := recordWindowsData(); err != nil {
+			logger.Warn("could not mark the Windows default data folder", "error", err)
+		}
 	}
 	dataDir := startupResult.State.Runtime.DataDir
 	if startupResult.State.SafetyBackupPath != "" {

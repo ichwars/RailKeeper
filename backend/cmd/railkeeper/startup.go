@@ -327,6 +327,7 @@ func buildApplicationHandler(
 		PublicURL:                 options.PublicURL,
 		CookieSecure:              options.CookieSecure,
 		WindowsStandaloneDownload: state.Runtime.WindowsStandalone,
+		WindowsInstalled:          state.Runtime.WindowsInstalled,
 		StorageLocation: api.StorageLocationConfig{
 			DataPath:             paths.DataDir,
 			Mode:                 state.Runtime.StorageMode,

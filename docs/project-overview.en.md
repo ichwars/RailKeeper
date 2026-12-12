@@ -89,6 +89,15 @@ Does RailKeeper help you? Support the project with a [star on GitHub](https://gi
 
 ## Quick Start
 
+### Windows setup
+
+Download Windows x64 setup from the [matching release](https://github.com/ichwars/RailKeeper/releases)
+and verify the file. Choose the default browser or the RailKeeper window, then open RailKeeper
+from the Start menu. Windows **Installed apps** removes the application and keeps data by default.
+Older releases provide a ZIP.
+[Setup and data migration](site/administration/deployment-configuration.md) ·
+[Updates and recovery](site/administration/system-operations.md).
+
 ### Windows Standalone (no installation required)
 
 Download the Windows x64 ZIP from a release, extract it completely, and open

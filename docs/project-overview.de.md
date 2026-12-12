@@ -90,6 +90,15 @@ RailKeeper hilft dir? Mit einem [Stern auf GitHub](https://github.com/ichwars/Ra
 
 ## Schnellstart
 
+### Windows-Setup
+
+Lade das Windows-x64-Setup aus dem [passenden Release](https://github.com/ichwars/RailKeeper/releases)
+und prüfe die Datei. Wähle Standardbrowser oder RailKeeper-Fenster, dann starte RailKeeper
+im Startmenü. Windows entfernt die Anwendung über **Installierte Apps** und behält den Bestand
+standardmäßig. Bei älteren Releases findest du dort das ZIP.
+[Setup und Datenübernahme](site/de/administration/deployment-configuration.md) ·
+[Updates und Wiederherstellung](site/de/administration/system-operations.md).
+
 ### Windows Standalone (ohne Installation)
 
 Lade das Windows-x64-ZIP aus einem Release herunter, entpacke es vollständig und öffne

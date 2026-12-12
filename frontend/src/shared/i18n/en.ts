@@ -306,6 +306,8 @@ export const enTranslations: Record<string, string> = {
     "settings.updates.notChecked": "Not checked yet",
     "settings.updates.decisionTitle": "Version {version} is available.",
     "settings.updates.download": "Download version {version}",
+    "settings.updates.downloadSetup": "Download Windows setup {version}",
+    "settings.updates.downloadSetupHelp": "Quit RailKeeper normally, then run the downloaded installer. Your data and startup mode are retained.",
     "settings.updates.downloadHelp": "This only downloads the ZIP. RailKeeper does not install or replace files.",
     "settings.updates.status.updateAvailable": "Update available",
     "settings.updates.status.current": "current",

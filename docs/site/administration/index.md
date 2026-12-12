@@ -30,6 +30,10 @@ local-first, self-hosted security model.
 
 ## Safe Windows Standalone updates
 
+For releases with an installer, the update check offers the matching setup executable.
+Close RailKeeper before running setup. The ZIP steps below apply to v0.3.0 and older ZIP releases.
+[Setup updates and recovery](system-operations).
+
 The Windows Standalone ZIP contains the application only. It never contains a database, uploads,
 attachments, thumbnails, or backups. By default, persistent data is stored independently from the
 replaceable program folder in `%LOCALAPPDATA%\RailKeeper\data`.

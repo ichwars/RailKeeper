@@ -11,33 +11,35 @@ lastReviewed: 2026-11-01
 
 Choose where your collection will live: a Windows PC or your own server. RailKeeper needs no cloud service. For self-hosted installations, connect to the application in a browser.
 
-## Windows: no additional installation
+## Windows setup
 
-1. Open [GitHub Releases](https://github.com/ichwars/RailKeeper/releases) and download the Windows x64 ZIP for your chosen version.
-   [Code signing policy for Windows](../reference/code-signing-policy)
-2. Extract the entire ZIP into its own application folder.
-3. Open `Start RailKeeper.exe` in File Explorer. Use `start-railkeeper.bat` for older packages.
-4. Create your administrator on first access. There is no default password.
-5. Check the active data folder under **Settings > General > Storage usage**.
+1. Choose your release channel in [GitHub Releases](https://github.com/ichwars/RailKeeper/releases).
+   Download the Windows x64 installer from that release.
+   [Verify the download and signing status](../reference/code-signing-policy).
+2. Run setup and choose **Default browser** or **RailKeeper window with Microsoft WebView2**.
+   Setup installs RailKeeper for your Windows account. The browser option works without WebView2.
+   For the dedicated window, setup shows the privacy information and offers to download
+   the runtime if it is missing.
+3. Open **RailKeeper** in the Start menu. Create your administrator on first use. There is no
+   default password. Check the active path under **Settings > General > Storage usage**.
 
-The default is `%LOCALAPPDATA%\RailKeeper\data`, outside the replaceable application folder. An old `data` folder next to the EXE is migrated according to the [update safety rules](system-operations). Do not combine databases.
+The default data folder is `%LOCALAPPDATA%\RailKeeper\data`. The program is installed separately
+under `%LOCALAPPDATA%\Programs\RailKeeper`. An explicit `RAILKEEPER_DATA_DIR` must be an
+absolute path outside the program and profile folders.
+Use **X** or **Alt+F4** to close the dedicated window. In browser mode, press **Ctrl+C** in the
+server console to shut down. Run the same setup version again to change startup mode.
 
-In packages with WebView2, only `Start RailKeeper.exe` opens the dedicated RailKeeper window.
-`RailKeeper.exe` runs the server. Close the application window with **X** or **Alt+F4**.
-The minimized console closes once RailKeeper has exited.
+### Switch from the ZIP
 
-In packages with the full privacy notice, `Start RailKeeper.exe` shows it offline before
-starting the server or loading WebView2. Your Windows display language sets the initial language.
-You can scroll through the notice and switch between German and English. The ZIP also includes
-`PRIVACY-Windows.de.txt` and `PRIVACY-Windows.en.txt` for direct browser launches via
-`start-railkeeper.bat`.
+Close the ZIP application and back up your data. Setup reuses the existing default data folder.
+For data next to the old executable, select its `data` folder on the migration page.
+The source stays available as a backup. If two data folders differ, setup shows both paths and
+stops the migration. Leave the field empty on the next attempt to use the existing default data.
+You can also configure a separate absolute data path.
 
-Choose **Start in the RailKeeper window**, **Start in the default browser**, or **Cancel**.
-**X** and **Esc** also cancel startup. Both start options use the same data folder. The browser
-option opens the local address in your current Windows default browser and is available even
-if WebView2 is missing. RailKeeper remembers the displayed notice version per Windows account
-when you choose the RailKeeper window and WebView2 is available. If the text changes, the notice
-appears again. For browser-based starts, press **Ctrl+C** in the console to exit.
+Releases predating setup still provide ZIP downloads. Extract the entire ZIP and start
+`Start RailKeeper.exe` or `start-railkeeper.bat` for older packages.
+[Updates, data paths and recovery](system-operations).
 
 ## Docker: on your computer or server
 

@@ -30,6 +30,10 @@ selbst gehostete Sicherheitsmodell von RailKeeper.
 
 ## Sichere Updates unter Windows
 
+Für Releases mit Setup bietet die Updateprüfung die passende Setup-EXE an. Beende RailKeeper
+vor dem Start des Setups. Die folgenden ZIP-Schritte gelten für v0.3.0 und ältere ZIP-Releases.
+[Setup-Update und Wiederherstellung](system-operations).
+
 Das ZIP-Paket von Windows Standalone enthält ausschließlich die Anwendung. Datenbank, Uploads,
 Anhänge, Vorschaubilder und Sicherungen sind niemals enthalten. Dauerhafte Daten liegen
 standardmäßig unabhängig vom austauschbaren Programmordner unter
