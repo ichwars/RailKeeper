@@ -1,6 +1,6 @@
 module railkeeper/tools/windows-resources
 
-go 1.27.4
+go 1.27.5
 
 require github.com/tc-hib/winres v0.3.1
 

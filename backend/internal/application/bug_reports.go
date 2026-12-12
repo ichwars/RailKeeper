@@ -375,7 +375,15 @@ type AgeContactEncryptor struct {
 }
 
 func NewAgeContactEncryptor(recipientText string) (*AgeContactEncryptor, error) {
-	recipient, err := age.ParseX25519Recipient(strings.TrimSpace(recipientText))
+	recipientText = strings.TrimSpace(recipientText)
+	var recipient age.Recipient
+	var err error
+	if strings.HasPrefix(recipientText, "age1pq1") {
+		recipient, err = age.ParseHybridRecipient(recipientText)
+	} else {
+		// Existing installations may still use the X25519 recipient documented before age v1.4.
+		recipient, err = age.ParseX25519Recipient(recipientText) //nolint:staticcheck // Preserve existing configured public keys.
+	}
 	if err != nil {
 		return nil, fmt.Errorf("parse bug report contact recipient: %w", err)
 	}
