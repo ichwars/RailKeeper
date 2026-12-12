@@ -229,15 +229,17 @@ npm run build
 
 Die Produktionslaufzeit stellt das gebaute Frontend aus `frontend/dist` bereit.
 
-Erstelle ein Windows-Standalone-Paket:
+Erstelle auf Windows das Setup mit dem für CI festgelegten Inno-Setup-Compiler:
 
 ```powershell
-.\tools\build_windows_standalone.ps1
+$compiler = (Get-Command ISCC.exe -ErrorAction Stop).Source
+.\tools\build_windows_standalone.ps1 -SetupPayloadOnly
+.\tools\build_windows_setup.ps1 -CompilerPath $compiler -PackageDir dist/windows-standalone/RailKeeper-Windows-Standalone
 ```
 
-Das Skript baut das Frontend, kompiliert `RailKeeper.exe` für Windows x64, weist Benutzerdaten im
-Paketbaum und ZIP zurück und erstellt
-`dist\windows-standalone\RailKeeper-windows-x64-v<version>.zip`.
+Die Skripte prüfen die Anwendungsdateien auf Benutzerdaten und erzeugen
+`dist\windows-setup\RailKeeper-windows-x64-setup-v<version>.exe`. Für ein portables ZIP führe
+nur `build_windows_standalone.ps1` ohne den Schalter aus.
 
 Nützliche lokale Standardwerte:
 

@@ -1,6 +1,7 @@
 param(
   [string]$Version = "",
-  [string]$SourceRoot = (Join-Path $PSScriptRoot "..")
+  [string]$SourceRoot = (Join-Path $PSScriptRoot ".."),
+  [switch]$SetupPayloadOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -127,28 +128,37 @@ try {
 
 Assert-RailKeeperPackageDirectory -PackageDir $packageDir
 
-if (Test-Path -LiteralPath $zipPath) {
-  Remove-Item -LiteralPath $zipPath -Force
+if (-not $SetupPayloadOnly) {
+  if (Test-Path -LiteralPath $zipPath) {
+    Remove-Item -LiteralPath $zipPath -Force
+  }
+  Compress-Archive -Path (Join-Path $packageDir "*") -DestinationPath $zipPath -Force
+  Assert-RailKeeperPackageArchive -ZipPath $zipPath -PackageDir $packageDir
 }
-Compress-Archive -Path (Join-Path $packageDir "*") -DestinationPath $zipPath -Force
-Assert-RailKeeperPackageArchive -ZipPath $zipPath -PackageDir $packageDir
 
 if ($IsWindows) {
-  $extractionRoot = [IO.Directory]::CreateTempSubdirectory("railkeeper-zip-").FullName
-  $extractedPackage = Join-Path $extractionRoot "Moved RailKeeper package"
+  $qualificationRoot = [IO.Directory]::CreateTempSubdirectory("railkeeper-qualification-").FullName
+  $qualificationPackage = Join-Path $qualificationRoot "Moved RailKeeper package"
   try {
-    Expand-Archive -LiteralPath $zipPath -DestinationPath $extractedPackage
-    Assert-RailKeeperExecutableVersion -ExePath (Join-Path $extractedPackage "RailKeeper.exe") -Version $Version
-    Assert-RailKeeperExecutableVersion -ExePath (Join-Path $extractedPackage "Start RailKeeper.exe") -Version $Version -MetadataOnly
+    if ($SetupPayloadOnly) {
+      Copy-Item -LiteralPath $packageDir -Destination $qualificationPackage -Recurse
+    } else {
+      Expand-Archive -LiteralPath $zipPath -DestinationPath $qualificationPackage
+    }
+    Assert-RailKeeperExecutableVersion -ExePath (Join-Path $qualificationPackage "RailKeeper.exe") -Version $Version
+    Assert-RailKeeperExecutableVersion -ExePath (Join-Path $qualificationPackage "Start RailKeeper.exe") -Version $Version -MetadataOnly
     if ($env:GITHUB_ACTIONS -eq "true") {
-      & python -u (Join-Path $PSScriptRoot "test_windows_launcher.py") $extractedPackage | Write-Host
+      & python -u (Join-Path $PSScriptRoot "test_windows_launcher.py") $qualificationPackage | Write-Host
       if ($LASTEXITCODE -ne 0) { throw "Native Windows launcher qualification failed." }
-      & (Join-Path $PSScriptRoot "test_windows_baseline.ps1") -PackageDir $extractedPackage -SourceRoot $repo
+      & (Join-Path $PSScriptRoot "test_windows_baseline.ps1") -PackageDir $qualificationPackage -SourceRoot $repo
     }
   } finally {
-    Remove-Item -LiteralPath $extractionRoot -Recurse -Force
+    Remove-Item -LiteralPath $qualificationRoot -Recurse -Force
   }
 }
 
-Write-Host "Windows Standalone package created:"
-Write-Host $zipPath
+if ($SetupPayloadOnly) {
+  Write-Host "Windows Setup payload verified: $packageDir"
+} else {
+  Write-Host "Windows Standalone package created: $zipPath"
+}

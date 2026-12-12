@@ -65,9 +65,13 @@ jobs:
         working-directory: ${{ env.SOURCE_DIR }}/frontend
         run: npm ci
 
-      - name: Build standalone package
+      - name: Build and verify Windows application files
         shell: pwsh
-        run: .\tools\build_windows_standalone.ps1 -SourceRoot (Resolve-Path $env:SOURCE_DIR)
+        env:
+          QUALIFICATION_TAG: ${{ inputs.qualification_tag }}
+        run: |
+          .\tools\build_windows_standalone.ps1 -SourceRoot (Resolve-Path $env:SOURCE_DIR) `
+            -SetupPayloadOnly:([string]::IsNullOrEmpty($env:QUALIFICATION_TAG))
 
       - name: Install pinned Inno Setup compiler
         if: ${{ !inputs.qualification_tag }}
