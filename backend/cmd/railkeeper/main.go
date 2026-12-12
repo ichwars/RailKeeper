@@ -129,7 +129,7 @@ func runServer(logger *slog.Logger) (exitErr error) {
 	}
 	defer func() { _ = listener.Close() }()
 	if (control != nil || runtimeConfig.WindowsInstalled) && !addressIsLoopback(listener.Addr()) {
-		return errors.New("Windows Setup and desktop control require a loopback listener")
+		return errors.New("a loopback listener is required for Windows Setup and desktop control")
 	}
 
 	publicURL := env("RAILKEEPER_PUBLIC_URL", "")
