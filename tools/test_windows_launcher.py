@@ -60,6 +60,8 @@ get_next_tab_item = api(user, "GetNextDlgTabItem", win.HWND, win.HWND, win.HWND,
 get_window_style = api(user, "GetWindowLongW", win.LONG, win.HWND, ct.c_int)
 get_window_rect = api(user, "GetWindowRect", win.BOOL, win.HWND, ct.POINTER(win.RECT))
 get_dpi = api(user, "GetDpiForWindow", win.UINT, win.HWND)
+system_parameters = api(user, "SystemParametersInfoW", win.BOOL,
+                        win.UINT, win.UINT, win.LPVOID, win.UINT)
 tcp_table = api(ip_helper, "GetExtendedTcpTable", win.DWORD, win.LPVOID, ct.POINTER(win.DWORD),
                 win.BOOL, win.ULONG, win.UINT, win.ULONG)
 assoc_query_string = api(shell, "AssocQueryStringW", win.LONG, win.DWORD, win.DWORD,
@@ -106,6 +108,10 @@ PRIVACY_ICON = 110
 CHOICES = {
     "de": ("Im RailKeeper-Fenster starten", "Im Standardbrowser starten", "Abbrechen"),
     "en": ("Start in the RailKeeper window", "Start in the default browser", "Cancel"),
+}
+SHORT_CHOICES = {
+    "de": ("Eigenes Fenster", "Standardbrowser", "Abbrechen"),
+    "en": ("App window", "Default browser", "Cancel"),
 }
 
 
@@ -195,9 +201,16 @@ def startup_dialog(launcher, address, cache):
     require(not (cache / "RailKeeper" / "WebView2").exists(),
             "WebView2 created a profile before a startup choice.")
     require(not health(address), "RailKeeper started listening before a startup choice.")
+    # Windows can reuse the ID of a parent that exited while its children survived.
+    query = dedent(f"""
+        $parent = Get-CimInstance Win32_Process -Filter "ProcessId = {launcher.pid}"
+        if ($null -eq $parent -or $null -eq $parent.CreationDate) {{ throw 'Launcher creation time unavailable.' }}
+        Get-CimInstance Win32_Process -Filter "ParentProcessId = {launcher.pid}" |
+            Where-Object {{ $null -eq $_.CreationDate -or $_.CreationDate -ge $parent.CreationDate }} |
+            Select-Object -ExpandProperty Name
+    """)
     children = subprocess.check_output(
-        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-         f'Get-CimInstance Win32_Process -Filter "ParentProcessId = {launcher.pid}" | Select-Object -ExpandProperty Name'],
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", query],
         text=True, timeout=20, creationflags=subprocess.CREATE_NO_WINDOW,
     )
     require(not children.strip(), f"Launcher started child processes before a choice: {children}")
@@ -243,7 +256,7 @@ def capture_notice(dialog, locale):
         print(f"Could not capture the {locale} native notice (exit {result.returncode}).")
 
 
-def assert_visible_disclosures(dialog, package):
+def assert_visible_disclosures(dialog, package, *, work_area=None, short_layout=False):
     text = dialog_control(dialog, PRIVACY_TEXT)
     locale = "de" if get_user_ui_language() & 0x3FF == 7 else "en"
     expected = package / f"PRIVACY-Windows.{locale}.txt"
@@ -251,10 +264,12 @@ def assert_visible_disclosures(dialog, package):
             "The startup notice did not match the Windows display language.")
     require(dialog_message(dialog, WM_GETICON, 0) and dialog_message(dialog, WM_GETICON, 1),
             "The startup window did not load the RailKeeper window icons.")
-    icon = dialog_control(dialog, PRIVACY_ICON)
-    require(dialog_message(icon, STM_GETICON), "The application icon is missing from the notice.")
-    require(window_rect(icon).right <= window_rect(dialog_control(dialog, PRIVACY_HEADING)).left,
-            "The application icon overlaps the notice heading.")
+    icon = get_dialog_item(dialog, PRIVACY_ICON)
+    require(icon and dialog_message(icon, STM_GETICON), "The application icon is missing from the notice.")
+    require(bool(is_visible(icon)) != short_layout, "The inline icon visibility does not match the layout.")
+    if not short_layout:
+        require(window_rect(icon).right <= window_rect(dialog_control(dialog, PRIVACY_HEADING)).left,
+                "The application icon overlaps the notice heading.")
     style = get_window_style(text, GWL_STYLE)
     require(style & (ES_READONLY | WS_VSCROLL) == ES_READONLY | WS_VSCROLL,
             "The notice text must be read-only and vertically scrollable.")
@@ -266,9 +281,27 @@ def assert_visible_disclosures(dialog, package):
     button_types = {get_window_style(action, GWL_STYLE) & BS_TYPEMASK for action in actions}
     button_bounds = [window_rect(action) for action in actions]
     button_sizes = {(bounds.right - bounds.left, bounds.bottom - bounds.top) for bounds in button_bounds}
-    require(len(button_types) == len(button_sizes) == len({bounds.top for bounds in button_bounds}) == 1,
-            "Cancel and both startup choices must use the same button style and size in one row.")
+    require(len(button_types) == len(button_sizes) == 1,
+            "Cancel and both startup choices must use the same button style and size.")
+    cancel, browser, window = reversed(button_bounds)
+    if work_area and not short_layout:
+        require(cancel.left == browser.left == window.left and
+                cancel.bottom < browser.top and browser.bottom < window.top,
+                "The three narrow-layout actions are not stacked without overlap.")
+    else:
+        require(cancel.top == browser.top == window.top,
+                "The default layout did not keep the three actions in one row.")
     bounds = window_rect(dialog)
+    if work_area:
+        require(work_area.left <= bounds.left < bounds.right <= work_area.right and
+                work_area.top <= bounds.top < bounds.bottom <= work_area.bottom,
+                "The compact dialog does not fit in the available work area.")
+    heading = get_dialog_item(dialog, PRIVACY_HEADING)
+    require(bool(is_visible(heading)) != short_layout, "The heading visibility does not match the layout.")
+    if short_layout:
+        notice_bounds = window_rect(text)
+        require(notice_bounds.bottom - notice_bounds.top >= 80 * get_dpi(dialog) // 96,
+                "The short layout leaves too little room to read the notice.")
     for action in actions:
         button = window_rect(action)
         require(bounds.left < button.left < button.right < bounds.right and
@@ -279,15 +312,17 @@ def assert_visible_disclosures(dialog, package):
         require(dialog_message(language, CB_SETCURSEL, index) == index,
                 f"The {locale} language choice was unavailable.")
         dialog_message(dialog, WM_COMMAND, PRIVACY_LANGUAGE | (CBN_SELCHANGE << 16), language)
-        require(control_text(dialog_control(dialog, PRIVACY_HEADING)) ==
-                ("RailKeeper starten" if locale == "de" else "Start RailKeeper"),
-                f"The {locale} startup heading was not visible.")
+        if not short_layout:
+            require(control_text(heading) == ("RailKeeper starten" if locale == "de" else "Start RailKeeper"),
+                    f"The {locale} startup heading was not visible.")
         notice = (package / f"PRIVACY-Windows.{locale}.txt").read_text(encoding="utf-8").rstrip("\n")
         require(control_text(text).replace("\r\n", "\n") == notice,
                 f"The visible {locale} notice differs from the full offline ZIP text.")
-        require(tuple(map(control_text, actions)) == CHOICES[locale],
+        labels = SHORT_CHOICES if short_layout else CHOICES
+        require(tuple(map(control_text, actions)) == labels[locale],
                 f"The {locale} notice did not show all startup choices.")
-        capture_notice(dialog, locale)
+        prefix = "short-" if short_layout else "compact-" if work_area else ""
+        capture_notice(dialog, prefix + locale)
         before = dialog_message(text, EM_GETFIRSTVISIBLELINE)
         dialog_message(text, EM_SCROLL, SB_PAGEDOWN)
         require(dialog_message(text, EM_GETFIRSTVISIBLELINE) > before,
@@ -378,13 +413,14 @@ def ready_default_browser(browser, cache):
                     winreg.SetValueEx(key, policy_name, 0, kind, value)
 
 
-def assert_privacy_cancellation(package, address, data, cache, receipt, *, action, check_text=False):
+def assert_privacy_cancellation(package, address, data, cache, receipt, *, action,
+                                check_text=False, work_area=None, short_layout=False):
     previous = receipt.read_bytes() if receipt.exists() else None
     with subprocess.Popen([str(package / "Start RailKeeper.exe")], cwd=data) as launcher:
         try:
             dialog = startup_dialog(launcher, address, cache)
             if check_text:
-                assert_visible_disclosures(dialog, package)
+                assert_visible_disclosures(dialog, package, work_area=work_area, short_layout=short_layout)
             message, value = {"Cancel": (WM_COMMAND, CANCEL_START),
                               "X": (WM_CLOSE, 0), "Escape": (WM_KEYDOWN, VK_ESCAPE)}[action]
             target = dialog_control(dialog, PRIVACY_TEXT) if action == "Escape" else dialog
@@ -640,6 +676,26 @@ def assert_batch_failure_returns_to_prompt(package, working_dir):
     print("The batch launcher returned exit code 1 and restored the calling Command Prompt's directory.")
 
 
+def assert_compact_privacy_dialog(package, data, cache, receipt):
+    if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+        return
+    original = win.RECT()
+    require_win32(system_parameters(0x0030, 0, ct.byref(original), 0), "Read the runner work area")
+    try:
+        for height in (390, 235):
+            small = win.RECT(original.left, original.top, min(original.left + 500, original.right),
+                             min(original.top + height, original.bottom))
+            require_win32(system_parameters(0x002f, 0, ct.byref(small), 0), "Set a smaller runner work area")
+            actual = win.RECT()
+            require_win32(system_parameters(0x0030, 0, ct.byref(actual), 0), "Read the smaller runner work area")
+            require(bytes(actual) == bytes(small), "Windows did not apply the requested work area.")
+            assert_privacy_cancellation(package, use_isolated_address(), data, cache, receipt,
+                                        action="Escape", check_text=True, work_area=actual, short_layout=height == 235)
+            print(f"Both notices fit the 500 × {height} runner work area.")
+    finally:
+        require_win32(system_parameters(0x002f, 0, ct.byref(original), 0), "Restore the runner work area")
+
+
 def use_isolated_address():
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
@@ -662,6 +718,8 @@ def main():
         os.environ["RAILKEEPER_DATA_DIR"] = str(data)
         address = use_isolated_address()
         assert_privacy_cancellation(package, address, data, cache, receipt, action="Cancel", check_text=True)
+        assert_compact_privacy_dialog(package, data, cache, receipt)
+        address = use_isolated_address()
         receipt.write_bytes(b"1\n")
         assert_privacy_cancellation(package, address, data, cache, receipt, action="X")
         receipt.write_bytes(b"invalid")
