@@ -120,13 +120,12 @@ func windowsMaintenance(ctx context.Context, operation string, args []string) (s
 		if err := startup.ValidateWindowsTree(windowsinstall.ProgramRoot(local)); err != nil {
 			return "", err
 		}
-		if err := startup.RemoveInstalledProfile(local); err != nil {
-			return "", err
-		}
 		if args[0] == "delete" {
-			return "", startup.RemoveManagedWindowsData(local)
+			if err := startup.RemoveManagedWindowsData(local); err != nil {
+				return "", err
+			}
 		}
-		return "", nil
+		return "", startup.RemoveInstalledProfile(local)
 	default:
 		return "", fmt.Errorf("unknown RailKeeper Windows maintenance operation %q", operation)
 	}
