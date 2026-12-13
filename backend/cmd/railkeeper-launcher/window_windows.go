@@ -100,8 +100,8 @@ type desktopWindow struct {
 	closeRequest uintptr
 }
 
-func startRailKeeper(directory string) error {
-	profile, err := webViewProfile()
+func startRailKeeper(directory, profileRoot string) error {
+	profile, err := webViewProfile(profileRoot)
 	if err != nil {
 		return err
 	}

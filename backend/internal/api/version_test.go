@@ -150,6 +150,7 @@ func TestSelectTrustedWindowsPackage(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			got := selectTrustedWindowsPackage(
 				test.enabled,
+				false,
 				test.updateURL,
 				"v0.2.0",
 				"v0.2.0",
@@ -167,6 +168,25 @@ func TestSelectTrustedWindowsPackage(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestSelectTrustedWindowsSetup(t *testing.T) {
+	const (
+		updateURL = "https://api.github.com/repos/ichwars/RailKeeper/releases"
+		tag       = "v0.3.1-beta.10"
+		name      = "RailKeeper-windows-x64-setup-" + tag + ".exe"
+		download  = "https://github.com/ichwars/RailKeeper/releases/download/" + tag + "/" + name
+	)
+	assets := []updateReleaseAsset{{Name: name, BrowserDownloadURL: download}}
+	if got := selectTrustedWindowsPackage(true, true, updateURL, tag, tag, assets); got == nil || got.Kind != "setup" || got.URL != download {
+		t.Fatalf("expected trusted setup, got %#v", got)
+	}
+	if got := selectTrustedWindowsPackage(true, false, updateURL, tag, tag, assets); got != nil {
+		t.Fatalf("ZIP clients must fall back to the release link, got %#v", got)
+	}
+	if got := selectTrustedWindowsPackage(true, true, updateURL, tag, "v0.3.1-beta.9", assets); got != nil {
+		t.Fatalf("an inconsistent tag must be rejected, got %#v", got)
 	}
 }
 
@@ -349,11 +369,5 @@ func TestReleaseListURLConvertsGithubLatestEndpoint(t *testing.T) {
 	want := "https://api.github.com/repos/ichwars/RailKeeper/releases"
 	if got != want {
 		t.Fatalf("releaseListURL() = %q, want %q", got, want)
-	}
-}
-
-func TestCompareVersionStringsTreatsReleaseNewerThanSamePrerelease(t *testing.T) {
-	if compareVersionStrings("v0.3.0-beta.1", "v0.3.0") >= 0 {
-		t.Fatal("expected final release to be newer than matching prerelease")
 	}
 }

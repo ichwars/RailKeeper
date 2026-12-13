@@ -8,11 +8,11 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"regexp"
 	"strings"
 	"time"
 
 	"railkeeper/backend/internal/buildinfo"
+	"railkeeper/backend/internal/releaseversion"
 )
 
 type versionInfoResponse struct {
@@ -33,6 +33,7 @@ type windowsPackageResponse struct {
 	Version string `json:"version"`
 	Name    string `json:"name"`
 	URL     string `json:"url"`
+	Kind    string `json:"kind,omitempty"`
 }
 
 type updateReleaseResponse struct {
@@ -117,12 +118,13 @@ func (a *App) versionInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if compareVersionStrings(response.LatestVersion, a.version) > 0 {
+	if releaseversion.Compare(response.LatestVersion, a.version) > 0 {
 		response.UpdateAvailable = true
 		response.Status = "update_available"
 		response.Message = "Eine neuere RailKeeper-Version ist verfügbar."
 		response.WindowsPackage = selectTrustedWindowsPackage(
 			a.windowsStandaloneDownload,
+			a.windowsInstalled,
 			updateURL,
 			response.LatestVersion,
 			release.TagName,
@@ -250,6 +252,7 @@ func firstUpdateVersion(values ...string) string {
 
 func selectTrustedWindowsPackage(
 	enabled bool,
+	installed bool,
 	updateURL string,
 	version string,
 	tagName string,
@@ -261,10 +264,13 @@ func selectTrustedWindowsPackage(
 
 	normalizedVersion := strings.TrimPrefix(strings.TrimSpace(version), "v")
 	tagName = strings.TrimSpace(tagName)
-	if normalizedVersion == "" || tagName == "" {
+	if !releaseversion.Valid(normalizedVersion) || tagName != "v"+normalizedVersion {
 		return nil
 	}
-	expectedName := fmt.Sprintf("RailKeeper-windows-x64-v%s.zip", normalizedVersion)
+	expectedName, kind := fmt.Sprintf("RailKeeper-windows-x64-%s.zip", tagName), "zip"
+	if installed {
+		expectedName, kind = fmt.Sprintf("RailKeeper-windows-x64-setup-%s.exe", tagName), "setup"
+	}
 	for _, asset := range assets {
 		if strings.TrimSpace(asset.Name) != expectedName {
 			continue
@@ -277,6 +283,7 @@ func selectTrustedWindowsPackage(
 			Version: strings.TrimSpace(version),
 			Name:    expectedName,
 			URL:     assetURL,
+			Kind:    kind,
 		}
 	}
 	return nil
@@ -294,7 +301,8 @@ func isTrustedRailKeeperReleaseAPI(rawURL string) bool {
 
 func isTrustedRailKeeperAssetURL(rawURL, tagName, expectedName string) bool {
 	parsed, err := url.Parse(rawURL)
-	if err != nil || parsed.Scheme != "https" || parsed.Host != "github.com" {
+	if err != nil || parsed.Scheme != "https" || parsed.Host != "github.com" ||
+		parsed.User != nil || parsed.RawQuery != "" || parsed.ForceQuery || parsed.Fragment != "" {
 		return false
 	}
 	segments := strings.Split(strings.Trim(parsed.EscapedPath(), "/"), "/")
@@ -305,78 +313,4 @@ func isTrustedRailKeeperAssetURL(rawURL, tagName, expectedName string) bool {
 	assetTag, tagErr := url.PathUnescape(segments[4])
 	assetName, nameErr := url.PathUnescape(segments[5])
 	return tagErr == nil && nameErr == nil && assetTag == tagName && assetName == expectedName
-}
-
-func compareVersionStrings(latest, current string) int {
-	latestParts := numericVersionParts(latest)
-	currentParts := numericVersionParts(current)
-	if len(latestParts) == 0 || len(currentParts) == 0 {
-		return strings.Compare(strings.TrimSpace(latest), strings.TrimSpace(current))
-	}
-
-	length := len(latestParts)
-	if len(currentParts) > length {
-		length = len(currentParts)
-	}
-	for i := 0; i < length; i++ {
-		var left, right int
-		if i < len(latestParts) {
-			left = latestParts[i]
-		}
-		if i < len(currentParts) {
-			right = currentParts[i]
-		}
-		if left > right {
-			return 1
-		}
-		if left < right {
-			return -1
-		}
-	}
-	latestPrerelease := versionPrerelease(latest)
-	currentPrerelease := versionPrerelease(current)
-	if latestPrerelease != "" && currentPrerelease == "" {
-		return -1
-	}
-	if latestPrerelease == "" && currentPrerelease != "" {
-		return 1
-	}
-	if latestPrerelease != "" || currentPrerelease != "" {
-		return strings.Compare(latestPrerelease, currentPrerelease)
-	}
-	return 0
-}
-
-func numericVersionParts(value string) []int {
-	cleaned := versionCore(value)
-	matches := regexp.MustCompile(`\d+`).FindAllString(cleaned, -1)
-	parts := make([]int, 0, len(matches))
-	for _, match := range matches {
-		var part int
-		if _, err := fmt.Sscanf(match, "%d", &part); err == nil {
-			parts = append(parts, part)
-		}
-	}
-	return parts
-}
-
-func versionCore(value string) string {
-	cleaned := strings.TrimPrefix(strings.TrimSpace(value), "v")
-	if index := strings.IndexAny(cleaned, "-+"); index >= 0 {
-		return cleaned[:index]
-	}
-	return cleaned
-}
-
-func versionPrerelease(value string) string {
-	cleaned := strings.TrimPrefix(strings.TrimSpace(value), "v")
-	start := strings.Index(cleaned, "-")
-	if start < 0 {
-		return ""
-	}
-	prerelease := cleaned[start+1:]
-	if end := strings.Index(prerelease, "+"); end >= 0 {
-		prerelease = prerelease[:end]
-	}
-	return prerelease
 }

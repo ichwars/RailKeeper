@@ -31,7 +31,7 @@ describe("StorageLocationPanel", () => {
     render(<StorageLocationPanel />);
 
     expect(await screen.findAllByText(standaloneInfo.dataPath)).not.toHaveLength(0);
-    expect(screen.getByText("Windows Standalone (ohne Installation)")).toBeInTheDocument();
+    expect(screen.getByText("Lokaler Windows-Datenordner")).toBeInTheDocument();
     expect(screen.getByText(standaloneInfo.migrationReceipt!.sourcePath)).toBeInTheDocument();
     expect(screen.getAllByText(standaloneInfo.migrationReceipt!.targetPath)).not.toHaveLength(0);
 

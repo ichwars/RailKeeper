@@ -25,7 +25,7 @@ state = json.loads(state_path.read_text())
 repo = 'ichwars/RailKeeper'
 tag = 'v' + fixture['version']
 sha = os.environ['RELEASE_SHA']
-zip_name = f'RailKeeper-windows-x64-{tag}.zip'
+setup_name = f'RailKeeper-windows-x64-setup-{tag}.exe'
 
 if args[0] == 'api':
     route = next(arg for arg in args if arg.startswith('repos/'))
@@ -62,15 +62,16 @@ elif args[:2] == ['run', 'download']:
     directory = Path(args[args.index('--dir') + 1])
     payload = b'Test Windows package'
     if fixture['package'] != 'missing':
-        (directory / zip_name).write_bytes(payload)
+        filename = 'RailKeeper-windows-x64-' + tag + '.zip' if fixture['package'] == 'zip-only' else setup_name
+        (directory / filename).write_bytes(payload)
     digest = hashlib.sha256(payload).hexdigest()
     if fixture['package'] == 'bad-hash':
         digest = '0' * 64
-    (directory / 'checksums.txt').write_text(f'{digest}  {zip_name}\n')
+    (directory / 'checksums.txt').write_text(f'{digest}  {setup_name}\n')
     if fixture['package'] != 'missing-bundle':
         (directory / 'windows-provenance.jsonl').write_text('{}\n')
 elif args[:2] == ['attestation', 'verify']:
-    assert Path(args[2]).name == zip_name and Path(args[2]).is_file()
+    assert Path(args[2]).name == setup_name and Path(args[2]).is_file()
     assert Path(args[args.index('--bundle') + 1]).is_file()
     assert args[args.index('--repo') + 1] == repo
     assert args[args.index('--signer-workflow') + 1] == repo + '/.github/workflows/windows-standalone.yml'
@@ -82,8 +83,9 @@ elif args[:2] == ['attestation', 'verify']:
         sys.exit(1)
 elif args[:2] == ['release', 'create']:
     assert args[2] == tag and '--verify-tag' in args
-    assert Path(args[3]).name == zip_name and Path(args[3]).is_file()
+    assert Path(args[3]).name == setup_name and Path(args[3]).is_file()
     assert Path(args[4]).name == 'checksums.txt' and Path(args[4]).is_file()
+    assert Path(args[5]).name == 'windows-provenance.jsonl' and Path(args[5]).is_file()
     assert 'attest' in state['events']
     notes_path = args[args.index('--notes-file') + 1]
     state['release'] = {'args': args, 'notes': Path(notes_path).read_text()}
@@ -188,7 +190,7 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertEqual(state['events'], ['windows', 'download', 'attest', 'release', 'docker'])
 
     def test_missing_or_unverified_windows_evidence_blocks_release(self):
-        for settings in ({'package': 'missing'}, {'package': 'bad-hash'}, {'package': 'missing-bundle'},
+        for settings in ({'package': 'missing'}, {'package': 'zip-only'}, {'package': 'bad-hash'}, {'package': 'missing-bundle'},
                          {'valid_attestation': False}, {'windows_sha': OTHER_SHA}, {'windows_result': 'failure'}):
             with self.subTest(settings=settings):
                 result, state = self.run_release(**settings)

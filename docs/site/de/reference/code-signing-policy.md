@@ -4,102 +4,45 @@ description: Richtlinie zur Freigabe, Signierung und Prüfung von RailKeeper fü
 audience: reference
 status: development
 reviewedVersion: main
-lastReviewed: 2026-12-04
+lastReviewed: 2026-12-12
 ---
 
 # Signaturrichtlinie für Windows
 
-> **Aktueller Stand.** Die veröffentlichten Windows-Pakete sind unsigniert. RailKeeper
-> sieht die kostenlose Codesignierung über SignPath.io mit Zertifikat der SignPath Foundation vor.
-> Voraussetzung sind die Aufnahme und die technische Freischaltung.
+> **Aktueller Stand.** Die Code-Signierung ist ausgesetzt. Die Windows-Downloads
+> von RailKeeper sind unsigniert. Der jeweilige Release nennt den Status seines Downloads.
 
-## Welche Dateien werden signiert?
+## Download prüfen
 
-Für die Signierung sind `RailKeeper.exe` und `Start RailKeeper.exe` im offiziellen
-Windows-x64-Standalone-ZIP vorgesehen. Der Workflow **Windows Standalone Package** baut
-beide aus dem geprüften Release-Tag des öffentlichen Repositories `ichwars/RailKeeper`
-auf GitHub-gehosteten Runnern. Die Paketprüfung gleicht Produktname und Produktversion
-mit dem Paket und dem Release-Tag ab.
-[Quellcode](https://github.com/ichwars/RailKeeper) ·
-[Windows-Build-Workflow](https://github.com/ichwars/RailKeeper/blob/main/.github/workflows/windows-standalone.yml)
+Das Windows-Setup stammt aus dem geprüften Release-Tag. Der Windows-Build erzeugt
+`checksums.txt` und eine GitHub-Build-Attestierung für die endgültige Setup-EXE.
+Vergleiche vor dem Start SHA-256 und prüfe bei Bedarf den Quellstand.
+[Prüfbefehle](../administration/system-operations) · [GitHub-Releases](https://github.com/ichwars/RailKeeper/releases)
 
-## Wer prüft und gibt frei?
-
-| Aufgabe | Zuständigkeit |
-| --- | --- |
-| Autor mit Commit-Recht | `@ichwars` ist der in `CODEOWNERS` benannte Maintainer. |
-| Review | `@ichwars` prüft Beiträge. Beiträge von Personen ohne Commit-Recht benötigen vor der Übernahme ein Review durch ein zuständiges Teammitglied. |
-| Manuelle Signaturfreigabe | `@ichwars` erteilt die Signaturfreigabe. Jede Signaturanfrage erfordert eine Freigabe für den konkreten Release-Build. |
-
-Mehrfaktor-Authentifizierung ist für die beteiligten Konten auf GitHub und bei SignPath
-verbindlich. Vor der ersten Signierung wird die Einrichtung bei SignPath geprüft.
-[Zuständigkeiten im Repository](https://github.com/ichwars/RailKeeper/blob/main/.github/CODEOWNERS) ·
-[Bedingungen der SignPath Foundation](https://signpath.org/terms)
-
-## Ablauf vom Build zum Download
-
-1. Die Freigabeperson prüft Tag, Quell-Commit, erfolgreichen Build-Lauf und das dazugehörige
-   Workflow-Artefakt und genehmigt die Signaturanfrage manuell.
-2. Beide EXE-Dateien erhalten nach der letzten Ressourcenänderung Authenticode-Signaturen
-   mit Zeitstempel. Die Signaturkonfiguration prüft den Produktnamen `RailKeeper` und
-   dieselbe Produktversion für beide Dateien. Danach entstehen das ZIP, seine Prüfsumme
-   und die Build-Attestierung.
-3. Die Paketprüfung gleicht Version und erwarteten Herausgeber ab. Die zugehörigen Release-Notizen
-   nennen den Herausgeber aus dem Zertifikat und verlinken die verfügbaren Nachweise.
-   [GitHub-Releases](https://github.com/ichwars/RailKeeper/releases)
-
-Nach Aufnahme und Aktivierung erscheint auf der Start- und Downloadseite der Hinweis
-„Free code signing provided by SignPath.io, certificate by SignPath Foundation“.
-[GitHub-Integration von SignPath](https://docs.signpath.io/trusted-build-systems/github)
-
-## Einen signierten Download prüfen
-
-Bei Releases, die ausdrücklich als signiert gekennzeichnet sind, vergleiche zuerst den
-SHA-256-Wert des ZIPs mit `checksums.txt` des zugehörigen Releases. Entpacke das ZIP und
-prüfe in PowerShell beide Signaturen. Erwartet werden jeweils der Status `Valid` und
-der in den Release-Notizen genannte Herausgeber.
-
-```powershell
-Get-AuthenticodeSignature -LiteralPath '.\RailKeeper.exe', '.\Start RailKeeper.exe' |
-  Select-Object Path, Status, @{Name='Herausgeber'; Expression={$_.SignerCertificate.Subject}}
-```
-
-Bei einer Abweichung lass die Datei geschlossen und nutze den privaten Meldeweg.
-[Sicherheitsmeldungen](https://github.com/ichwars/RailKeeper/security/policy)
+Windows kann bei einem unsignierten Download oder beim Start warnen. Smart App Control oder
+die Richtlinie eines verwalteten Geräts kann die Ausführung sperren. Die Prüfnachweise
+erlauben die Prüfung von Inhalt und Herkunft. Windows wendet seine eigene Ausführungsrichtlinie an.
+[Microsoft zu SmartScreen](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation)
 
 ## Datenschutzhinweise zu externen Verbindungen
 
-### Erster Start unter Windows
+### Startart unter Windows
 
-`Start RailKeeper.exe` zeigt beim ersten Start die vollständigen Datenschutzhinweise
-in einem nativen, offline lesbaren Dialog, bevor der RailKeeper-Server oder WebView2
-startet. Der Text lässt sich scrollen und im Sprachauswahlfeld zwischen Deutsch und
-Englisch umschalten. Dieselben Texte liegen als `PRIVACY-Windows.de.txt` und
-`PRIVACY-Windows.en.txt` im ZIP. Die im Hinweis aufgeführten Webadressen dienen zum
-Nachlesen. Die Anzeige des Hinweises ruft sie nicht ab. Beim direkten Browserstart
-per `start-railkeeper.bat` kannst du die mitgelieferten Textdateien vor dem Start
-lesen.
+Das Windows-Setup bietet den **Standardbrowser** oder ein **RailKeeper-Fenster mit WebView2**.
+Der Browserpfad verwendet den eingestellten Browser. Im eigenen Fenster verwendet RailKeeper
+die Microsoft Edge WebView2 Evergreen Runtime. Der Setup-Assistent zeigt die Hinweise vor
+der Nutzung des Fensters oder einem ausdrücklich gewählten Microsoft-Download. Bei einer
+neuen Textfassung sind die Hinweise erneut zu bestätigen. Beide Startarten verwenden
+denselben lokalen Datenordner.
 
-Im Dialog stehen drei gleich gestaltete Schaltflächen zur Wahl:
-**Abbrechen**, **Im Standardbrowser starten** und **Im RailKeeper-Fenster starten**.
-**Abbrechen**, **X** und **Esc** schließen den Dialog, bevor der Server oder WebView2
-startet. Beide Startarten verwenden denselben Datenordner. Der Browserweg öffnet
-die lokale RailKeeper-Adresse im eingestellten Windows-Standardbrowser, ohne eine
-RailKeeper-eigene WebView2-Instanz zu starten. Für den Browser gelten dessen
-Datenschutzeinstellungen. Fehlt die Runtime, bietet der Starter den Browserweg
-und einen Link zum Microsoft-Download an.
-
-Bei Wahl des RailKeeper-Fensters und verfügbarer Runtime speichert der Starter die
-angezeigte Textfassung lokal pro Windows-Konto, außerhalb der Datenbank und des
-Backups. Fehlt der Eintrag, ist er ungültig oder enthält er eine ältere Textfassung,
-erscheint der Hinweis erneut. Browserwahl und Abbruch ändern den Eintrag nicht.
-[Windows-Start im Handbuch](../administration/deployment-configuration)
+Bei älteren ZIP-Releases zeigt `Start RailKeeper.exe` den offline lesbaren Hinweis beim
+ersten Start. Die Textdateien liegen auch im ZIP.
+[Windows-Installation und ZIP-Wechsel](../administration/deployment-configuration)
 
 ### Welche Verbindungen entstehen?
 
-- **WebView2, Diagnosedaten und SmartScreen.** `Start RailKeeper.exe` verwendet die auf dem PC
-  vorhandene Microsoft Edge WebView2 Evergreen Runtime für das Programmfenster. Die Runtime wird
-  separat bereitgestellt und vom Starter nicht installiert. Microsoft erhebt erforderliche Diagnosedaten,
+- **WebView2, Diagnosedaten und SmartScreen.** `Start RailKeeper.exe` verwendet die Microsoft Edge WebView2 Evergreen Runtime für das Programmfenster. Das Setup bietet
+  bei Bedarf die Installation von Microsoft an. Microsoft erhebt erforderliche Diagnosedaten,
   auch wenn optionale Diagnosedaten in Windows ausgeschaltet sind. Optionale Diagnosedaten
   steuerst du unter **Einstellungen > Datenschutz und Sicherheit > Diagnose und Feedback** in Windows 11.
   Bei einem Absturz der Runtime können Absturzdaten an Microsoft gesendet werden.
@@ -113,7 +56,7 @@ erscheint der Hinweis erneut. Browserwahl und Abbruch ändern den Eintrag nicht.
   installierte Version lokal. Erst **Jetzt prüfen** ruft öffentliche Release-Daten von der
   konfigurierten Updatequelle ab. Standardmäßig sendet der Server einen HTTPS-GET
   ohne Request-Body an die GitHub-API. Bei aktivierter Beta-Option ruft er die Release-Liste ab.
-  Wenn du einen Download auswählst, lädt der Browser das ZIP direkt von GitHub.
+  Wenn du einen Download auswählst, lädt der Browser die passende Datei direkt von GitHub.
   [Updates und Betrieb](../administration/system-operations) ·
   [Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 - **Artikelsuche.** Bei einer allgemeinen Artikelsuche verarbeitet RailKeeper die Suchangaben,
@@ -152,15 +95,16 @@ Die Angaben zu möglichen WebView2-Diagnosedaten stammen von Microsoft.
 
 ## RailKeeper entfernen
 
-1. Prüfe unter **Einstellungen > Allgemein** den aktiven Datenordner. Wenn du deine Daten
-   behalten möchtest, speichere ein Backup außerhalb des Programmordners.
-2. Beende RailKeeper mit **X** im Programmfenster oder beim Browserstart mit
-   **Strg+C** in der Konsole. Lösche dann den entpackten Programmordner. Liegt ein Datenordner
-   darin, verschiebe oder sichere ihn vorher.
-3. Der separate Datenordner liegt standardmäßig unter `%LOCALAPPDATA%\RailKeeper\data`.
-   Lösche ihn oder den von dir gewählten Datenordner nur, wenn du die lokalen Daten entfernen möchtest.
-   Unter `%LOCALAPPDATA%\RailKeeper\WebView2` liegen die Fensterprofile für RailKeeper.
-   Lösche diesen Ordner nur, wenn du alle RailKeeper-Fensterprofile dieses Windows-Kontos
-   entfernen möchtest. Lösche bei Bedarf auch die Datei
-   `%LOCALAPPDATA%\RailKeeper\webview2-privacy-notice`, um den lokalen Hinweisstatus zu entfernen.
-   Die gemeinsam genutzte Microsoft WebView2 Runtime kann installiert bleiben.
+Beende RailKeeper über **X** im RailKeeper-Fenster oder **Strg+C** in der Serverkonsole.
+Öffne **Einstellungen > Apps > Installierte Apps > RailKeeper > Deinstallieren**. Das Setup
+entfernt Programmdateien, Verknüpfungen und das eigene WebView2-Profil. Der Standardbestand
+unter `%LOCALAPPDATA%\RailKeeper\data` bleibt standardmäßig erhalten. Die interaktive
+Deinstallation bietet bei eindeutiger Zuordnung an, diesen Ordner zu löschen, und zeigt
+den Pfad an. Lege Sicherungen, die du behalten willst, außerhalb dieses Ordners ab.
+
+Wenn vorhanden, fragt der Assistent separat nach den WebView2-Profilen früherer ZIP-Versionen
+mit ihrer Datenschutzbestätigung und den vom Setup angelegten Wiederherstellungskopien.
+Manuell im Wiederherstellungsordner abgelegte Dateien, abweichende Datenordner und die
+gemeinsam genutzte Microsoft-WebView2-Runtime bleiben erhalten. Für ein
+älteres, entpacktes ZIP gilt der Pfad unter **Einstellungen > Allgemein > Speichernutzung**.
+Dort kannst du nach dem Beenden und Sichern den entpackten Programmordner selbst entfernen.

@@ -3,9 +3,6 @@ package main
 import (
 	"errors"
 	"fmt"
-	"image"
-	"image/draw"
-	"image/png"
 	"io"
 	"os"
 	"path/filepath"
@@ -19,12 +16,20 @@ import (
 
 var releaseVersion = regexp.MustCompile(`^[0-9]+(\.[0-9]+){2,3}(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$`)
 
+var iconSizes = []int{256, 64, 48, 32, 16}
+
 func main() {
 	if len(os.Args) != 5 {
-		fmt.Fprintln(os.Stderr, "usage: windows-resources VERSION ICON.png INPUT.exe OUTPUT.exe")
+		fmt.Fprintln(os.Stderr, "usage: windows-resources VERSION ICON.png INPUT.exe OUTPUT.exe | setup-assets MARK.png LOGO.png OUTPUT-DIR")
 		os.Exit(2)
 	}
-	if err := writeResources(os.Args[1], os.Args[2], os.Args[3], os.Args[4]); err != nil {
+	var err error
+	if os.Args[1] == "setup-assets" {
+		err = writeSetupAssets(os.Args[2], os.Args[3], os.Args[4])
+	} else {
+		err = writeResources(os.Args[1], os.Args[2], os.Args[3], os.Args[4])
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
@@ -35,21 +40,12 @@ func writeResources(release, iconPath, inputPath, outputPath string) error {
 	if err != nil {
 		return err
 	}
-	source, err := os.Open(iconPath)
+	img, err := readPNG(iconPath)
 	if err != nil {
 		return err
 	}
-	defer source.Close()
-	img, err := png.Decode(source)
-	if err != nil {
-		return err
-	}
-	width, height := img.Bounds().Dx(), img.Bounds().Dy()
-	size := max(width, height)
-	square := image.NewNRGBA(image.Rect(0, 0, size, size))
-	centered := image.Rect(0, 0, width, height).Add(image.Pt((size-width)/2, (size-height)/2))
-	draw.Draw(square, centered, img, img.Bounds().Min, draw.Src)
-	icon, err := winres.NewIconFromResizedImage(square, []int{256, 64, 48, 32, 16})
+	size := max(img.Bounds().Dx(), img.Bounds().Dy())
+	icon, err := winres.NewIconFromResizedImage(centerImage(img, size, size, img.Bounds().Dx()), iconSizes)
 	if err != nil {
 		return err
 	}

@@ -1812,6 +1812,10 @@ components:
             url:
               type: string
               format: uri
+            kind:
+              type: string
+              enum: [zip, setup]
+              description: Format of the direct Windows download. Older responses omit this field for ZIPs.
         checkedAt:
           type: string
           format: date-time

@@ -97,6 +97,6 @@ if [[ "$version" == *-* ]]; then
 fi
 
 # gh stages the attachments in a draft before publishing it.
-gh release create "$tag" "$evidence_dir/RailKeeper-windows-x64-$tag.zip" "$evidence_dir/checksums.txt" \
+gh release create "$tag" "$evidence_dir/RailKeeper-windows-x64-setup-$tag.exe" "$evidence_dir/checksums.txt" "$evidence_dir/windows-provenance.jsonl" \
   --repo "$repo" --verify-tag --title "RailKeeper $tag" --notes-file "$notes" "${release_flags[@]}"
 gh workflow run docker-image.yml --repo "$repo" --ref "$tag"

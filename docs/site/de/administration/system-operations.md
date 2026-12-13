@@ -38,38 +38,40 @@ aktiven Datenpfad und den Speichermodus. Prüfe zusätzlich deine Start- oder Co
 
 ## 3. Windows aktualisieren
 
-Lade ZIP und `checksums.txt` aus demselben Release herunter. Führe im Downloadordner
-Folgendes in PowerShell aus. Die GitHub CLI prüft die Herkunft des Builds.
+Lade das Windows-x64-Setup, `checksums.txt` und `windows-provenance.jsonl` aus demselben
+[GitHub-Release](https://github.com/ichwars/RailKeeper/releases). Die Build-Attestierung
+ordnet die Datei dem angegebenen Release-Tag und Workflow zu.
 
 ```powershell
 $tag = Read-Host 'Release-Tag einschließlich v'
-$zip = "RailKeeper-windows-x64-$tag.zip"
-$checksum = @(Get-Content -LiteralPath .\checksums.txt |
-    Where-Object { $_ -cmatch ('^[0-9a-f]{64}  ' + [regex]::Escape($zip) + '$') })
-$hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-if ($checksum.Count -ne 1 -or $checksum[0] -cne "$hash  $zip") {
+$setup = "RailKeeper-windows-x64-setup-$tag.exe"
+$hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+if ((Get-Content -LiteralPath .\checksums.txt -Raw).Trim() -cne "$hash  $setup") {
     throw 'SHA-256-Prüfung fehlgeschlagen.'
 }
-gh attestation verify $zip --repo ichwars/RailKeeper `
+gh attestation verify $setup --repo ichwars/RailKeeper --bundle .\windows-provenance.jsonl `
     --signer-workflow ichwars/RailKeeper/.github/workflows/windows-standalone.yml `
     --source-ref "refs/tags/$tag" --deny-self-hosted-runners
 if ($LASTEXITCODE -ne 0) { throw 'GitHub-Attestierung ungültig.' }
 ```
 
-Entpacke das ZIP, sobald beide Prüfungen bestanden sind. Ältere Releases können vor der
-Einführung dieser Nachweise erschienen sein.
+Beende RailKeeper über das Programmfenster oder über **Strg+C** in der Serverkonsole.
+Starte danach das geprüfte Setup. Es aktualisiert die Installation und übernimmt den
+gewählten Startmodus. Unter **Einstellungen > Allgemein > Speichernutzung** prüfst du
+anschließend den aktiven Pfad. Melde dich an und prüfe Bestand und Bilder.
 
-| Schritt | Aktion | Kontrolle |
-| --- | --- | --- |
-| Paket wählen | Passendes Windows-x64-ZIP aus den GitHub-Releases laden | Gewünschte Version und Architektur |
-| Anwendung beenden | RailKeeper sauber schließen; nicht nur den Browser-Tab | Der bisherige Prozess läuft nicht mehr |
-| Neu entpacken | Das gesamte ZIP in einen neuen Programmordner entpacken | Startdatei und mitgelieferte Unterordner vollständig |
-| Starten | `Start RailKeeper.exe` im neuen Ordner öffnen, bei älteren Paketen `start-railkeeper.bat` | Browser zeigt die neue Version |
-| Daten prüfen | Gleichen Datenpfad und Speichermodus kontrollieren | Kein versehentlich leerer neuer Bestand |
+Setups mit neuer Version legen vor dem Austausch eine geprüfte Bestandskopie mit lokaler
+Anmeldung unter `%LOCALAPPDATA%\RailKeeper\recovery` an, wenn bereits eine Datenbank
+vorhanden ist. Bei einer Übernahme aus einem alten ZIP bleibt dessen Bestand als
+Wiederherstellungspunkt erhalten. Das Setup zeigt den angelegten Sicherungspfad an.
+Ein Wiederherstellungspunkt gehört zur vorherigen Version. Für eine Rückkehr sicherst du
+den aktuellen Stand separat, beendest RailKeeper und stellst die zur Vorversion passende
+Kopie bei gestopptem Server wieder her. Ein Downgrade über die installierte neuere Version
+wird abgewiesen. Deinstalliere diese zuerst mit **Daten behalten**, bevor du ein passendes
+älteres Setup installierst. Prüfe den Datenpfad vor dem ersten Start.
 
-Der Standard-Datenordner ist `%LOCALAPPDATA%\RailKeeper\data`; ein ausdrücklich konfigurierter
-Pfad oder portabler Modus kann abweichen. Bewahre alten Programmordner und Sicherungen auf.
-Existieren alte und neue Datenbanken gleichzeitig, kläre ihren Stand getrennt. Vermische keine Ordner.
+Bei einem älteren ZIP-Release folgt das Format den dortigen Release-Notizen. Entpacke ein
+ZIP vollständig in einen eigenen Ordner. [Vom ZIP zum Setup wechseln](deployment-configuration#vom-zip-wechseln).
 
 ## 4. Docker aktualisieren
 
