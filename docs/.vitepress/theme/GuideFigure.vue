@@ -20,7 +20,7 @@ const source = computed(() => screenshots[
   <figure class="guide-figure">
     <a :href="source"><img :src="source" :alt="alt" loading="lazy" /></a>
     <figcaption>{{ caption }}
-      <span>{{ german ? 'Aufgenommen mit RailKeeper' : 'Captured with RailKeeper' }} v{{ versions.stable }}.</span>
+      <span>{{ german ? 'Aufgenommen mit RailKeeper' : 'Captured with RailKeeper' }} v{{ versions.handbookBaseline ?? versions.stable }}.</span>
     </figcaption>
   </figure>
 </template>

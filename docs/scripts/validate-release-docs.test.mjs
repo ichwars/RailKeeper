@@ -86,7 +86,7 @@ test("rejects stale screenshot release provenance", async () => {
   const f = await fixture();
   f.sources.applicationVersion = "0.1.22";
   f.sources.buildStatus = "development";
-  assert.ok((await f.check()).some((error) => error.includes("current stable release")));
+  assert.ok((await f.check()).some((error) => error.includes("release provenance for v0.2.0")));
 });
 
 test("rejects an older capture hidden inside a current release manifest", async () => {
@@ -117,4 +117,23 @@ test("rejects missing, extra, unpaired and unmasked capture evidence", async () 
   for (const reason of ["missing screenshot provenance", "privacy mask", "capture timestamp", "missing screenshot", "image sets differ"]) {
     assert.ok(errors.some((error) => error.includes(reason)), reason);
   }
+});
+
+test("accepts an explicitly documented older screenshot baseline without relabeling captures", async () => {
+  const f = await fixture();
+  await f.put("backend/cmd/railkeeper/main.go", 'var (\n version = "0.2.2"\n)');
+  await f.put("docs/roadmap.md", "Stable baseline: v0.2.2\n");
+  for (const path of ["CHANGELOG.md", "CHANGELOG.de.md"]) {
+    await f.put(path, "## [0.2.2] - 2026-12-13\n\n- Installer.\n\n## [0.2.0] - 2026-11-09\n\n- Stable.\n");
+  }
+  await f.put("docs/releases/v0.2.2.md", "## Deutsch\n\nInstaller.\n\n## English\n\nInstaller.\n");
+  const releaseVersions = { stable: "0.2.2", development: "main" };
+  assert.ok((await validateReleaseDocs(f.root, releaseVersions, f.sources))
+    .some((error) => error.includes("release provenance for v0.2.2")));
+  assert.deepEqual(await validateReleaseDocs(f.root, { ...releaseVersions, handbookBaseline: "0.2.0" }, f.sources), []);
+
+  const wrongBaseline = await validateReleaseDocs(f.root, { ...releaseVersions, handbookBaseline: "0.2.1" }, f.sources);
+  assert.ok(wrongBaseline.some((error) => error.includes("docs/releases/v0.2.1.md")));
+  const futureBaseline = await validateReleaseDocs(f.root, { ...releaseVersions, handbookBaseline: "0.3.0" }, f.sources);
+  assert.ok(futureBaseline.some((error) => error.includes("handbookBaseline must be an earlier stable release")));
 });

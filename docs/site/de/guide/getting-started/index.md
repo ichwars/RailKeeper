@@ -3,8 +3,8 @@ title: Ersteinrichtung und Anmeldung
 description: Ersten Administrator anlegen, sicher anmelden und den Zugang zu RailKeeper wiederherstellen.
 audience: user
 status: stable
-reviewedVersion: 0.3.0
-lastReviewed: 2026-11-20
+reviewedVersion: 0.3.2
+lastReviewed: 2026-12-13
 ---
 
 # Ersteinrichtung und Anmeldung
@@ -15,7 +15,7 @@ lastReviewed: 2026-11-20
 
 Dieses Kapitel erklärt das erste Administratorkonto, die normale Anmeldung und Anmeldung mit
 Zwei-Faktor-Code, die Abmeldung sowie die Passwort-Wiederherstellung. Es beschreibt den stabilen
-RailKeeper-Stand **v0.3.0**.
+RailKeeper-Stand **v0.3.2**.
 
 ## Voraussetzungen
 
@@ -45,7 +45,7 @@ Für die einmalige Ersteinrichtung ist kein vorhandenes Konto und keine Rolle er
 4. Verwende nach erfolgreicher Ersteinrichtung das normale Anmeldeformular mit den neuen
    Zugangsdaten.
 
-Beim direkten lokalen Start von Windows Standalone entfällt das Codefeld. Wenn es angezeigt wird,
+Bei der direkten lokalen Windows-Ersteinrichtung entfällt das Codefeld. Wenn es angezeigt wird,
 erhältst du den Code von der Person, die diese Installation betreibt. Nach
 Anlage und Anmeldung des ersten Administrators erscheint die **persönliche Ansicht**.
 **Sammlung** ist vorausgewählt. Bestätige **Mit dieser Ansicht starten**, wähle ausdrücklich

@@ -3,8 +3,8 @@ title: First setup and sign-in
 description: Create the first administrator, sign in securely, and recover access to RailKeeper.
 audience: user
 status: stable
-reviewedVersion: 0.3.0
-lastReviewed: 2026-11-20
+reviewedVersion: 0.3.2
+lastReviewed: 2026-12-13
 ---
 
 # First setup and sign-in
@@ -14,7 +14,7 @@ Open your installation address. On first setup, create your administrator; other
 <GuideFigure name="login" alt="Sign-in to an installation that has already been set up." caption="Sign-in to an installation that has already been set up. Synthetic demo data, not factory settings. Click for full size." />
 
 This chapter covers the first administrator account, normal and two-factor sign-in, sign-out, and
-password recovery. It describes stable RailKeeper **v0.3.0**.
+password recovery. It describes stable RailKeeper **v0.3.2**.
 
 ## Before you start
 
@@ -43,7 +43,7 @@ No existing account or role is required for the one-time setup.
 3. Select **Create admin**.
 4. After RailKeeper confirms the setup, use the normal sign-in form with the new credentials.
 
-Direct local Windows Standalone setup skips the code field. If the field is shown,
+Direct local Windows setup skips the code field. If the field is shown,
 ask the person operating the installation for the code. After creating and signing
 in to the first administrator account, RailKeeper offers a **personal view** with **Collection**
 selected. Choose **Start with this view**, explicitly select **All functions**, or keep the

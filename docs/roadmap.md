@@ -1,12 +1,10 @@
 # Roadmap
 
-Stable baseline: v0.3.0
+Stable baseline: v0.3.2
 
-Reviewed on 2026-11-20. The [v0.3.0 release notes](releases/v0.3.0.md) describe the published build.
-
-The [v0.3.1-beta.1 test build](releases/v0.3.1-beta.1.md) covers the Windows desktop launcher,
-its first-run privacy notice and browser option, and the external spare-part lookup setting.
-Feedback from the Windows trial will inform the stable release.
+Reviewed on 2026-12-13. The [v0.3.2 release notes](releases/v0.3.2.md) describe the
+first stable release with the Windows installer. The handbook retains the independently
+recorded v0.3.0 screenshot baseline.
 
 ## Completed Foundation
 
@@ -108,6 +106,17 @@ Feedback from the Windows trial will inform the stable release.
 - Reorder saved vehicle images by dragging or with the existing arrow controls.
 - Download selected attachments in one ZIP or review their names and confirm deletion.
 - Select multiple images or documents directly from the inventory quick menu.
+
+## Included in v0.3.2
+
+- Windows per-user installer with a browser or WebView2 choice, ZIP data discovery,
+  version-checked updates, and optional uninstall cleanup.
+- Direct local Windows administrator setup without a code, with code protection retained
+  for network and proxy access.
+- Separate permission for external spare-part lookups, improved mobile navigation,
+  and updated security dependencies.
+- Verified Windows installer downloads and Docker build provenance. Windows code signing
+  remains on hold.
 
 ## Current Development
 
