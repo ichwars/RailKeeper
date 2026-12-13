@@ -4,7 +4,51 @@
 
 Diese Datei dokumentiert alle wesentlichen Änderungen an RailKeeper.
 
-## Unveröffentlicht
+## [0.3.2] - 2026-12-13
+
+### Windows-Setup, Updates und Umstieg
+
+- RailKeeper wird für Windows x64 als Setup-EXE für das aktuelle Windows-Konto installiert. Das
+  Setup verwendet die offiziellen RailKeeper-Motive, legt einen Startmenüeintrag an und lässt
+  zwischen Standardbrowser und einem eigenen RailKeeper-Fenster mit WebView2 wählen. Für WebView2
+  gibt es einen vollständigen deutschen und englischen Datenschutzhinweis. Fehlt die Runtime,
+  kann sie nach Zustimmung direkt von Microsoft installiert werden. [#467], [#430], [#433], [#435]
+- Das Setup erkennt einen vorhandenen Bestand im Zielordner und schlägt gefundene Datenordner
+  entpackter ZIP-Ausgaben vor. Ein alter Bestandsordner kann auch manuell gewählt werden. Updates
+  behalten den Startmodus und den Bestand, sichern vorhandene Daten vor dem Wechsel und weisen
+  ältere Installerversionen ab. Die Update-Anzeige unterscheidet Setup- und ZIP-Downloads. [#467]
+- Die Windows-Deinstallation behält den Bestand standardmäßig. Daten im Standardordner, alte
+  RailKeeper-WebView2-Profile und vom Setup angelegte Wiederherstellungskopien können getrennt
+  gelöscht werden. Manuelle Sicherungen und die gemeinsam genutzte WebView2 Runtime bleiben
+  erhalten. [#467]
+- Das Schließen des RailKeeper-Fensters beendet den lokalen Server geordnet. Windows-Dialoge folgen
+  der Anzeigesprache des Systems. Der Erststartdialog ist auch bei kleinem Arbeitsbereich
+  bedienbar. [#429], [#430], [#459], [#438]
+
+### Ersteinrichtung, Bestand und Hilfe
+
+- Bei direkter lokaler Windows-Ersteinrichtung lässt sich der erste Admin ohne Einrichtungscode
+  anlegen. Beim Zugriff aus dem Netzwerk oder über einen Proxy bleibt der Code erforderlich. [#434]
+- Externe Ersatzteilabfragen sind standardmäßig deaktiviert und können in den Einstellungen
+  separat freigegeben werden. Lokale Belege und Quellen bleiben nutzbar. [#432]
+- Die mobile Navigation lässt sich mit Escape schließen und gibt den Fokus an die Menüschaltfläche
+  zurück. Der Bestandsfilter „Keine fällige Wartung“ beschreibt seine Auswahl genauer. [#461]
+- Die Dokumentation ergänzt überprüfte Beispiele zur SMTP-Passwortwiederherstellung, zu
+  Fehlermeldungen, persönlichen Ansichten und Vereinsabläufen. Sie präzisiert außerdem die
+  belegten Decoder-Quellen für ESU und Uhlenbrock. [#461], [#441], [#428]
+
+### Sicherheit und Auslieferung
+
+- Go 1.27.5, SQLite 1.64.0, age 1.4.0, Frontend-Bibliotheken und CI-Werkzeuge übernehmen die
+  seit v0.3.0 integrierten Aktualisierungen. Das Alpine-Docker-Image verlangt gepatchte
+  BusyBox- und SSL-Pakete. [#458], [#466]
+- Die verschlüsselte Kontaktoption für Fehlermeldungen akzeptiert klassische und hybride
+  age-Empfänger. Bereits konfigurierte Schlüssel bleiben verwendbar. Die direkte veraltete
+  OpenPGP-Abhängigkeit entfällt. [#416], [#466]
+- Die Release-Pipeline veröffentlicht das geprüfte Windows-Setup mit SHA-256 und Build-Attestierung.
+  Die Authenticode-Signierung ist ausgesetzt. Die Docker-Images für Linux AMD64 und ARM64 enthalten
+  Software-Stücklisten und Build-Herkunftsnachweise. Die CI prüft Upgrade und Restore eines
+  App-Backups vom vorherigen Stable. [#467], [#423], [#421], [#422]
 
 ## [0.3.1-beta.1] - 2026-11-30
 
@@ -598,3 +642,23 @@ Diese Datei dokumentiert alle wesentlichen Änderungen an RailKeeper.
 [0.1.16]: https://github.com/ichwars/RailKeeper/compare/v0.1.15...v0.1.16
 
 [0.3.1-beta.1]: https://github.com/ichwars/RailKeeper/compare/v0.3.0...v0.3.1-beta.1
+
+[0.3.2]: https://github.com/ichwars/RailKeeper/compare/v0.3.0...v0.3.2
+[#416]: https://github.com/ichwars/RailKeeper/pull/416
+[#421]: https://github.com/ichwars/RailKeeper/pull/421
+[#422]: https://github.com/ichwars/RailKeeper/pull/422
+[#423]: https://github.com/ichwars/RailKeeper/pull/423
+[#428]: https://github.com/ichwars/RailKeeper/pull/428
+[#429]: https://github.com/ichwars/RailKeeper/pull/429
+[#430]: https://github.com/ichwars/RailKeeper/pull/430
+[#432]: https://github.com/ichwars/RailKeeper/pull/432
+[#433]: https://github.com/ichwars/RailKeeper/pull/433
+[#434]: https://github.com/ichwars/RailKeeper/pull/434
+[#435]: https://github.com/ichwars/RailKeeper/pull/435
+[#438]: https://github.com/ichwars/RailKeeper/pull/438
+[#441]: https://github.com/ichwars/RailKeeper/pull/441
+[#458]: https://github.com/ichwars/RailKeeper/pull/458
+[#459]: https://github.com/ichwars/RailKeeper/pull/459
+[#461]: https://github.com/ichwars/RailKeeper/pull/461
+[#466]: https://github.com/ichwars/RailKeeper/pull/466
+[#467]: https://github.com/ichwars/RailKeeper/pull/467

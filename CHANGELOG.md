@@ -4,7 +4,48 @@
 
 All notable changes to RailKeeper are documented in this file.
 
-## Unreleased
+## [0.3.2] - 2026-12-13
+
+### Windows installer, updates, and migration
+
+- RailKeeper for Windows x64 now has a per-user installer with official RailKeeper branding and
+  a Start menu entry. Choose your default browser or a dedicated RailKeeper window powered by
+  WebView2. German and English privacy information is included. If WebView2 Runtime is missing,
+  Setup can install it from Microsoft after you agree. [#467], [#430], [#433], [#435]
+- Setup detects existing data at the destination and suggests data folders from extracted ZIP
+  releases. You can also select your old folder manually. Updates preserve data and launch mode,
+  create a recovery copy before switching, and reject older installers. The in-app update display
+  distinguishes installer and ZIP downloads. [#467]
+- Windows uninstall keeps your data by default. You can separately remove default data, legacy
+  RailKeeper WebView2 profiles, and recovery copies created by Setup. Manually stored backups and
+  the shared WebView2 Runtime are retained. [#467]
+- Closing the RailKeeper window shuts down the local server cleanly. Windows dialogs follow the
+  system display language, and the first-launch dialog works in smaller desktop areas.
+  [#429], [#430], [#459], [#438]
+
+### First-time setup, inventory, and help
+
+- First-time Windows setup accessed directly on the same PC can create the first administrator
+  without a setup code. Network and proxy access still require the code. [#434]
+- External spare-part lookups are off by default and have a separate opt-in in Settings.
+  Local documents and sources remain available. [#432]
+- Press Escape to close the mobile navigation and return focus to the menu button. The inventory
+  filter now says “No maintenance due” to describe its results more accurately. [#461]
+- The documentation adds checked examples for SMTP password recovery, bug reports, personal views,
+  and club workflows. It clarifies the documented ESU and Uhlenbrock decoder sources.
+  [#461], [#441], [#428]
+
+### Security and distribution
+
+- Go 1.27.5, SQLite 1.64.0, age 1.4.0, frontend libraries, and CI tools include the updates
+  integrated since v0.3.0. The Alpine Docker runtime requires patched BusyBox and SSL packages.
+  [#458], [#466]
+- Encrypted bug-report contact supports both classic and hybrid age recipients. Existing keys
+  remain usable. The direct deprecated OpenPGP dependency was removed. [#416], [#466]
+- The release pipeline publishes the verified Windows installer with SHA-256 and build provenance.
+  Authenticode signing is on hold. Docker images for Linux AMD64 and ARM64 include software bills
+  of materials and build provenance. CI checks the upgrade and app-backup restore from the
+  previous stable release. [#467], [#423], [#421], [#422]
 
 ## [0.3.1-beta.1] - 2026-11-30
 
@@ -577,3 +618,23 @@ All notable changes to RailKeeper are documented in this file.
 [0.1.16]: https://github.com/ichwars/RailKeeper/compare/v0.1.15...v0.1.16
 
 [0.3.1-beta.1]: https://github.com/ichwars/RailKeeper/compare/v0.3.0...v0.3.1-beta.1
+
+[0.3.2]: https://github.com/ichwars/RailKeeper/compare/v0.3.0...v0.3.2
+[#416]: https://github.com/ichwars/RailKeeper/pull/416
+[#421]: https://github.com/ichwars/RailKeeper/pull/421
+[#422]: https://github.com/ichwars/RailKeeper/pull/422
+[#423]: https://github.com/ichwars/RailKeeper/pull/423
+[#428]: https://github.com/ichwars/RailKeeper/pull/428
+[#429]: https://github.com/ichwars/RailKeeper/pull/429
+[#430]: https://github.com/ichwars/RailKeeper/pull/430
+[#432]: https://github.com/ichwars/RailKeeper/pull/432
+[#433]: https://github.com/ichwars/RailKeeper/pull/433
+[#434]: https://github.com/ichwars/RailKeeper/pull/434
+[#435]: https://github.com/ichwars/RailKeeper/pull/435
+[#438]: https://github.com/ichwars/RailKeeper/pull/438
+[#441]: https://github.com/ichwars/RailKeeper/pull/441
+[#458]: https://github.com/ichwars/RailKeeper/pull/458
+[#459]: https://github.com/ichwars/RailKeeper/pull/459
+[#461]: https://github.com/ichwars/RailKeeper/pull/461
+[#466]: https://github.com/ichwars/RailKeeper/pull/466
+[#467]: https://github.com/ichwars/RailKeeper/pull/467

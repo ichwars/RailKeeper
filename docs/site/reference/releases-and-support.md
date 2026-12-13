@@ -3,8 +3,8 @@ title: Versions and help
 description: Versions and help.
 audience: reference
 status: stable
-reviewedVersion: 0.3.0
-lastReviewed: 2026-11-20
+reviewedVersion: 0.3.2
+lastReviewed: 2026-12-13
 ---
 
 # Versions and help
@@ -23,10 +23,10 @@ A page's visible **editorial review** date records content review. **Last update
 
 Handbook pictures show **v0.3.0**. Capture version and editorial review scope are recorded separately.
 The complete [German changelog](https://github.com/ichwars/RailKeeper/blob/main/CHANGELOG.de.md#030---2026-11-20)
-and [English changelog](https://github.com/ichwars/RailKeeper/blob/main/CHANGELOG.md#030---2026-11-20)
+and [English changelog](https://github.com/ichwars/RailKeeper/blob/main/CHANGELOG.md#032---2026-12-13)
 describe this release's changes.
 
-The [v0.3.0 release evidence](https://github.com/ichwars/RailKeeper/blob/main/docs/releases/v0.3.0.md#go-tests-and-coverage)
+The [v0.3.2 release evidence](https://github.com/ichwars/RailKeeper/blob/main/docs/releases/v0.3.2.md#go-tests-and-coverage)
 links the successful Go test run and permanently retained coverage reports.
 
 ## Upgrading from the previous stable release

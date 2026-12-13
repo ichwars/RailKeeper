@@ -1,4 +1,5 @@
 {
-  "stable": "0.3.0",
-  "development": "main"
+  "stable": "0.3.2",
+  "development": "main",
+  "handbookBaseline": "0.3.0"
 }

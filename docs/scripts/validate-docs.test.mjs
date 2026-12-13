@@ -274,3 +274,14 @@ test("rejects duplicate version footers that can drift from review metadata", as
   const errors = await validateDocumentTree(root, versions);
   assert.equal(errors.filter((message) => message.includes("duplicate review footer")).length, 2);
 });
+
+test("accepts only the stable version or the explicitly pinned handbook baseline", async () => {
+  const root = await fixture({
+    "index.md": page("reference", "stable", "0.1.19"),
+    "de/index.md": page("reference", "stable", "0.1.19"),
+  });
+  const bumped = { ...versions, stable: "0.1.22" };
+  assert.deepEqual(await validateDocumentTree(root, { ...bumped, handbookBaseline: "0.1.19" }), []);
+  assert.ok((await validateDocumentTree(root, { ...bumped, handbookBaseline: "0.1.18" }))
+    .some((error) => error.includes("reviewedVersion must be 0.1.22")));
+});

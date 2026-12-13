@@ -101,7 +101,9 @@ function validateMetadata(path, metadata, versions, errors) {
   }
 
   const canonicalVersion = versions[metadata.status];
-  if (canonicalVersion && metadata.reviewedVersion !== canonicalVersion) {
+  const matchesHandbookBaseline = metadata.status === "stable" && versions.handbookBaseline &&
+    metadata.reviewedVersion === versions.handbookBaseline;
+  if (canonicalVersion && metadata.reviewedVersion !== canonicalVersion && !matchesHandbookBaseline) {
     errors.push(`${path}: reviewedVersion must be ${canonicalVersion} for ${metadata.status}`);
   }
 }

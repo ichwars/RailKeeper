@@ -4,8 +4,8 @@ title: Manage your model railway collection locally
 description: Vehicles, pictures, documents, maintenance and decoder data in one place. RailKeeper for Windows and Docker, with an English and German handbook.
 audience: reference
 status: stable
-reviewedVersion: 0.3.0
-lastReviewed: 2026-11-20
+reviewedVersion: 0.3.2
+lastReviewed: 2026-12-13
 hero:
   name: RailKeeper
   text: Your model railway collection in one place
@@ -64,15 +64,15 @@ Record completed work and what still needs doing.
 The [tester quick start](try) takes you from startup through importing two sample vehicles
 to adding a third vehicle with a picture. The downloads and a short checklist are on the same page.
 
-Windows runs from a ZIP. AMD64 and ARM64 Docker images are available for your home server.
+Windows x64 has an installer. AMD64 and ARM64 Docker images are available for your home server.
 Use the [handbook](guide/) for the next tasks and the
 [installation guide](administration/deployment-configuration) for ongoing operation.
 
 [Code signing policy for Windows](reference/code-signing-policy)
 
 The pictures show **v0.3.0** with synthetic demo data. See the
-[release notes](https://github.com/ichwars/RailKeeper/releases/tag/v0.3.0) and
-[changelog](https://github.com/ichwars/RailKeeper/blob/main/CHANGELOG.md#030---2026-11-20) for this version's scope.
+[release notes](https://github.com/ichwars/RailKeeper/releases/tag/v0.3.2) and
+[changelog](https://github.com/ichwars/RailKeeper/blob/main/CHANGELOG.md#032---2026-12-13) for the current stable release.
 
 ## How is RailKeeper tested?
 

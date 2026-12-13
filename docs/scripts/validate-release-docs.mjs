@@ -27,7 +27,19 @@ export async function validateReleaseDocs(repositoryRoot, versions, sources) {
   if (baselines.length !== 1 || baselines[0][1] !== version) {
     errors.push(`docs/roadmap.md: expected stable baseline v${version}`);
   }
-  for (const releaseVersion of prerelease ? [version, runtimeVersion] : [version]) {
+  const releaseVersions = new Set(prerelease ? [version, runtimeVersion] : [version]);
+  let captureVersion = version;
+  if (versions.handbookBaseline !== undefined) {
+    const baseline = versions.handbookBaseline;
+    if (typeof baseline !== "string" || !/^\d+\.\d+\.\d+(?:\.\d+)?$/.test(baseline) ||
+        !version || baseline.localeCompare(version, "en", { numeric: true }) >= 0) {
+      errors.push("docs/versions.json: handbookBaseline must be an earlier stable release");
+    } else {
+      releaseVersions.add(baseline);
+      captureVersion = baseline;
+    }
+  }
+  for (const releaseVersion of releaseVersions) {
     const dates = [];
     for (const path of ["CHANGELOG.de.md", "CHANGELOG.md"]) {
       const source = await read(path);
@@ -47,9 +59,9 @@ export async function validateReleaseDocs(repositoryRoot, versions, sources) {
       errors.push(`docs/releases/v${releaseVersion}.md: needs German and English release notes`);
     }
   }
-  if (sources.schemaVersion !== 2 || sources.applicationVersion !== version ||
+  if (sources.schemaVersion !== 2 || sources.applicationVersion !== captureVersion ||
       sources.buildStatus !== "release" || !/^[a-f0-9]{40}$/.test(sources.applicationCommit ?? "")) {
-    errors.push("screenshot-sources.json: needs provenance for the current stable release");
+    errors.push(`screenshot-sources.json: needs release provenance for v${captureVersion}`);
   }
   if (JSON.stringify(sources.languages) !== JSON.stringify(languages)) {
     errors.push("screenshot-sources.json: languages must be de and en");
@@ -75,7 +87,7 @@ export async function validateReleaseDocs(repositoryRoot, versions, sources) {
         errors.push(`${path}: missing screenshot provenance`);
         continue;
       }
-      if (capture.applicationVersion !== version || capture.applicationCommit !== sources.applicationCommit) {
+      if (capture.applicationVersion !== captureVersion || capture.applicationCommit !== sources.applicationCommit) {
         errors.push(`${path}: capture belongs to a different application version or commit`);
       }
       if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(capture.capturedAt ?? "") ||
