@@ -24,7 +24,7 @@ RUN go mod download
 COPY backend ./
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X railkeeper/backend/internal/buildinfo.commit=$BUILD_COMMIT -X railkeeper/backend/internal/buildinfo.kind=$BUILD_KIND -X railkeeper/backend/internal/buildinfo.modified=$BUILD_MODIFIED" -o /out/railkeeper ./cmd/railkeeper
 
-FROM alpine:3.24 AS runtime
+FROM alpine:3.25 AS runtime
 LABEL org.opencontainers.image.source="https://github.com/ichwars/RailKeeper" \
   org.opencontainers.image.licenses="AGPL-3.0-only"
 RUN apk add --no-cache --upgrade \
