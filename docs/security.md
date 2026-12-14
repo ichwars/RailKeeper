@@ -26,6 +26,8 @@ RailKeeper is intended for local-first and small self-hosted installations. This
 - structured security event review in the settings area
 - application backups exclude local users, roles, sessions, rate limits, audit logs, password hashes, app settings and user settings
 - backup validation warns about ignored authentication and settings tables instead of importing them
+- backup export stops if the uploads directory or an entry in it is a symbolic link, and file reads
+  remain confined to the opened uploads directory
 - configurable image and attachment upload size limits
 - configurable allowed attachment extensions via `RAILKEEPER_ALLOWED_ATTACHMENT_EXTENSIONS`
 - executable attachment extension blocklist
