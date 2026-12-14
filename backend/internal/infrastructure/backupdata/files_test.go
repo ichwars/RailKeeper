@@ -5,12 +5,46 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+
+	"railkeeper/backend/internal/backup"
 )
+
+func TestExportFilesRejectsSymbolicLinks(t *testing.T) {
+	for _, name := range []string{"uploads", "uploads/linked-directory", "uploads/linked-file.txt"} {
+		t.Run(name, func(t *testing.T) {
+			dataDir := t.TempDir()
+			link := filepath.Join(dataDir, filepath.FromSlash(name))
+			if err := os.MkdirAll(filepath.Dir(link), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			target := t.TempDir()
+			if name == "uploads/linked-file.txt" {
+				target = filepath.Join(dataDir, "uploads", "regular.txt")
+				if err := os.WriteFile(target, []byte("fixture"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.Symlink(target, link); err != nil {
+				if runtime.GOOS == "windows" {
+					t.Skipf("Windows symlink privilege unavailable: %v", err)
+				}
+				t.Fatal(err)
+			}
+
+			store := &Store{dataDir: dataDir}
+			files, err := store.ExportFiles()
+			if !errors.Is(err, backup.ErrBackupPath) || len(files) != 0 {
+				t.Fatalf("export returned %d files and error %v, want a backup path error", len(files), err)
+			}
+		})
+	}
+}
 
 func TestStageRestoreFilesPreservesNestedFilesAndLegacyChecksums(t *testing.T) {
 	dataDir := t.TempDir()
