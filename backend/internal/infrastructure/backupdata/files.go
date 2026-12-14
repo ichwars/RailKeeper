@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -17,27 +18,48 @@ import (
 
 func (s *Store) ExportFiles() ([]BackupFile, error) {
 	uploadsDir := filepath.Join(s.dataDir, "uploads")
-	if _, err := os.Stat(uploadsDir); errors.Is(err, os.ErrNotExist) {
+	info, err := os.Lstat(uploadsDir)
+	if errors.Is(err, os.ErrNotExist) {
 		return []BackupFile{}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("inspect backup uploads: %w", err)
+	}
+	if !info.IsDir() {
+		return nil, fmt.Errorf("backup uploads must be a directory: %w", backup.ErrBackupPath)
+	}
+
+	uploads, err := os.OpenRoot(uploadsDir)
+	if err != nil {
+		return nil, fmt.Errorf("open backup uploads: %w", err)
+	}
+	defer func() { _ = uploads.Close() }()
+
+	// Verify that OpenRoot opened the directory inspected by Lstat.
+	rootInfo, err := uploads.Stat(".")
+	if err != nil {
+		return nil, fmt.Errorf("inspect opened backup uploads: %w", err)
+	}
+	if !os.SameFile(info, rootInfo) {
+		return nil, fmt.Errorf("backup uploads directory changed while opening: %w", backup.ErrBackupPath)
 	}
 
 	files := []BackupFile{}
-	if err := filepath.WalkDir(uploadsDir, func(path string, entry os.DirEntry, walkErr error) error {
+	if err := fs.WalkDir(uploads.FS(), ".", func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
 		if entry.IsDir() {
 			return nil
 		}
-		relative, err := filepath.Rel(s.dataDir, path)
-		if err != nil {
-			return err
+		relative := "uploads/" + path
+		if !entry.Type().IsRegular() {
+			return fmt.Errorf("backup entry %q is not a regular file: %w", relative, backup.ErrBackupPath)
 		}
-		relative = filepath.ToSlash(relative)
 		if err := backup.ValidateBackupFilePath(relative); err != nil {
 			return err
 		}
-		data, err := os.ReadFile(path)
+		data, err := uploads.ReadFile(filepath.FromSlash(path))
 		if err != nil {
 			return err
 		}
