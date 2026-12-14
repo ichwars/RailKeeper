@@ -3,6 +3,23 @@ import { describe, expect, it, vi } from "vitest";
 
 import { TableColumnResizeHandle } from "./TableColumnResizeHandle";
 
+function getHandleWithPointerCapture() {
+  const handle = screen.getByRole("separator", { name: "Name" });
+  // Synthetic pointer events do not register an active pointer in jsdom.
+  const capturedPointers = new Set<number>();
+  return Object.assign(handle, {
+    setPointerCapture(pointerId: number) {
+      capturedPointers.add(pointerId);
+    },
+    hasPointerCapture(pointerId: number) {
+      return capturedPointers.has(pointerId);
+    },
+    releasePointerCapture(pointerId: number) {
+      capturedPointers.delete(pointerId);
+    }
+  });
+}
+
 describe("TableColumnResizeHandle", () => {
   it("exposes bounded separator semantics", () => {
     render(<TableColumnResizeHandle
@@ -28,11 +45,13 @@ describe("TableColumnResizeHandle", () => {
     render(<TableColumnResizeHandle label="Name" width={160} minWidth={100} maxWidth={300}
       defaultWidth={180} onPreview={onPreview} onCommit={onCommit} />);
 
-    const handle = screen.getByRole("separator", { name: "Name" });
+    const handle = getHandleWithPointerCapture();
     fireEvent.pointerDown(handle, { clientX: 100, pointerId: 7, button: 0 });
+    expect(handle.hasPointerCapture(7)).toBe(true);
     fireEvent.pointerMove(handle, { clientX: 154, pointerId: 7 });
     fireEvent.pointerUp(handle, { clientX: 154, pointerId: 7 });
 
+    expect(handle.hasPointerCapture(7)).toBe(false);
     expect(onPreview).toHaveBeenLastCalledWith(214);
     expect(onCommit).toHaveBeenCalledOnce();
     expect(onCommit).toHaveBeenCalledWith(214);
@@ -44,7 +63,7 @@ describe("TableColumnResizeHandle", () => {
     render(<TableColumnResizeHandle label="Name" width={160} minWidth={100} maxWidth={300}
       defaultWidth={180} onPreview={onPreview} onCommit={onCommit} />);
 
-    const handle = screen.getByRole("separator", { name: "Name" });
+    const handle = getHandleWithPointerCapture();
     fireEvent.pointerDown(handle, { clientX: 100, pointerId: 7, button: 0 });
     fireEvent.pointerUp(handle, { clientX: 100, pointerId: 7 });
     expect(onCommit).not.toHaveBeenCalled();
@@ -53,6 +72,7 @@ describe("TableColumnResizeHandle", () => {
     fireEvent.pointerMove(handle, { clientX: 154, pointerId: 8 });
     fireEvent.pointerCancel(handle, { clientX: 154, pointerId: 8 });
 
+    expect(handle.hasPointerCapture(8)).toBe(false);
     expect(onPreview.mock.calls.map(([width]) => width)).toEqual([214, 160]);
     expect(onCommit).not.toHaveBeenCalled();
   });
@@ -62,7 +82,7 @@ describe("TableColumnResizeHandle", () => {
     render(<TableColumnResizeHandle label="Name" width={160} minWidth={100} maxWidth={300}
       defaultWidth={180} onPreview={vi.fn()} onCommit={onCommit} />);
 
-    const handle = screen.getByRole("separator", { name: "Name" });
+    const handle = getHandleWithPointerCapture();
     for (const pointerId of [7, 8]) {
       fireEvent.pointerDown(handle, { clientX: 100, pointerId, button: 0 });
       fireEvent.pointerUp(handle, { clientX: 100, pointerId });
