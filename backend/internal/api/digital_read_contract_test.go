@@ -2,9 +2,9 @@ package api
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"net"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -51,13 +51,25 @@ func TestDigitalReadHTTPContractsValidateBeforeNetworkAndUseOnlyReadCommands(t *
 			}()
 		}
 	}()
-	host, rawPort, err := net.SplitHostPort(listener.Addr().String())
-	if err != nil {
-		t.Fatal(err)
-	}
-	port, err := strconv.Atoi(rawPort)
-	if err != nil {
-		t.Fatal(err)
+	const host, port = "192.168.20.21", 15471
+	dialer := &net.Dialer{}
+	f.config.ECoSService = application.NewECoSService(application.WithECoSDialContext(
+		func(ctx context.Context, network, address string) (net.Conn, error) {
+			if network != "tcp" || address != "192.168.20.21:15471" {
+				t.Errorf("unexpected ECoS destination: %s %s", network, address)
+				return nil, fmt.Errorf("unexpected ECoS destination: %s %s", network, address)
+			}
+			return dialer.DialContext(ctx, network, listener.Addr().String())
+		},
+	))
+	f.router = NewRouter(f.config)
+	assertProblem(t, f.call(t, "POST", "/api/v1/ecos/test", map[string]any{"host": host, "port": 80}), 400, "ecos_validation")
+	var unsafe application.ECoSConnectionResult
+	response := f.call(t, "POST", "/api/v1/ecos/test", map[string]any{"host": "127.0.0.1", "port": port})
+	assertStatus(t, response, 200)
+	decodeResponse(t, response, &unsafe)
+	if unsafe.Connected {
+		t.Fatalf("loopback target was accepted: %#v", unsafe)
 	}
 	for _, endpoint := range []string{"/api/v1/ecos/test", "/api/v1/ecos/locomotives/count", "/api/v1/ecos/locomotives/raw"} {
 		assertProblem(t, f.raw(t, "POST", endpoint, "{"), 400, "invalid_json")
