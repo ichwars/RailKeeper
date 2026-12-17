@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -102,7 +103,7 @@ func (s *ECoSService) updateLiveErrorForGeneration(generation uint64, err error)
 
 func (s *ECoSService) updateLiveErrorForGenerationWithCallback(
 	generation uint64,
-	_ error,
+	err error,
 	onInterrupted func(),
 ) {
 	s.liveMu.Lock()
@@ -118,6 +119,9 @@ func (s *ECoSService) updateLiveErrorForGenerationWithCallback(
 	s.liveStatus.Message = "ECoS-Live-Verbindung ist unterbrochen."
 	s.liveStatus.LastMessage = "Die Verbindung wurde unerwartet unterbrochen."
 	s.liveStatus.Diagnosis.LastError = "Die Verbindung wurde unerwartet unterbrochen."
+	if errors.Is(err, ecospkg.ErrResponseLimit) {
+		s.liveStatus.Diagnosis.LastError = "ECoS-Protokollgrenze überschritten."
+	}
 	shouldNotify := !s.liveInterruptionNotified
 	s.liveInterruptionNotified = true
 	s.liveMu.Unlock()

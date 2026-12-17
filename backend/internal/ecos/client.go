@@ -98,21 +98,24 @@ func ReadReply(conn net.Conn, reader *bufio.Reader, timeout time.Duration) ([]st
 	if err := conn.SetReadDeadline(time.Now().Add(timeout)); err != nil {
 		return nil, err
 	}
+	response := NewResponseReader(conn, reader, ResponseLimits{})
 	lines := []string{}
 	for {
-		line, err := reader.ReadString('\n')
+		line, err := response.ReadLine()
 		if err != nil {
+			if errors.Is(err, ErrResponseLimit) {
+				return nil, err
+			}
 			if netErr, ok := err.(net.Error); ok && netErr.Timeout() && len(lines) > 0 {
 				return lines, nil
 			}
 			return lines, err
 		}
-		line = strings.TrimSpace(line)
 		if line == "" {
 			continue
 		}
 		lines = append(lines, line)
-		if strings.HasPrefix(line, "<END") {
+		if HasBlockLine(line) {
 			return lines, nil
 		}
 	}

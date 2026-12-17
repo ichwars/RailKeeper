@@ -87,13 +87,13 @@ func readECoSStoredCVReply(conn net.Conn, reader *bufio.Reader, command string) 
 	if err := conn.SetReadDeadline(time.Now().Add(1200 * time.Millisecond)); err != nil {
 		return nil, err
 	}
+	response := ecospkg.NewResponseReader(conn, reader, ecospkg.ResponseLimits{LineBytes: 4096, Lines: 64})
 	lines := []string{}
-	for i := 0; i < 64; i++ {
-		part, err := reader.ReadSlice('\n')
+	for {
+		line, err := response.ReadLine()
 		if err != nil {
 			return nil, err
 		}
-		line := strings.TrimSpace(string(part))
 		if len(lines) == 0 && line == "" {
 			continue
 		}
@@ -105,7 +105,6 @@ func readECoSStoredCVReply(conn net.Conn, reader *bufio.Reader, command string) 
 			return lines, nil
 		}
 	}
-	return nil, ErrDigitalCenterDeviceOutput
 }
 
 func parseStoredECoSCVReply(lines []string, objectID, number int) (int, bool, error) {

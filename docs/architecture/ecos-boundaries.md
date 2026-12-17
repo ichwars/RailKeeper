@@ -31,6 +31,12 @@ The transport implementation remains `internal/ecos`. There is still one `ECoSSe
 with the same mutexes, generation counters and connection lifetime. Splitting its methods
 does not introduce a second monitor, client state, persistence path or background queue.
 
+The TCP reader limits each line to 16 KiB, standard responses to 4 MiB and 16,384 lines, and
+live blocks to 256 KiB and 1,024 lines. CV and function reads retain their smaller 4 KiB
+line and 64-line block limits. The reader counts raw bytes, blank lines, and any prelude to a
+requested detail response. Live budgets reset only after a complete block. Exceeding a limit
+closes the connection and returns a protocol error.
+
 A comparison plan contains proposed values and command strings only. It cannot send them.
 Synchronization remains a preview unless `confirm` is true and `dryRun` is false. Existing
 workspace permissions, grants and explicit confirmations still gate actual operations.

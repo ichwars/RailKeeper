@@ -84,14 +84,14 @@ func readECoSFunctionReply(conn net.Conn, reader *bufio.Reader, command string) 
 	}
 	// View events may precede a reply. Bound both events and individual lines;
 	// only the exact requested reply with a successful end marker is usable.
+	response := ecospkg.NewResponseReader(conn, reader, ecospkg.ResponseLimits{LineBytes: 4096, Lines: 64})
 	for block := 0; block < 8; block++ {
 		lines := []string{}
-		for line := 0; line < 64; line++ {
-			part, err := reader.ReadSlice('\n')
+		for {
+			value, err := response.ReadLine()
 			if err != nil {
 				return nil, err
 			}
-			value := strings.TrimSpace(string(part))
 			if value == "" {
 				continue
 			}
@@ -101,6 +101,7 @@ func readECoSFunctionReply(conn net.Conn, reader *bufio.Reader, command string) 
 			}
 		}
 		if len(lines) >= 2 && strings.HasPrefix(lines[0], "<EVENT ") && lines[len(lines)-1] == "<END 0 (OK)>" {
+			response.ResetBlock()
 			continue
 		}
 		if len(lines) < 2 || lines[0] != "<REPLY "+command+">" || lines[len(lines)-1] != "<END 0 (OK)>" {
