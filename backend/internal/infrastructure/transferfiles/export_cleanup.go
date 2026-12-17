@@ -10,7 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"railkeeper/backend/internal/infrastructure/fileaccess"
 	"railkeeper/backend/internal/transfer"
 )
 
@@ -114,5 +113,26 @@ func (s *Store) openExportRoot() (*os.Root, error) {
 	if err != nil {
 		return nil, err
 	}
-	return fileaccess.OpenDirectory(directory)
+	before, err := os.Lstat(directory)
+	if err != nil {
+		return nil, err
+	}
+	if !before.IsDir() {
+		return nil, transfer.ErrDataTransferArtifactPath
+	}
+	root, err := os.OpenRoot(directory)
+	if err != nil {
+		return nil, err
+	}
+	// The opened root must still refer to the directory inspected without following links.
+	opened, err := root.Stat(".")
+	if err != nil {
+		_ = root.Close()
+		return nil, err
+	}
+	if !os.SameFile(before, opened) {
+		_ = root.Close()
+		return nil, transfer.ErrDataTransferArtifactPath
+	}
+	return root, nil
 }

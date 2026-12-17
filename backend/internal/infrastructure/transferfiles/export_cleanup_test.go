@@ -32,3 +32,21 @@ func TestRemoveExpiredExportRejectsPathsAndSymlinksOutsideExportDirectory(t *tes
 		t.Fatalf("outside file changed: %q, %v", data, err)
 	}
 }
+
+func TestRemoveExpiredExportRejectsLinkAsExportRoot(t *testing.T) {
+	outside := t.TempDir()
+	path := filepath.Join(outside, "keep.csv")
+	if err := os.WriteFile(path, []byte("keep"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(dir, "exports")); err != nil {
+		t.Skipf("symlinks not available: %v", err)
+	}
+	if err := New(dir).RemoveExpiredExport("exports/keep.csv"); !errors.Is(err, transfer.ErrDataTransferArtifactPath) {
+		t.Fatalf("symlinked export directory: %v", err)
+	}
+	if content, err := os.ReadFile(path); err != nil || string(content) != "keep" {
+		t.Fatalf("outside file changed: %q, %v", content, err)
+	}
+}
