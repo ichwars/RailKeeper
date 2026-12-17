@@ -13,23 +13,27 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"railkeeper/backend/internal/infrastructure/fileaccess"
 )
 
-func buildLegacyManifest(root string, includeDatabaseArtifacts bool) ([]legacyManifestEntry, error) {
+func buildLegacyManifest(path string, includeDatabaseArtifacts bool) ([]legacyManifestEntry, error) {
+	root, err := fileaccess.OpenDirectory(path)
+	if err != nil {
+		return nil, fmt.Errorf("open legacy manifest directory: %w", err)
+	}
+	defer func() { _ = root.Close() }()
+	return scanLegacyManifest(root, includeDatabaseArtifacts)
+}
+
+func scanLegacyManifest(root *os.Root, includeDatabaseArtifacts bool) ([]legacyManifestEntry, error) {
 	entries := []legacyManifestEntry{}
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+	err := fs.WalkDir(root.FS(), ".", func(relative string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
-		relative, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
-		}
 		if relative == "." {
 			return nil
-		}
-		if !pathWithin(root, path) {
-			return fmt.Errorf("legacy path escapes data directory: %s", path)
 		}
 		info, err := entry.Info()
 		if err != nil {
@@ -39,7 +43,6 @@ func buildLegacyManifest(root string, includeDatabaseArtifacts bool) ([]legacyMa
 			isReparsePoint(info) {
 			return fmt.Errorf("legacy data contains unsupported link: %s", relative)
 		}
-		relative = filepath.ToSlash(relative)
 		if !includeDatabaseArtifacts && isSQLiteArtifact(relative) {
 			return nil
 		}
@@ -53,7 +56,7 @@ func buildLegacyManifest(root string, includeDatabaseArtifacts bool) ([]legacyMa
 		if !info.Mode().IsRegular() {
 			return fmt.Errorf("legacy data contains unsupported file type: %s", relative)
 		}
-		digest, err := legacyFileSHA256(path)
+		digest, err := legacyFileSHA256(root, filepath.FromSlash(relative))
 		if err != nil {
 			return err
 		}
@@ -70,41 +73,42 @@ func buildLegacyManifest(root string, includeDatabaseArtifacts bool) ([]legacyMa
 }
 
 func copyLegacyManifest(
-	sourceRoot string,
-	targetRoot string,
+	sourceRoot *os.Root,
+	targetRoot *os.Root,
 	manifest []legacyManifestEntry,
 	copyFile func(string, string) error,
 ) error {
 	for _, entry := range manifest {
 		relative := filepath.FromSlash(entry.Path)
-		sourcePath := filepath.Join(sourceRoot, relative)
-		targetPath := filepath.Join(targetRoot, relative)
-		if !pathWithin(sourceRoot, sourcePath) || !pathWithin(targetRoot, targetPath) {
+		if !filepath.IsLocal(relative) {
 			return fmt.Errorf("legacy copy path escaped root: %s", entry.Path)
 		}
 		if entry.Dir {
-			if err := os.MkdirAll(targetPath, 0o700); err != nil {
+			if err := targetRoot.Mkdir(relative, 0o700); err != nil {
 				return fmt.Errorf("create staged directory %s: %w", entry.Path, err)
 			}
 			continue
 		}
-		if err := os.MkdirAll(filepath.Dir(targetPath), 0o700); err != nil {
-			return fmt.Errorf("create staged file parent %s: %w", entry.Path, err)
+		var err error
+		if copyFile != nil {
+			err = copyFile(filepath.Join(sourceRoot.Name(), relative), filepath.Join(targetRoot.Name(), relative))
+		} else {
+			err = copyLegacyFile(sourceRoot, targetRoot, relative)
 		}
-		if err := copyFile(sourcePath, targetPath); err != nil {
+		if err != nil {
 			return fmt.Errorf("copy legacy file %s: %w", entry.Path, err)
 		}
 	}
 	return nil
 }
 
-func copyLegacyFile(sourcePath, targetPath string) error {
-	source, err := os.Open(sourcePath)
+func copyLegacyFile(sourceRoot, targetRoot *os.Root, relative string) error {
+	source, err := fileaccess.OpenRegular(sourceRoot, relative)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = source.Close() }()
-	target, err := os.OpenFile(targetPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	target, err := targetRoot.OpenFile(relative, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
 	}
@@ -204,8 +208,8 @@ func validateDataRoot(path, label string) error {
 	return nil
 }
 
-func legacyFileSHA256(path string) ([sha256.Size]byte, error) {
-	file, err := os.Open(path)
+func legacyFileSHA256(root *os.Root, relative string) ([sha256.Size]byte, error) {
+	file, err := fileaccess.OpenRegular(root, relative)
 	if err != nil {
 		return [sha256.Size]byte{}, err
 	}

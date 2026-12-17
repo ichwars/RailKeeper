@@ -7,10 +7,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"railkeeper/backend/internal/infrastructure"
 	"slices"
 	"strings"
 	"time"
+
+	"railkeeper/backend/internal/infrastructure"
+	"railkeeper/backend/internal/infrastructure/fileaccess"
 )
 
 const legacyMigrationReceiptName = ".railkeeper-legacy-migration.json"
@@ -164,11 +166,22 @@ func migrateLegacyData(
 		}
 	}()
 
-	beforeFull, err := buildLegacyManifest(legacyDataDir, true)
+	sourceRoot, err := fileaccess.OpenDirectory(legacyDataDir)
+	if err != nil {
+		return LegacyMigrationResult{}, fmt.Errorf("open legacy source directory: %w", err)
+	}
+	defer func() { _ = sourceRoot.Close() }()
+	stagingRoot, err := fileaccess.OpenDirectory(staging)
+	if err != nil {
+		return LegacyMigrationResult{}, fmt.Errorf("open legacy staging directory: %w", err)
+	}
+	defer func() { _ = stagingRoot.Close() }()
+
+	beforeFull, err := scanLegacyManifest(sourceRoot, true)
 	if err != nil {
 		return LegacyMigrationResult{}, err
 	}
-	sourceContent, err := buildLegacyManifest(legacyDataDir, false)
+	sourceContent, err := scanLegacyManifest(sourceRoot, false)
 	if err != nil {
 		return LegacyMigrationResult{}, err
 	}
@@ -177,21 +190,17 @@ func migrateLegacyData(
 	); err != nil {
 		return LegacyMigrationResult{}, fmt.Errorf("snapshot legacy database: %w", err)
 	}
-	copyFile := copyLegacyFile
-	if options.CopyFile != nil {
-		copyFile = options.CopyFile
-	}
-	if err := copyLegacyManifest(legacyDataDir, staging, sourceContent, copyFile); err != nil {
+	if err := copyLegacyManifest(sourceRoot, stagingRoot, sourceContent, options.CopyFile); err != nil {
 		return LegacyMigrationResult{}, err
 	}
-	afterFull, err := buildLegacyManifest(legacyDataDir, true)
+	afterFull, err := scanLegacyManifest(sourceRoot, true)
 	if err != nil {
 		return LegacyMigrationResult{}, err
 	}
 	if !slices.Equal(beforeFull, afterFull) {
 		return LegacyMigrationResult{}, errors.New("legacy data changed during migration")
 	}
-	targetContent, err := buildLegacyManifest(staging, false)
+	targetContent, err := scanLegacyManifest(stagingRoot, false)
 	if err != nil {
 		return LegacyMigrationResult{}, err
 	}
@@ -215,8 +224,12 @@ func migrateLegacyData(
 		Version:       options.Version,
 		FilesVerified: regularFileCount(sourceContent) + 1,
 	}
-	if err := writeMigrationReceipt(staging, receipt); err != nil {
+	if err := writeMigrationReceipt(stagingRoot, receipt); err != nil {
 		return LegacyMigrationResult{}, err
+	}
+	// Windows keeps the staging directory open against renaming until its root is closed.
+	if err := stagingRoot.Close(); err != nil {
+		return LegacyMigrationResult{}, fmt.Errorf("close legacy staging directory: %w", err)
 	}
 
 	if err := removeEmptyTarget(safeDataDir); err != nil {

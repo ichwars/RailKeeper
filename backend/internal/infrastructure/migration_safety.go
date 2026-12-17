@@ -8,9 +8,10 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"time"
+
+	"railkeeper/backend/internal/infrastructure/fileaccess"
 )
 
 type MigrationPlan struct {
@@ -139,19 +140,19 @@ func migrationVersions(migrationsDir string) ([]string, error) {
 	if migrationsDir == "" {
 		return nil, errors.New("migrations directory is required")
 	}
-	entries, err := os.ReadDir(migrationsDir)
+	root, err := fileaccess.OpenDirectory(migrationsDir)
 	if err != nil {
-		return nil, fmt.Errorf("read migrations directory: %w", err)
+		return nil, fmt.Errorf("open migrations directory: %w", err)
 	}
-	versions := make([]string, 0, len(entries))
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".sql") {
-			continue
-		}
-		versions = append(versions, strings.TrimSuffix(entry.Name(), ".sql"))
+	defer func() { _ = root.Close() }()
+	files, err := migrationFiles(root)
+	if err != nil {
+		return nil, err
 	}
-	sort.Strings(versions)
-	return versions, nil
+	for i, file := range files {
+		files[i] = strings.TrimSuffix(file, ".sql")
+	}
+	return files, nil
 }
 
 func appliedMigrationVersions(ctx context.Context, db *sql.DB) ([]string, error) {

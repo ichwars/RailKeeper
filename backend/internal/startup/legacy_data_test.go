@@ -320,6 +320,101 @@ func TestResolveLegacyDataRejectsLinkedLegacyRoot(t *testing.T) {
 	}
 }
 
+func TestCopyLegacyFileRejectsLinkedPaths(t *testing.T) {
+	for _, test := range []struct {
+		name         string
+		sourceLink   bool
+		targetParent bool
+	}{
+		{name: "source file", sourceLink: true},
+		{name: "staging file"},
+		{name: "staging parent", targetParent: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			const content = "legacy content"
+			const outsideContent = "outside content"
+			sourceDir := t.TempDir()
+			stagingDir := t.TempDir()
+			outsideDir := t.TempDir()
+			outside := filepath.Join(outsideDir, "data.txt")
+			if err := os.WriteFile(outside, []byte(outsideContent), 0o600); err != nil {
+				t.Fatal(err)
+			}
+
+			name := "data.txt"
+			if test.targetParent {
+				name = filepath.Join("nested", "new.txt")
+				if err := os.Mkdir(filepath.Join(sourceDir, "nested"), 0o700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			sourcePath := filepath.Join(sourceDir, name)
+			if test.sourceLink {
+				createLegacyTestSymlink(t, outside, sourcePath)
+			} else {
+				if err := os.WriteFile(sourcePath, []byte(content), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				if test.targetParent {
+					createLegacyTestSymlink(t, outsideDir, filepath.Join(stagingDir, "nested"))
+				} else {
+					createLegacyTestSymlink(t, outside, filepath.Join(stagingDir, name))
+				}
+			}
+
+			source, err := os.OpenRoot(sourceDir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = source.Close() }()
+			staging, err := os.OpenRoot(stagingDir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = staging.Close() }()
+
+			manifest := []legacyManifestEntry{{Path: filepath.ToSlash(name)}}
+			if err := copyLegacyManifest(source, staging, manifest, nil); err == nil {
+				t.Fatal("legacy copy accepted a symlink")
+			}
+			if actual, err := os.ReadFile(outside); err != nil || string(actual) != outsideContent {
+				t.Fatalf("outside file changed: %q, %v", actual, err)
+			}
+			if _, err := os.Lstat(filepath.Join(outsideDir, "new.txt")); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("copy created a file outside staging: %v", err)
+			}
+			if test.sourceLink {
+				if _, err := os.Lstat(filepath.Join(stagingDir, name)); !errors.Is(err, os.ErrNotExist) {
+					t.Fatalf("copy propagated a linked source: %v", err)
+				}
+			}
+		})
+	}
+}
+
+func TestResolveLegacyDataRejectsLinkedReceipt(t *testing.T) {
+	safeDir := t.TempDir()
+	outsideDir := t.TempDir()
+	outside := filepath.Join(outsideDir, "receipt.json")
+	receipt := fmt.Sprintf(`{"sourcePath":%q,"targetPath":%q}`, outsideDir, safeDir)
+	if err := os.WriteFile(outside, []byte(receipt), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	createLegacyTestSymlink(t, outside, filepath.Join(safeDir, legacyMigrationReceiptName))
+
+	result, err := ResolveLegacyData(t.Context(), safeDir, filepath.Join(outsideDir, "legacy"), LegacyMigrationOptions{})
+	if err == nil || result.Receipt != nil {
+		t.Fatalf("linked receipt was accepted: receipt = %#v, error = %v", result.Receipt, err)
+	}
+}
+
+func createLegacyTestSymlink(t *testing.T, target, link string) {
+	t.Helper()
+	if err := os.Symlink(target, link); err != nil {
+		t.Skipf("symlink creation unavailable: %v", err)
+	}
+}
+
 func createLegacyTestDB(t *testing.T, dir, value string) {
 	t.Helper()
 	db, err := infrastructure.OpenSQLite(dir)

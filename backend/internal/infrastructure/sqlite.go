@@ -7,13 +7,15 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
+
+	"railkeeper/backend/internal/infrastructure/fileaccess"
 )
 
 func OpenSQLite(dataDir string) (*sql.DB, error) {
@@ -48,6 +50,16 @@ func Migrate(db *sql.DB, migrationsDir string) error {
 		return errors.New("migrations directory is required")
 	}
 
+	root, err := fileaccess.OpenDirectory(migrationsDir)
+	if err != nil {
+		return fmt.Errorf("open migrations directory: %w", err)
+	}
+	defer func() { _ = root.Close() }()
+	files, err := migrationFiles(root)
+	if err != nil {
+		return err
+	}
+
 	ctx := context.Background()
 	if _, err := db.ExecContext(ctx, `
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -56,20 +68,6 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 )`); err != nil {
 		return fmt.Errorf("ensure schema_migrations: %w", err)
 	}
-
-	entries, err := os.ReadDir(migrationsDir)
-	if err != nil {
-		return fmt.Errorf("read migrations directory: %w", err)
-	}
-
-	files := make([]string, 0, len(entries))
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".sql") {
-			continue
-		}
-		files = append(files, entry.Name())
-	}
-	sort.Strings(files)
 
 	for _, file := range files {
 		version := strings.TrimSuffix(file, ".sql")
@@ -81,7 +79,7 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 			continue
 		}
 
-		body, err := os.ReadFile(filepath.Join(migrationsDir, file))
+		body, err := fileaccess.ReadRegular(root, file)
 		if err != nil {
 			return fmt.Errorf("read migration %s: %w", file, err)
 		}
@@ -112,6 +110,25 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 	}
 
 	return nil
+}
+
+func migrationFiles(root *os.Root) ([]string, error) {
+	// fs.ReadDir returns the entries in filename order.
+	entries, err := fs.ReadDir(root.FS(), ".")
+	if err != nil {
+		return nil, fmt.Errorf("read migrations directory: %w", err)
+	}
+	files := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".sql") {
+			continue
+		}
+		if !entry.Type().IsRegular() {
+			return nil, fmt.Errorf("migration %q must be a regular file without links", entry.Name())
+		}
+		files = append(files, entry.Name())
+	}
+	return files, nil
 }
 
 func SeedRoles(db *sql.DB) error {
