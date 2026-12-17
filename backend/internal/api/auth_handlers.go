@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"railkeeper/backend/internal/application"
-	"railkeeper/backend/internal/configuration"
 	"railkeeper/backend/internal/credentials"
 )
 
@@ -157,7 +156,7 @@ func (a *App) requestPasswordReset(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if mailer != nil {
-			resetURL, err := configuredPasswordResetURL(result.ResetToken, mailerBaseURL)
+			resetURL, err := application.PasswordResetURL(result.ResetToken, mailerBaseURL)
 			if err != nil {
 				a.logger.Error("password reset email disabled because public URL is invalid", "error", err)
 			} else if err := mailer.SendPasswordReset(r.Context(), input.Email, resetURL, result.ExpiresAt); err != nil {
@@ -200,21 +199,6 @@ func (a *App) confirmPasswordReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-func configuredPasswordResetURL(token, baseURL string) (string, error) {
-	u, err := configuration.ParsePasswordResetPublicURL(baseURL)
-	if err != nil {
-		return "", err
-	}
-	u.Path = "/password-reset"
-	u.RawPath = ""
-	u.RawQuery = ""
-	u.Fragment = ""
-	query := u.Query()
-	query.Set("token", token)
-	u.RawQuery = query.Encode()
-	return u.String(), nil
 }
 
 type smtpTestRequest struct {

@@ -2,10 +2,8 @@ package configuration
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/mail"
-	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -207,21 +205,8 @@ func validateSMTPSettings(enabled bool, config SMTPConfig, publicURL string) err
 	if config.Host == "" || config.From == "" || publicURL == "" {
 		return fmt.Errorf("%w: host, sender and public URL are required", ErrSMTPSettingsValidation)
 	}
-	if _, err := ParsePasswordResetPublicURL(publicURL); err != nil {
-		return fmt.Errorf("%w: %w", ErrSMTPSettingsValidation, err)
-	}
 	if _, err := mail.ParseAddress(config.From); err != nil {
 		return fmt.Errorf("%w: invalid sender address", ErrSMTPSettingsValidation)
 	}
 	return nil
-}
-
-// ParsePasswordResetPublicURL also validates the URL at delivery time for
-// installations that already have SMTP settings or use deployment defaults.
-func ParsePasswordResetPublicURL(value string) (*url.URL, error) {
-	u, err := url.Parse(strings.TrimSpace(value))
-	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
-		return nil, errors.New("public URL must use HTTPS and have a hostname without credentials")
-	}
-	return u, nil
 }

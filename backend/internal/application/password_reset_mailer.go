@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/mail"
 	"net/smtp"
+	"net/url"
 	"strings"
 	"time"
 
@@ -51,6 +52,27 @@ func NewSMTPPasswordResetMailer(config SMTPPasswordResetMailConfig) (*SMTPPasswo
 		return nil, fmt.Errorf("unsupported smtp tls mode %q", config.TLSMode)
 	}
 	return &SMTPPasswordResetMailer{config: config}, nil
+}
+
+// PasswordResetURL builds a reset link from the configured public HTTPS URL.
+func PasswordResetURL(token, publicURL string) (string, error) {
+	u, err := parsePasswordResetPublicURL(publicURL)
+	if err != nil {
+		return "", err
+	}
+	u.Path = "/password-reset"
+	u.RawPath = ""
+	u.RawQuery = url.Values{"token": {token}}.Encode()
+	u.Fragment = ""
+	return u.String(), nil
+}
+
+func parsePasswordResetPublicURL(value string) (*url.URL, error) {
+	u, err := url.Parse(strings.TrimSpace(value))
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
+		return nil, errors.New("public URL must use HTTPS and have a hostname without credentials")
+	}
+	return u, nil
 }
 
 func (m *SMTPPasswordResetMailer) SendPasswordReset(ctx context.Context, toEmail, resetURL, expiresAt string) error {
