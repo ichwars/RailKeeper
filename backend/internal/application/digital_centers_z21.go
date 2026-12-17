@@ -46,8 +46,18 @@ func (s *DigitalCenterService) exchangeZ21UDPMatching(
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	dialer := net.Dialer{Timeout: timeout}
-	conn, err := dialer.DialContext(ctx, "udp", net.JoinHostPort(target.Host, strconv.Itoa(target.Port)))
+	if target.Port != defaultZ21Port && target.Port != 21106 {
+		return nil, errors.New("Z21-kompatible Zentralen benötigen UDP-Port 21105 oder 21106") //nolint:staticcheck // User-facing German validation text.
+	}
+	address, err := resolvePrivateDigitalCenterIP(ctx, target.Host, s.z21Resolver)
+	if err != nil {
+		return nil, fmt.Errorf("Z21-Ziel prüfen: %w", err)
+	}
+	dialContext := s.z21DialContext
+	if dialContext == nil {
+		dialContext = (&net.Dialer{Timeout: timeout}).DialContext
+	}
+	conn, err := dialContext(ctx, "udp", net.JoinHostPort(address.String(), strconv.Itoa(target.Port)))
 	if err != nil {
 		return nil, err
 	}

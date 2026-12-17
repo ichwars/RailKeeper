@@ -43,6 +43,9 @@ still requires your explicit confirmation in the corresponding write workflow.
 | Z21 | Connection test, diagnostics and bounded comparison of known addresses; no full roster or CVs |
 | Intellibox 3 | Z21-compatible connection testing and diagnostics, not a complete locomotive-list import |
 
+For Z21 and Intellibox 3, RailKeeper accepts private IP addresses on UDP ports **21105** and **21106**.
+A hostname is accepted when every resolved address is private.
+
 ## ECoS: do not confuse the two connections
 
 - **Port 15471:** TCP interface used by RailKeeper. It is not a browser web page.

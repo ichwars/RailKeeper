@@ -39,9 +39,8 @@ func TestDigitalCenterServiceTestZ21Connection(t *testing.T) {
 		_, _ = conn.WriteTo(response, address)
 	}()
 
-	host, port := splitDigitalCenterTestAddress(t, conn.LocalAddr().String())
-	service := NewDigitalCenterService()
-	result, err := service.TestZ21Connection(context.Background(), DigitalCenterConnectionInput{Host: host, Port: port})
+	service, target := newZ21TestService(t, conn.LocalAddr().String())
+	result, err := service.TestZ21Connection(context.Background(), target)
 	if err != nil {
 		t.Fatalf("test z21 failed: %v", err)
 	}
@@ -76,9 +75,8 @@ func TestDigitalCenterServiceTestIntellibox3ConnectionUsesZ21CompatibleUDP(t *te
 		_, _ = conn.WriteTo(response, address)
 	}()
 
-	host, port := splitDigitalCenterTestAddress(t, conn.LocalAddr().String())
-	service := NewDigitalCenterService()
-	result, err := service.TestIntellibox3Connection(context.Background(), DigitalCenterConnectionInput{Host: host, Port: port})
+	service, target := newZ21TestService(t, conn.LocalAddr().String())
+	result, err := service.TestIntellibox3Connection(context.Background(), target)
 	if err != nil {
 		t.Fatalf("test intellibox 3 failed: %v", err)
 	}
@@ -112,9 +110,9 @@ func TestDigitalCenterServiceTestIntellibox3ConnectionSkipsAsyncDatasets(t *test
 		_, _ = conn.WriteTo(append(asyncCode, serial...), address)
 	}()
 
-	host, port := splitDigitalCenterTestAddress(t, conn.LocalAddr().String())
-	result, err := NewDigitalCenterService().TestIntellibox3Connection(
-		context.Background(), DigitalCenterConnectionInput{Host: host, Port: port},
+	service, target := newZ21TestService(t, conn.LocalAddr().String())
+	result, err := service.TestIntellibox3Connection(
+		context.Background(), target,
 	)
 	if err != nil {
 		t.Fatalf("test intellibox 3 failed: %v", err)
@@ -139,11 +137,10 @@ func TestDigitalCenterServiceTestIntellibox3ConnectionRejectsWrongResponseHeader
 		}
 	}()
 
-	host, port := splitDigitalCenterTestAddress(t, conn.LocalAddr().String())
-	service := NewDigitalCenterService()
+	service, target := newZ21TestService(t, conn.LocalAddr().String())
 	service.timeout = 50 * time.Millisecond
 	result, err := service.TestIntellibox3Connection(
-		context.Background(), DigitalCenterConnectionInput{Host: host, Port: port},
+		context.Background(), target,
 	)
 	if err != nil {
 		t.Fatalf("test intellibox 3 failed: %v", err)
@@ -168,9 +165,9 @@ func TestDigitalCenterServiceTestIntellibox3ConnectionRejectsInvalidSerialPayloa
 		}
 	}()
 
-	host, port := splitDigitalCenterTestAddress(t, conn.LocalAddr().String())
-	result, err := NewDigitalCenterService().TestIntellibox3Connection(
-		context.Background(), DigitalCenterConnectionInput{Host: host, Port: port},
+	service, target := newZ21TestService(t, conn.LocalAddr().String())
+	result, err := service.TestIntellibox3Connection(
+		context.Background(), target,
 	)
 	if err != nil {
 		t.Fatalf("test intellibox 3 failed: %v", err)
@@ -210,9 +207,8 @@ func TestDigitalCenterServiceProbeZ21ConnectionReadsDiagnosticFields(t *testing.
 		}
 	}()
 
-	host, port := splitDigitalCenterTestAddress(t, conn.LocalAddr().String())
-	service := NewDigitalCenterService()
-	result, err := service.ProbeZ21Connection(context.Background(), DigitalCenterConnectionInput{Host: host, Port: port})
+	service, target := newZ21TestService(t, conn.LocalAddr().String())
+	result, err := service.ProbeZ21Connection(context.Background(), target)
 	if err != nil {
 		t.Fatalf("probe z21 failed: %v", err)
 	}
@@ -253,9 +249,8 @@ func TestDigitalCenterServiceProbeIntellibox3ConnectionUsesZ21CompatibleDiagnost
 		}
 	}()
 
-	host, port := splitDigitalCenterTestAddress(t, conn.LocalAddr().String())
-	service := NewDigitalCenterService()
-	result, err := service.ProbeIntellibox3Connection(context.Background(), DigitalCenterConnectionInput{Host: host, Port: port})
+	service, target := newZ21TestService(t, conn.LocalAddr().String())
+	result, err := service.ProbeIntellibox3Connection(context.Background(), target)
 	if err != nil {
 		t.Fatalf("probe intellibox 3 failed: %v", err)
 	}
@@ -374,10 +369,10 @@ func TestDigitalCenterServiceReadsOnlyMatchingZ21LocoInfoAddress(t *testing.T) {
 		_, _ = conn.WriteTo(append(append(unexpectedType, wrongAddress...), matching...), address)
 	}()
 
-	host, port := splitDigitalCenterTestAddress(t, conn.LocalAddr().String())
-	locomotives, err := NewDigitalCenterService().ReadZ21Locomotives(
+	service, target := newZ21TestService(t, conn.LocalAddr().String())
+	locomotives, err := service.ReadZ21Locomotives(
 		context.Background(),
-		DigitalCenterConnectionInput{Host: host, Port: port},
+		target,
 		[]int{3},
 	)
 	if err != nil {
@@ -410,9 +405,9 @@ func TestDigitalCenterServiceRejectsInvalidZ21LocoInfoChecksum(t *testing.T) {
 		}
 	}()
 
-	host, port := splitDigitalCenterTestAddress(t, conn.LocalAddr().String())
-	_, err = NewDigitalCenterService().ReadZ21Locomotives(
-		context.Background(), DigitalCenterConnectionInput{Host: host, Port: port}, []int{3},
+	service, target := newZ21TestService(t, conn.LocalAddr().String())
+	_, err = service.ReadZ21Locomotives(
+		context.Background(), target, []int{3},
 	)
 	if err == nil || !strings.Contains(err.Error(), "XOR") {
 		t.Fatalf("error = %v, want distinct checksum error", err)
@@ -446,11 +441,10 @@ func TestDigitalCenterServiceDistinguishesZ21LocoInfoFailures(t *testing.T) {
 				}
 			}()
 
-			host, port := splitDigitalCenterTestAddress(t, conn.LocalAddr().String())
-			service := NewDigitalCenterService()
+			service, target := newZ21TestService(t, conn.LocalAddr().String())
 			service.timeout = 50 * time.Millisecond
 			_, readErr := service.ReadZ21Locomotives(
-				context.Background(), DigitalCenterConnectionInput{Host: host, Port: port}, []int{3},
+				context.Background(), target, []int{3},
 			)
 			if readErr == nil || !strings.Contains(strings.ToLower(readErr.Error()), strings.ToLower(test.wantText)) {
 				t.Fatalf("error = %v, want %q", readErr, test.wantText)
@@ -547,4 +541,17 @@ func splitDigitalCenterTestAddress(t *testing.T, address string) (string, int) {
 		t.Fatalf("parse port: %v", err)
 	}
 	return host, port
+}
+
+func newZ21TestService(t *testing.T, address string) (*DigitalCenterService, DigitalCenterConnectionInput) {
+	t.Helper()
+	service := NewDigitalCenterService()
+	dialer := &net.Dialer{}
+	service.z21DialContext = func(ctx context.Context, network, destination string) (net.Conn, error) {
+		if network != "udp" || destination != "192.168.10.23:21105" {
+			t.Errorf("unexpected validated Z21 destination %s %s", network, destination)
+		}
+		return dialer.DialContext(ctx, network, address)
+	}
+	return service, DigitalCenterConnectionInput{Host: "192.168.10.23", Port: defaultZ21Port}
 }
