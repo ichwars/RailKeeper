@@ -3,7 +3,6 @@ package api
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -100,8 +99,7 @@ func (a *App) uploadVehicleAttachment(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) importVehicleAttachmentFromURL(w http.ResponseWriter, r *http.Request) {
 	var input importVehicleAttachmentInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		respondProblem(w, http.StatusBadRequest, "invalid_json", "Request body must be valid JSON.")
+	if !decodeBoundedJSON(w, r, &input) {
 		return
 	}
 	input.URL = strings.TrimSpace(input.URL)
@@ -189,8 +187,7 @@ func (a *App) importVehicleAttachmentFromURL(w http.ResponseWriter, r *http.Requ
 
 func (a *App) updateVehicleAttachment(w http.ResponseWriter, r *http.Request) {
 	var input application.VehicleAttachmentUpdateInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		respondProblem(w, http.StatusBadRequest, "invalid_json", "Request body must be valid JSON.")
+	if !decodeBoundedJSON(w, r, &input) {
 		return
 	}
 	attachment, err := a.vehicleService.UpdateAttachment(r.Context(), r.PathValue("id"), r.PathValue("attachmentID"), input)

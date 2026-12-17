@@ -32,6 +32,19 @@ components:
       in: header
       name: X-CSRF-Token
       description: Required together with the session cookie for API mutations.
+  responses:
+    JSONBodyTooLarge:
+      description: JSON request body exceeds 64 KiB
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    MasterDataJSONBodyTooLarge:
+      description: JSON request body exceeds 64 KiB, or 5 MiB for function symbol entries
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
   schemas:
     VehicleFunctionInput:
       type: object
@@ -7187,6 +7200,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /accessory-products/{id}:
     parameters:
       - name: id
@@ -7263,6 +7278,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
     delete:
       tags: [Accessories]
       summary: Permanently delete an unused accessory product
@@ -7327,6 +7344,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /accessory-products/{id}/archive:
     post:
       tags: [Accessories]
@@ -7476,6 +7495,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /accessory-products/{id}/stock-movements:
     get:
       tags: [Accessories]
@@ -7561,6 +7582,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /accessory-products/{id}/purchases:
     parameters:
       - name: id
@@ -7639,6 +7662,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /accessory-products/{id}/individualizations:
     post:
       tags: [Accessories]
@@ -7690,6 +7715,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /accessory-products/{id}/assets:
     parameters:
       - name: id
@@ -7774,6 +7801,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /accessory-assets/{id}:
     put:
       tags: [Accessories]
@@ -7825,6 +7854,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /accessory-products/{id}/documents:
     parameters:
       - name: id
@@ -7979,7 +8010,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
         "413":
-          description: Remote image exceeds the configured attachment size limit
+          description: Remote image exceeds the attachment limit or the JSON body exceeds 64 KiB
           content:
             application/json:
               schema:
@@ -8077,6 +8108,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
     delete:
       tags: [Accessories]
       summary: Delete accessory document metadata and its unreferenced blob
@@ -8328,6 +8361,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /accessory-reservations/{id}/cancel:
     post:
       tags: [Accessories]
@@ -8438,6 +8473,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /accessory-installations/{id}/remove:
     post:
       tags: [Accessories]
@@ -8489,6 +8526,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /accessory-installations/{id}/condition:
     put:
       tags: [Accessories]
@@ -8540,6 +8579,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /storage-locations:
     get:
       tags: [Accessories]
@@ -8600,6 +8641,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /storage-locations/{id}:
     put:
       tags: [Accessories]
@@ -8651,6 +8694,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /valuations/summary:
     get:
       tags: [Overview]
@@ -9269,6 +9314,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
     delete:
       tags: [Vehicles]
       parameters:
@@ -9583,6 +9630,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/MasterDataJSONBodyTooLarge"
   /master-data/{type}/active:
     patch:
       tags: [MasterData]
@@ -9620,6 +9669,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /master-data/{type}/{key}:
     put:
       tags: [MasterData]
@@ -9659,6 +9710,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/MasterDataJSONBodyTooLarge"
     delete:
       tags: [MasterData]
       parameters:
@@ -9732,6 +9785,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /master-data-relations:
     get:
       tags: [MasterData]
@@ -11552,6 +11607,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /digital-centers/read-sessions/{id}/items/{itemID}/write-confirm:
     post:
       tags: [DigitalCenters]
@@ -11613,6 +11670,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
   /digital-centers/ecos/locomotives/sync:
     post:
       tags: [DigitalCenters]
@@ -12085,6 +12144,8 @@ paths:
           description: Attachment imported
         "400":
           description: Invalid URL or unsupported attachment type
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
         "502":
           description: Remote document could not be downloaded
   /vehicles/{id}/maintenance:

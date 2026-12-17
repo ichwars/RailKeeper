@@ -1,9 +1,10 @@
 package api
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
+
 	"railkeeper/backend/internal/application"
 )
 
@@ -63,8 +64,7 @@ func (a *App) listAllMasterData(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) createMasterData(w http.ResponseWriter, r *http.Request) {
 	var input application.MasterDataInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		respondProblem(w, http.StatusBadRequest, "invalid_json", "Request body must be valid JSON.")
+	if !decodeMasterDataJSON(w, r, &input) {
 		return
 	}
 
@@ -88,8 +88,7 @@ func (a *App) createMasterData(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) updateMasterData(w http.ResponseWriter, r *http.Request) {
 	var input application.MasterDataInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		respondProblem(w, http.StatusBadRequest, "invalid_json", "Request body must be valid JSON.")
+	if !decodeMasterDataJSON(w, r, &input) {
 		return
 	}
 
@@ -110,6 +109,17 @@ func (a *App) updateMasterData(w http.ResponseWriter, r *http.Request) {
 	}
 
 	respondJSON(w, http.StatusOK, item)
+}
+
+// Symbol metadata may contain multiple base64 variants of a 1 MiB image.
+const maxSymbolMasterDataJSONBytes = 5 * 1024 * 1024
+
+func decodeMasterDataJSON(w http.ResponseWriter, r *http.Request, target *application.MasterDataInput) bool {
+	limit := int64(maxJSONBodyBytes)
+	if strings.TrimSpace(r.PathValue("type")) == "symbols" {
+		limit = maxSymbolMasterDataJSONBytes
+	}
+	return decodeJSONWithLimit(w, r, target, jsonBodyOptions{maxBytes: limit})
 }
 
 func masterDataValidationMessage(err error) string {
@@ -134,8 +144,7 @@ type masterDataActiveBatchInput struct {
 
 func (a *App) setMasterDataActive(w http.ResponseWriter, r *http.Request) {
 	var input masterDataActiveInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		respondProblem(w, http.StatusBadRequest, "invalid_json", "Request body must be valid JSON.")
+	if !decodeBoundedJSON(w, r, &input) {
 		return
 	}
 	if input.Active == nil {
@@ -166,8 +175,7 @@ func (a *App) setMasterDataActive(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) setMasterDataActiveMany(w http.ResponseWriter, r *http.Request) {
 	var input masterDataActiveBatchInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		respondProblem(w, http.StatusBadRequest, "invalid_json", "Request body must be valid JSON.")
+	if !decodeBoundedJSON(w, r, &input) {
 		return
 	}
 	if input.Active == nil {

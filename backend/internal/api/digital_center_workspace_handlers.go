@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
@@ -108,8 +107,7 @@ func (a *App) previewDigitalCenterWrite(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	var input application.DigitalCenterWritePreviewInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		respondProblem(w, http.StatusBadRequest, "invalid_json", "Request body must be valid JSON.")
+	if !decodeBoundedJSON(w, r, &input) {
 		return
 	}
 	preview, err := a.digitalCenterWorkspace.PreviewWrite(
@@ -127,8 +125,7 @@ func (a *App) confirmDigitalCenterWrite(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	var input application.DigitalCenterWriteConfirmInput
-	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		respondProblem(w, http.StatusBadRequest, "invalid_json", "Request body must be valid JSON.")
+	if !decodeBoundedJSON(w, r, &input) {
 		return
 	}
 	result, err := a.digitalCenterWorkspace.ConfirmWrite(
