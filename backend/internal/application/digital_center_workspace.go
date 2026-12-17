@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"railkeeper/backend/internal/digitaltarget"
 )
 
 var ErrDigitalCenterLiveStartFailed = errors.New("digital center live start failed")
@@ -53,6 +55,7 @@ type DigitalCenterTransport struct {
 }
 
 type DigitalCenterWorkspaceService struct {
+	targets         digitaltarget.Allowlist
 	operationMu     sync.Mutex
 	imageGrants     map[string]ecosImageGrant
 	imageWebFactory func(context.Context, string) (ecosImageWeb, error)
@@ -73,7 +76,12 @@ func NewDigitalCenterWorkspaceService(
 	vehicles digitalCenterVehicleReader,
 	auth digitalCenterAuditRecorder,
 ) *DigitalCenterWorkspaceService {
+	var targets digitaltarget.Allowlist
+	if digitalCenters != nil {
+		targets = digitalCenters.targets
+	}
 	return &DigitalCenterWorkspaceService{
+		targets:        targets,
 		repository:     repository,
 		settings:       settings,
 		ecos:           ecos,

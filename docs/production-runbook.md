@@ -120,6 +120,13 @@ Die Ersteinrichtung zeigt eine Abweichung zwischen tatsächlicher Verbindung und
 Cookie-Einstellung an. Ein aus einer älteren Compose-Konfiguration übernommenes `false`
 überschreibt die Automatik weiterhin und sollte bei HTTPS überprüft werden.
 
+## Ziele für Digitalzentralen optional einschränken
+
+Mit `RAILKEEPER_DIGITAL_CENTER_TARGETS` kannst du in der Serverumgebung ausgewählte Ziele vorgeben.
+Im Standardbetrieb verwaltest du Zentralen wie gewohnt in den Einstellungen.
+Die [Deployment-Anleitung](site/de/administration/deployment-configuration.md#ziele-für-digitalzentralen)
+beschreibt das Format, die unterstützten Geräte und die getrennte Freigabe für ECoS-Port 80.
+
 ## ECoS-Lokbilder direkt übertragen
 
 Für den direkten Bild-Upload benötigt RailKeeper zusätzlich zur TCP-Protokollverbindung

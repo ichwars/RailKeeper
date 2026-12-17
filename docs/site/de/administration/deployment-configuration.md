@@ -76,9 +76,30 @@ Für das Heimnetz oder einen Reverse Proxy muss der Betreiber die Erreichbarkeit
 | `RAILKEEPER_LOGIN_WAIT_MS` | Maximale Wartezeit, Standard 1000 ms, Bereich 0–2000; 0 weist sofort ab |
 | `RAILKEEPER_LOGIN_MEMORY_MB` | Budget aktiver Passwortarbeit, Standard 512 MiB, Bereich 256–1024; mindestens Parallelität × 256, zuzüglich Prozess-/GC-Reserve |
 | `RAILKEEPER_TRUSTED_PROXY_CIDRS` | Nur die eigenen vertrauenswürdigen Proxy-Netze |
+| `RAILKEEPER_DIGITAL_CENTER_TARGETS` | Optionale Beschränkung auf bestimmte Digitalzentralen |
 | `RAILKEEPER_SETUP_REQUIRE_CODE` | Auf `true` setzen, wenn eine lokal gebundene Windows-Standalone-Instanz über eine lokale Weiterleitung erreichbar ist |
 
 Die vollständige Konfiguration mit TLS, Uploadgrenzen, SMTP, OCR und Druckern steht im [Betriebshandbuch](https://github.com/ichwars/RailKeeper/blob/main/docs/production-runbook.md). Danach: [erstes Fahrzeug](../guide/quick-start) und [Sicherung](backup-restore).
+
+## Ziele für Digitalzentralen
+
+Mit `RAILKEEPER_DIGITAL_CENTER_TARGETS` kannst du Zentralenverbindungen optional einschränken.
+Wenn du die Einstellung nutzt, trage durch Kommas getrennte Werte im Format
+`protokoll=private-IP:port` in die Compose-Datei `.env` oder in die Umgebung des RailKeeper-Prozesses ein.
+Erstelle den Container neu oder starte RailKeeper neu, um Änderungen zu übernehmen.
+
+```dotenv
+RAILKEEPER_DIGITAL_CENTER_TARGETS=z21=192.168.10.21:21105,cs3=192.168.10.22:80,ecos=192.168.10.23:15471,ecos=192.168.10.23:80
+```
+
+Verwende `z21` für Z21 und Intellibox 3 und setze private IPv6-Adressen in eckige Klammern.
+Nimm den ECoS-Port 80 in die Liste auf, wenn du Webfunktionen für Bilder oder gespeicherte Daten
+nutzt. Bei gesetzter Liste müssen alle aufgelösten IP-Adressen eines Hostnamens für das jeweilige
+Protokoll und den Port eingetragen sein. Ungültige Einträge verhindern den Start.
+
+Bei fehlendem oder leerem Wert gilt das Standardverhalten. Vorhandene Zentralen funktionieren weiter,
+und neue richtest du unter [Digitalzentralen](digital-centers) ein. Die Prüfungen für private
+Netzwerkadressen und Protokolle gelten in beiden Fällen.
 
 ## Erststart im Browser prüfen
 

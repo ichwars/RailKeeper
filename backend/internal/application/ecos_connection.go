@@ -89,7 +89,9 @@ func (s *ECoSService) eCoSClient() ecospkg.Client {
 		if timeout <= 0 {
 			timeout = 5 * time.Second
 		}
-		s.client = ecospkg.NewClient(timeout)
+		client := s.client
+		client.Timeout = timeout
+		return client
 	}
 	return s.client
 }

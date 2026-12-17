@@ -19,6 +19,7 @@ import (
 
 	"railkeeper/backend/internal/application"
 	"railkeeper/backend/internal/buildinfo"
+	"railkeeper/backend/internal/digitaltarget"
 	"railkeeper/backend/internal/startup"
 )
 
@@ -123,6 +124,11 @@ func runServer(logger *slog.Logger) (exitErr error) {
 		return fmt.Errorf("login resource configuration failed: %w", err)
 	}
 
+	targets, err := digitaltarget.ParseAllowlist(os.Getenv(digitaltarget.AllowlistEnv))
+	if err != nil {
+		return err
+	}
+
 	listener, appURL, err := listen(addr, standalone)
 	if err != nil {
 		return fmt.Errorf("server listen failed: %w", err)
@@ -172,6 +178,7 @@ func runServer(logger *slog.Logger) (exitErr error) {
 			CookieSecure:                cookieSecure,
 			BugReports:                  bugReports,
 			LoginWork:                   loginWork,
+			DigitalCenterTargets:        targets,
 		}),
 	)
 	if err != nil {

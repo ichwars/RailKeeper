@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"railkeeper/backend/internal/digitaltarget"
 	ecospkg "railkeeper/backend/internal/ecos"
 )
 
@@ -35,6 +36,10 @@ type ECoSService struct {
 }
 
 type ECoSServiceOption func(*ECoSService)
+
+func WithECoSTargets(targets digitaltarget.Allowlist) ECoSServiceOption {
+	return func(service *ECoSService) { service.client.Targets = targets }
+}
 
 // WithECoSDialContext supplies the trusted socket boundary after ECoS target validation.
 func WithECoSDialContext(dial func(context.Context, string, string) (net.Conn, error)) ECoSServiceOption {

@@ -13,7 +13,7 @@ import (
 	"railkeeper/backend/internal/digitaltarget"
 )
 
-const DefaultPort = 15471
+const DefaultPort = digitaltarget.ECoSTCPPort
 
 type Target struct {
 	Host string
@@ -22,6 +22,7 @@ type Target struct {
 
 type Client struct {
 	Timeout time.Duration
+	Targets digitaltarget.Allowlist
 
 	// DialContext is the socket boundary used after target validation.
 	DialContext func(context.Context, string, string) (net.Conn, error)
@@ -58,7 +59,7 @@ func (c Client) Dial(ctx context.Context, target Target) (net.Conn, *bufio.Reade
 	if err != nil {
 		return nil, nil, err
 	}
-	address, err := digitaltarget.ResolvePrivateIP(ctx, target.Host, c.resolver)
+	address, err := c.Targets.Resolve(ctx, digitaltarget.ECoS, target.Host, target.Port, c.resolver)
 	if err != nil {
 		return nil, nil, fmt.Errorf("ECoS-Ziel konnte nicht validiert werden: %w", err)
 	}

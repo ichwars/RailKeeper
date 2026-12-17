@@ -15,6 +15,7 @@ import (
 	"railkeeper/backend/internal/application"
 	"railkeeper/backend/internal/authentication"
 	backupmodel "railkeeper/backend/internal/backup"
+	"railkeeper/backend/internal/digitaltarget"
 	"railkeeper/backend/internal/infrastructure"
 	"railkeeper/backend/internal/infrastructure/authdata"
 	"railkeeper/backend/internal/infrastructure/backupdata"
@@ -70,6 +71,7 @@ type startupDependencies struct {
 }
 
 type applicationHandlerOptions struct {
+	DigitalCenterTargets        digitaltarget.Allowlist
 	Version                     string
 	UpdateCheckURL              string
 	StaticDir                   string
@@ -258,9 +260,9 @@ func buildApplicationHandler(
 	if err := application.BackfillLegacyDecoderCV(ctx, database, paths.BlobDataDir); err != nil {
 		return nil, nil, fmt.Errorf("adopt legacy decoder working state: %w", err)
 	}
-	ecosService := application.NewECoSService()
-	digitalCenterService := application.NewDigitalCenterService()
-	settingsService := application.NewSettingsService(database)
+	ecosService := application.NewECoSService(application.WithECoSTargets(options.DigitalCenterTargets))
+	digitalCenterService := application.NewDigitalCenterService(application.WithDigitalCenterTargets(options.DigitalCenterTargets))
+	settingsService := application.NewSettingsService(database, options.DigitalCenterTargets)
 	serverDiagnostics := application.BugReportServerDiagnostics{
 		RailKeeperVersion: options.Version, DeploymentType: bugReportDeploymentType(state),
 		GoVersion: runtime.Version(), OperatingSystem: runtime.GOOS, Architecture: runtime.GOARCH,

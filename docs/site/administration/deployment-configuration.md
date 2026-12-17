@@ -75,9 +75,30 @@ The operator must configure network or reverse-proxy access explicitly. Use HTTP
 | `RAILKEEPER_LOGIN_WAIT_MS` | Maximum wait, default 1000 ms, range 0–2000; 0 rejects immediately |
 | `RAILKEEPER_LOGIN_MEMORY_MB` | Active password-work budget, default 512 MiB, range 256–1024; at least parallelism × 256, plus process/GC headroom |
 | `RAILKEEPER_TRUSTED_PROXY_CIDRS` | Only your own trusted proxy networks |
+| `RAILKEEPER_DIGITAL_CENTER_TARGETS` | Optional restriction to specific command station endpoints |
 | `RAILKEEPER_SETUP_REQUIRE_CODE` | Set to `true` if a locally bound Windows Standalone instance is exposed through a local forwarding service |
 
 The full configuration for TLS, upload limits, SMTP, OCR and printers is in the [production runbook](https://github.com/ichwars/RailKeeper/blob/main/docs/production-runbook.md). Next: [your first vehicle](../guide/quick-start) and [backups](backup-restore).
+
+## Command station targets
+
+You can optionally restrict command station connections with `RAILKEEPER_DIGITAL_CENTER_TARGETS`.
+If you use this setting, enter comma-separated `protocol=private-IP:port` values in the Compose
+`.env` file or the RailKeeper process environment. Recreate the container or restart RailKeeper
+to apply changes.
+
+```dotenv
+RAILKEEPER_DIGITAL_CENTER_TARGETS=z21=192.168.10.21:21105,cs3=192.168.10.22:80,ecos=192.168.10.23:15471,ecos=192.168.10.23:80
+```
+
+Use `z21` for Z21 and Intellibox 3 and enclose a private IPv6 address in brackets.
+Include ECoS port 80 if you use web functions for images or stored data. With a list set,
+every IP resolved for a hostname must match the selected protocol and port in the list. Invalid
+entries prevent startup.
+
+An unset or empty value keeps the standard behavior. Existing stations keep working and you
+can add stations through [Digital command stations](digital-centers). The private network and
+protocol checks apply in both modes.
 
 ## Verify first browser setup
 

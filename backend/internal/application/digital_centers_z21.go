@@ -48,10 +48,10 @@ func (s *DigitalCenterService) exchangeZ21UDPMatching(
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	if target.Port != defaultZ21Port && target.Port != 21106 {
+	if target.Port != defaultZ21Port && target.Port != digitaltarget.Z21AlternatePort {
 		return nil, errors.New("Z21-kompatible Zentralen benötigen UDP-Port 21105 oder 21106") //nolint:staticcheck // User-facing German validation text.
 	}
-	address, err := digitaltarget.ResolvePrivateIP(ctx, target.Host, s.z21Resolver)
+	address, err := s.targets.Resolve(ctx, digitaltarget.Z21, target.Host, target.Port, s.z21Resolver)
 	if err != nil {
 		return nil, fmt.Errorf("Z21-Ziel prüfen: %w", err)
 	}

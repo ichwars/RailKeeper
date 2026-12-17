@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	defaultZ21Port          = 21105
+	defaultZ21Port          = digitaltarget.Z21Port
 	defaultCS3Port          = 80
 	z21MaximumUDPPayload    = 1472
 	z21MaximumDatagrams     = 32
@@ -28,6 +28,7 @@ const (
 )
 
 type DigitalCenterService struct {
+	targets        digitaltarget.Allowlist
 	timeout        time.Duration
 	client         *http.Client
 	cs3Resolver    digitaltarget.Resolver
@@ -37,6 +38,10 @@ type DigitalCenterService struct {
 }
 
 type DigitalCenterServiceOption func(*DigitalCenterService)
+
+func WithDigitalCenterTargets(targets digitaltarget.Allowlist) DigitalCenterServiceOption {
+	return func(service *DigitalCenterService) { service.targets = targets }
+}
 
 // WithCS3DialContext injects the trusted socket boundary used after CS3 target validation.
 func WithCS3DialContext(

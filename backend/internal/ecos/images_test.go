@@ -17,6 +17,8 @@ import (
 	"testing"
 
 	"golang.org/x/image/bmp"
+
+	"railkeeper/backend/internal/digitaltarget"
 )
 
 func testImageBMP() []byte {
@@ -210,8 +212,12 @@ func TestImageFindFreeSlotFollowsOnlyBoundedPagination(t *testing.T) {
 }
 
 func TestImageWebRejectsNonLANTargets(t *testing.T) {
-	for _, host := range []string{"127.0.0.1", "::1", "169.254.169.254", "8.8.8.8", "http://192.168.1.2/", "192.168.1.2@other", "192.168.1.2:80"} {
-		if _, err := NewImageWeb(context.Background(), host); err == nil {
+	targets, err := digitaltarget.ParseAllowlist("ecos=192.168.1.2:80")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, host := range []string{"192.168.1.3", "127.0.0.1", "::1", "169.254.169.254", "8.8.8.8", "http://192.168.1.2/", "192.168.1.2@other", "192.168.1.2:80"} {
+		if _, err := NewImageWeb(context.Background(), host, targets); err == nil {
 			t.Errorf("accepted %s", host)
 		}
 	}
@@ -246,7 +252,7 @@ func TestImageWebNeverFollowsRedirectsOrRetriesFailedUpload(t *testing.T) {
 				}
 			}))
 			defer server.Close()
-			web, err := NewImageWeb(t.Context(), "192.168.1.2")
+			web, err := NewImageWeb(t.Context(), "192.168.1.2", digitaltarget.Allowlist{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -309,5 +315,15 @@ func TestImageWebDoesNotReportNotStoredForUnreadableInventory(t *testing.T) {
 				t.Fatalf("unreadable inventory misreported as empty slot: %v", err)
 			}
 		})
+	}
+}
+
+func TestImageWebRequiresItsOwnApprovedPort(t *testing.T) {
+	targets, err := digitaltarget.ParseAllowlist("ecos=192.168.1.2:15471")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewImageWeb(t.Context(), "192.168.1.2", targets); !errors.Is(err, digitaltarget.ErrTargetNotAllowed) {
+		t.Fatalf("ECoS web port accepted through TCP-only approval: %v", err)
 	}
 }
