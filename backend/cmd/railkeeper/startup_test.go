@@ -97,7 +97,7 @@ func TestBugReportServerDiagnosticsIncludeOnlyEnabledProviderTypes(t *testing.T)
 	}
 	if _, err := settings.UpdateDigitalSettings(t.Context(), application.DigitalCenterSettings{
 		Provider: "ecos",
-		ECoS:     application.DigitalProviderSettings{Enabled: true, Host: "secret.internal", Port: "15471"},
+		ECoS:     application.DigitalProviderSettings{Enabled: true, Host: "192.168.20.21", Port: "15471"},
 		CS3:      application.DigitalProviderSettings{Enabled: true, Host: "192.0.2.42", Port: "80"},
 	}); err != nil {
 		t.Fatal(err)
@@ -113,7 +113,7 @@ func TestBugReportServerDiagnosticsIncludeOnlyEnabledProviderTypes(t *testing.T)
 		t.Fatalf("unexpected diagnostics: %#v", diagnostics)
 	}
 	encoded := fmt.Sprintf("%#v", diagnostics)
-	if strings.Contains(encoded, "secret.internal") || strings.Contains(encoded, "192.0.2.42") ||
+	if strings.Contains(encoded, "192.168.20.21") || strings.Contains(encoded, "192.0.2.42") ||
 		strings.Contains(encoded, "15471") {
 		t.Fatalf("provider address leaked: %s", encoded)
 	}

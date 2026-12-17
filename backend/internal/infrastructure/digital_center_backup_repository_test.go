@@ -11,13 +11,13 @@ func TestECoSBackupPreviewPersistenceIsAtomic(t *testing.T) {
 	db := testDB(t)
 	settings := application.NewSettingsService(db)
 	if _, err := settings.UpdateDigitalSettings(t.Context(), application.DigitalCenterSettings{
-		ECoS: application.DigitalProviderSettings{Host: "ecos.local", Port: "15471"},
+		ECoS: application.DigitalProviderSettings{Host: "192.168.20.21", Port: "15471"},
 	}); err != nil {
 		t.Fatal(err)
 	}
 	repository := infrastructure.NewDigitalCenterWorkspaceRepository(db)
 	session := application.DigitalCenterReadSession{Provider: "ecos", State: application.DigitalCenterSessionReady,
-		Host: "ecos.local", Port: 15471, ReadStartedAt: "2026-10-29T07:00:00Z", ReadCompletedAt: "2026-10-29T07:00:00Z"}
+		Host: "192.168.20.21", Port: 15471, ReadStartedAt: "2026-10-29T07:00:00Z", ReadCompletedAt: "2026-10-29T07:00:00Z"}
 	item := application.DigitalCenterWorkItem{CenterObjectID: "1002", Name: "Test", CompareStatus: application.DigitalCompareNew,
 		StationStatus: "read", Center: map[string]any{"cvs": []int{}}}
 	message := application.DigitalCenterSessionMessage{Severity: application.DigitalCenterMessageInfo,
@@ -62,7 +62,7 @@ func TestECoSBackupContextUsesMatchingPriorStationAndCurrentManualVehicleData(t 
 	repository := infrastructure.NewDigitalCenterWorkspaceRepository(db)
 	for _, backup := range []bool{false, true} {
 		session, err := repository.CreateSession(t.Context(), application.DigitalCenterReadSession{
-			Provider: "ecos", State: application.DigitalCenterSessionReady, Host: "ecos.local", Port: 15471,
+			Provider: "ecos", State: application.DigitalCenterSessionReady, Host: "192.168.20.21", Port: 15471,
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -78,7 +78,7 @@ func TestECoSBackupContextUsesMatchingPriorStationAndCurrentManualVehicleData(t 
 			t.Fatal(err)
 		}
 	}
-	contexts, err := repository.LoadECoSBackupContexts(t.Context(), "ecos.local", 15471, []int{1002, 2000})
+	contexts, err := repository.LoadECoSBackupContexts(t.Context(), "192.168.20.21", 15471, []int{1002, 2000})
 	if err != nil || len(contexts) != 1 {
 		t.Fatal(contexts, err)
 	}

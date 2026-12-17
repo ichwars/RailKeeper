@@ -48,7 +48,7 @@ A hostname is accepted when every resolved address is private.
 
 ## ECoS: do not confuse the two connections
 
-- **Port 15471:** TCP interface used by RailKeeper. It is not a browser web page.
+- **Port 15471:** RailKeeper requires this TCP port for the ECoS protocol. Use a private LAN address or a hostname that resolves only to private addresses.
 - **Port 80:** web interface and image transfer. Normally open `http://YOUR-ECOS-IP/` in a browser, without `:15471`.
 
 Separate networks need suitable routing, netmask, gateway, and any required firewall rules. Do not change station settings speculatively when only one application cannot connect.

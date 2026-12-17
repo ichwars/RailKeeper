@@ -22,7 +22,7 @@ func TestDigitalCenterWorkspaceRoutesUseConfiguredTargetAndBoundPagination(t *te
 	if _, err := settings.UpdateDigitalSettings(t.Context(), application.DigitalCenterSettings{
 		Provider: "ecos",
 		ECoS: application.DigitalProviderSettings{
-			Enabled: true, Host: "configured-center.local", Port: "15471",
+			Enabled: true, Host: "192.168.20.21", Port: "15471",
 		},
 	}); err != nil {
 		t.Fatal(err)
@@ -51,7 +51,7 @@ func TestDigitalCenterWorkspaceRoutesUseConfiguredTargetAndBoundPagination(t *te
 		Centers []application.DigitalCenterSummary `json:"centers"`
 	}
 	decodeResponse(t, summaryResponse, &summary)
-	if len(summary.Centers) != 1 || summary.Centers[0].Host != "configured-center.local" {
+	if len(summary.Centers) != 1 || summary.Centers[0].Host != "192.168.20.21" {
 		t.Fatalf("workspace summary = %#v", summary)
 	}
 	if len(summary.Centers[0].Transports) != 1 || summary.Centers[0].Transports[0].ID != "ecos_tcp" ||
@@ -65,7 +65,7 @@ func TestDigitalCenterWorkspaceRoutesUseConfiguredTargetAndBoundPagination(t *te
 	assertStatus(t, started, http.StatusCreated)
 	var session application.DigitalCenterReadSession
 	decodeResponse(t, started, &session)
-	if ecos.input != (application.ECoSConnectionInput{Host: "configured-center.local", Port: 15471}) {
+	if ecos.input != (application.ECoSConnectionInput{Host: "192.168.20.21", Port: 15471}) {
 		t.Fatalf("ECoS target = %#v, request body overrode server settings", ecos.input)
 	}
 	if session.State != application.DigitalCenterSessionReady || session.ID == "" {

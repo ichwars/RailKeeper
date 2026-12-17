@@ -15,6 +15,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"railkeeper/backend/internal/digitaltarget"
 )
 
 const maxCS3ResponseBytes = 8 * 1024 * 1024
@@ -279,8 +281,8 @@ func (s *DigitalCenterService) resolveCS3Target(
 	}
 	lookupContext, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	address, err := resolvePrivateDigitalCenterIP(lookupContext, target.Host, s.cs3Resolver)
-	if errors.Is(err, errUnsafeDigitalCenterTarget) {
+	address, err := digitaltarget.ResolvePrivateIP(lookupContext, target.Host, s.cs3Resolver)
+	if errors.Is(err, digitaltarget.ErrUnsafeTarget) {
 		return cs3ResolvedTarget{}, unsafeCS3TargetError()
 	}
 	if err != nil {

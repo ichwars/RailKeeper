@@ -6,8 +6,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	ecospkg "railkeeper/backend/internal/ecos"
 )
 
 func TestECoSListLocomotivesUsesOnlyApprovedMasterFields(t *testing.T) {
@@ -23,9 +21,9 @@ func TestECoSListLocomotivesUsesOnlyApprovedMasterFields(t *testing.T) {
 		}
 	})
 	defer func() { _ = listener.Close() }()
-	host, port := splitTestAddress(t, listener.Addr().String())
+	service, host, port := newECoSServiceForListener(t, listener)
 
-	locomotives, err := NewECoSService().ListLocomotives(
+	locomotives, err := service.ListLocomotives(
 		t.Context(), ECoSConnectionInput{Host: host, Port: port},
 	)
 	if err != nil || len(locomotives) != 2 || locomotives[1].Address != 4 {
@@ -49,9 +47,9 @@ func TestECoSReadLocomotiveUsesTargetedMasterGet(t *testing.T) {
 		}
 	})
 	defer func() { _ = listener.Close() }()
-	host, port := splitTestAddress(t, listener.Addr().String())
+	service, host, port := newECoSServiceForListener(t, listener)
 
-	locomotive, err := NewECoSService().ReadLocomotive(
+	locomotive, err := service.ReadLocomotive(
 		t.Context(), ECoSConnectionInput{Host: host, Port: port}, 1001,
 	)
 	if err != nil || locomotive.ObjectID != 1001 || locomotive.Name != "Testlok A" {
@@ -76,9 +74,9 @@ func TestECoSReadLocomotiveAcceptsSuccessfulReplyWithCompatibilityWarning(t *tes
 		}
 	})
 	defer func() { _ = listener.Close() }()
-	host, port := splitTestAddress(t, listener.Addr().String())
+	service, host, port := newECoSServiceForListener(t, listener)
 
-	locomotive, err := NewECoSService().ReadLocomotive(
+	locomotive, err := service.ReadLocomotive(
 		t.Context(), ECoSConnectionInput{Host: host, Port: port}, 1001,
 	)
 	if err != nil || locomotive.ObjectID != 1001 || locomotive.Name != "Testlok A" {
@@ -102,8 +100,9 @@ func TestECoSListLocomotivesRejectsIncompleteAndNegativeReplies(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			listener := startECoSTestServer(t, func(string) []string { return reply })
 			defer func() { _ = listener.Close() }()
-			host, port := splitTestAddress(t, listener.Addr().String())
-			service := shortTimeoutECoSService()
+			service, host, port := newECoSServiceForListener(t, listener)
+			service.timeout = 40 * time.Millisecond
+			service.client.Timeout = service.timeout
 
 			locomotives, err := service.ListLocomotives(
 				t.Context(), ECoSConnectionInput{Host: host, Port: port},
@@ -142,8 +141,9 @@ func TestECoSReadLocomotiveRejectsIncompleteAndNegativeRepliesWithMatchingData(t
 				}
 			})
 			defer func() { _ = listener.Close() }()
-			host, port := splitTestAddress(t, listener.Addr().String())
-			service := shortTimeoutECoSService()
+			service, host, port := newECoSServiceForListener(t, listener)
+			service.timeout = 40 * time.Millisecond
+			service.client.Timeout = service.timeout
 
 			locomotive, err := service.ReadLocomotive(
 				t.Context(), ECoSConnectionInput{Host: host, Port: port}, 1001,
@@ -153,14 +153,6 @@ func TestECoSReadLocomotiveRejectsIncompleteAndNegativeRepliesWithMatchingData(t
 			}
 		})
 	}
-}
-
-func shortTimeoutECoSService() *ECoSService {
-	timeout := 40 * time.Millisecond
-	service := NewECoSService()
-	service.timeout = timeout
-	service.client = ecospkg.NewClient(timeout)
-	return service
 }
 
 func TestECoSSyncAcquiresForcedControlOnlyForTheWrite(t *testing.T) {
@@ -192,9 +184,9 @@ func TestECoSSyncAcquiresForcedControlOnlyForTheWrite(t *testing.T) {
 		}
 	})
 	defer func() { _ = listener.Close() }()
-	host, port := splitTestAddress(t, listener.Addr().String())
+	service, host, port := newECoSServiceForListener(t, listener)
 
-	result, err := NewECoSService().SyncLocomotive(t.Context(), ECoSLocomotiveSyncInput{
+	result, err := service.SyncLocomotive(t.Context(), ECoSLocomotiveSyncInput{
 		Host: host, Port: port, ObjectID: 1001,
 		Desired: ECoSLocomotiveSyncDesired{Name: "New"}, Confirm: true,
 	})
@@ -230,9 +222,9 @@ func TestECoSSyncSeparatesAddressFromOtherAttributes(t *testing.T) {
 		}
 	})
 	defer func() { _ = listener.Close() }()
-	host, port := splitTestAddress(t, listener.Addr().String())
+	service, host, port := newECoSServiceForListener(t, listener)
 
-	result, err := NewECoSService().SyncLocomotive(t.Context(), ECoSLocomotiveSyncInput{
+	result, err := service.SyncLocomotive(t.Context(), ECoSLocomotiveSyncInput{
 		Host: host, Port: port, ObjectID: 1001,
 		Desired: ECoSLocomotiveSyncDesired{Name: "New", Address: 4}, Confirm: true,
 	})
@@ -254,9 +246,9 @@ func TestECoSCreateLocomotiveAppendsCompleteObjectAtomically(t *testing.T) {
 		return []string{fmt.Sprintf("<REPLY %s>", command), "10 id[1002]", "<END 0 (OK)>"}
 	})
 	defer func() { _ = listener.Close() }()
-	host, port := splitTestAddress(t, listener.Addr().String())
+	service, host, port := newECoSServiceForListener(t, listener)
 
-	result, err := NewECoSService().CreateLocomotive(t.Context(), ECoSLocomotiveCreateInput{
+	result, err := service.CreateLocomotive(t.Context(), ECoSLocomotiveCreateInput{
 		Host: host, Port: port,
 		Desired: ECoSLocomotiveSyncDesired{Name: "BR 18 201 Roco S", Address: 4405, Protocol: "DCC"},
 		Confirm: true,
@@ -301,9 +293,9 @@ func TestECoSSyncMarksMissingWriteReplyAsUnknown(t *testing.T) {
 		}
 	})
 	defer func() { _ = listener.Close() }()
-	host, port := splitTestAddress(t, listener.Addr().String())
+	service, host, port := newECoSServiceForListener(t, listener)
 
-	_, err := NewECoSService().SyncLocomotive(t.Context(), ECoSLocomotiveSyncInput{
+	_, err := service.SyncLocomotive(t.Context(), ECoSLocomotiveSyncInput{
 		Host: host, Port: port, ObjectID: 1001,
 		Desired: ECoSLocomotiveSyncDesired{Name: "New"}, Confirm: true,
 	})
@@ -334,9 +326,9 @@ func TestECoSSyncKeepsExplicitRejectionDefinite(t *testing.T) {
 		}
 	})
 	defer func() { _ = listener.Close() }()
-	host, port := splitTestAddress(t, listener.Addr().String())
+	service, host, port := newECoSServiceForListener(t, listener)
 
-	_, err := NewECoSService().SyncLocomotive(t.Context(), ECoSLocomotiveSyncInput{
+	_, err := service.SyncLocomotive(t.Context(), ECoSLocomotiveSyncInput{
 		Host: host, Port: port, ObjectID: 1001,
 		Desired: ECoSLocomotiveSyncDesired{Name: "New"}, Confirm: true,
 	})

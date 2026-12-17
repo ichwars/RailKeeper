@@ -36,8 +36,8 @@ func TestECoSFunctionReadChecksAllKeysAndNeverControlsLocomotive(t *testing.T) {
 		return append(lines, "<END 0 (OK)>")
 	})
 	defer func() { _ = listener.Close() }()
-	host, port := splitTestAddress(t, listener.Addr().String())
-	values, err := NewECoSService().ReadFunctions(t.Context(), ECoSConnectionInput{Host: host, Port: port}, 1002)
+	service, host, port := newECoSServiceForListener(t, listener)
+	values, err := service.ReadFunctions(t.Context(), ECoSConnectionInput{Host: host, Port: port}, 1002)
 	if err != nil || len(values) != 2 || values[0].Description != 35 || values[1].Index != 31 || !values[1].Momentary {
 		t.Fatal(values, err)
 	}
@@ -70,8 +70,8 @@ func TestECoSFunctionReadRejectsUnconfirmedOrMalformedWholeSnapshot(t *testing.T
 				return []string{"<REPLY " + command + ">", "<END 0 (OK)>"}
 			})
 			defer func() { _ = listener.Close() }()
-			host, port := splitTestAddress(t, listener.Addr().String())
-			values, err := NewECoSService().ReadFunctions(t.Context(), ECoSConnectionInput{Host: host, Port: port}, 1002)
+			service, host, port := newECoSServiceForListener(t, listener)
+			values, err := service.ReadFunctions(t.Context(), ECoSConnectionInput{Host: host, Port: port}, 1002)
 			if !errors.Is(err, ErrDigitalCenterDeviceOutput) || values != nil {
 				t.Fatal("accepted invalid or partial snapshot", values, err)
 			}
@@ -98,8 +98,8 @@ func TestECoSFunctionReadPreservesOpaqueDescriptionsOutsideTheSymbolCatalog(t *t
 				return append(lines, "<END 0 (OK)>")
 			})
 			defer func() { _ = listener.Close() }()
-			host, port := splitTestAddress(t, listener.Addr().String())
-			values, err := NewECoSService().ReadFunctions(t.Context(), ECoSConnectionInput{Host: host, Port: port}, 1002)
+			service, host, port := newECoSServiceForListener(t, listener)
+			values, err := service.ReadFunctions(t.Context(), ECoSConnectionInput{Host: host, Port: port}, 1002)
 			if err != nil || len(values) != 1 || values[0].Index != 3 || values[0].Description != code {
 				t.Fatal("unknown description was rejected or altered", values, err)
 			}

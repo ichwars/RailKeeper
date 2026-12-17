@@ -42,7 +42,7 @@ func testListQueryCounts(t *testing.T, size int) {
 	centers := infrastructure.NewDigitalCenterWorkspaceRepository(db)
 	if _, err := settings.UpdateDigitalSettings(t.Context(), application.DigitalCenterSettings{
 		Provider:    "ecos",
-		ECoS:        application.DigitalProviderSettings{Enabled: true, Host: "ecos.test", Port: "15471"},
+		ECoS:        application.DigitalProviderSettings{Enabled: true, Host: "192.168.20.21", Port: "15471"},
 		Z21:         application.DigitalProviderSettings{Host: "z21.test", Port: "21105"},
 		Intellibox3: application.DigitalProviderSettings{Host: "ib.test", Port: "21105"},
 		CS3:         application.DigitalProviderSettings{Host: "cs3.test", Port: "15731"},
@@ -50,7 +50,7 @@ func testListQueryCounts(t *testing.T, size int) {
 		t.Fatal(err)
 	}
 	for _, center := range []application.DigitalCenterReadSession{
-		{ID: "ecos-ready", Provider: "ecos", Host: "ecos.test", Port: 15471},
+		{ID: "ecos-ready", Provider: "ecos", Host: "192.168.20.21", Port: 15471},
 		{ID: "z21-ready", Provider: "z21", Host: "z21.test", Port: 21105},
 	} {
 		center.State = application.DigitalCenterSessionReady
@@ -214,7 +214,7 @@ VALUES(?,?,'ecos',?,'linked','2026-01-01','2026-01-01')`, "mapping-"+externalID,
 		t.Fatal(err)
 	}
 	*counts = listStatementCounts{}
-	contexts, err := centers.LoadECoSBackupContexts(t.Context(), "ecos.test", 15471, objectIDs)
+	contexts, err := centers.LoadECoSBackupContexts(t.Context(), "192.168.20.21", 15471, objectIDs)
 	if err != nil || len(contexts) != len(ids) || contexts[objectIDs[0]].VehicleID != ids[0] {
 		t.Fatalf("wrong ECoS backup contexts: %d entries, %v", len(contexts), err)
 	}

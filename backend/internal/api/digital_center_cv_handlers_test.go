@@ -40,7 +40,7 @@ func TestECoSStoredCVRoutesUseTrustedSnapshotAndProtectExistingData(t *testing.T
 	}
 	settings := application.NewSettingsService(db)
 	if _, err := settings.UpdateDigitalSettings(t.Context(), application.DigitalCenterSettings{
-		ECoS: application.DigitalProviderSettings{Enabled: true, Host: "trusted.local", Port: "15471"},
+		ECoS: application.DigitalProviderSettings{Enabled: true, Host: "192.168.20.21", Port: "15471"},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestECoSStoredCVRoutesUseTrustedSnapshotAndProtectExistingData(t *testing.T
 	}
 	read := authedJSONRequest(t, router, admin, http.MethodPost, path+"/cv-read", map[string]any{"startCV": 1}, true)
 	assertStatus(t, read, http.StatusOK)
-	if reader.input.Host != "trusted.local" {
+	if reader.input.Host != "192.168.20.21" {
 		t.Fatal("untrusted target")
 	}
 	assertStatus(t, authedJSONRequest(t, router, admin, http.MethodPost, path+"/cv-import", map[string]any{"vehicleId": v.ID}, true), http.StatusConflict)
@@ -123,7 +123,7 @@ func TestECoSStoredCVRoutesUseTrustedSnapshotAndProtectExistingData(t *testing.T
 	assertStatus(t, response, http.StatusOK)
 	var exported application.DigitalCenterWorkItem
 	decodeResponse(t, response, &exported)
-	if response.Header().Get("Cache-Control") != "no-store" || reader.input.Host != "trusted.local" {
+	if response.Header().Get("Cache-Control") != "no-store" || reader.input.Host != "192.168.20.21" {
 		t.Fatal("database export did not use protected configured target")
 	}
 	beforeImport, _ := vehicles.ListCVValues(t.Context(), v.ID)
@@ -135,7 +135,7 @@ func TestECoSStoredCVRoutesUseTrustedSnapshotAndProtectExistingData(t *testing.T
 	var withSource application.Vehicle
 	decodeResponse(t, vehicleResponse, &withSource)
 	if withSource.ECoSDecoderProfile == nil || withSource.ECoSDecoderProfile.Name != "LokPilot 5 micro DCC" ||
-		withSource.ECoSDecoderProfile.Host != "trusted.local" || withSource.DecoderType != "Meine manuelle Zuordnung" ||
+		withSource.ECoSDecoderProfile.Host != "192.168.20.21" || withSource.DecoderType != "Meine manuelle Zuordnung" ||
 		len(withSource.CVValues) != len(stored) || len(withSource.ExternalMappings) != 1 ||
 		withSource.ExternalMappings[0].ExternalID != "1002" {
 		t.Fatalf("cached profile lookup lost provenance or changed inventory: %+v", withSource.ECoSDecoderProfile)

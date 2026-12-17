@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"railkeeper/backend/internal/digitaltarget"
 )
 
 const (
@@ -28,9 +30,9 @@ const (
 type DigitalCenterService struct {
 	timeout        time.Duration
 	client         *http.Client
-	cs3Resolver    digitalCenterIPResolver
+	cs3Resolver    digitaltarget.Resolver
 	cs3DialContext func(context.Context, string, string) (net.Conn, error)
-	z21Resolver    digitalCenterIPResolver
+	z21Resolver    digitaltarget.Resolver
 	z21DialContext func(context.Context, string, string) (net.Conn, error)
 }
 

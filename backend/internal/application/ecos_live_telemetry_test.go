@@ -113,8 +113,8 @@ func TestECoSLiveCommandsRemainPassive(t *testing.T) {
 		return []string{fmt.Sprintf("<REPLY %s>", command), "<END 0 (OK)>"}
 	})
 	defer func() { _ = listener.Close() }()
-	host, port := splitTestAddress(t, listener.Addr().String())
-	service := NewECoSService()
+	service, host, port := newECoSServiceForListener(t, listener)
+
 	started, err := service.StartLive(context.Background(), ECoSConnectionInput{Host: host, Port: port})
 	if err != nil {
 		t.Fatal(err)
@@ -243,9 +243,9 @@ func TestECoSLiveParseFailureTerminatesGeneration(t *testing.T) {
 		connectionResult <- readErr
 	}()
 
-	host, port := splitTestAddress(t, listener.Addr().String())
+	service, host, port := newECoSServiceForListener(t, listener)
 	interrupted := make(chan struct{}, 1)
-	service := NewECoSService()
+
 	if _, err := service.StartLiveWithInterruption(
 		context.Background(), ECoSConnectionInput{Host: host, Port: port},
 		func() { interrupted <- struct{}{} },
@@ -292,8 +292,8 @@ func TestECoSLiveRestartIgnoresConcurrentDisconnectFromPreviousGeneration(t *tes
 		}
 	}()
 
-	host, port := splitTestAddress(t, listener.Addr().String())
-	service := NewECoSService()
+	service, host, port := newECoSServiceForListener(t, listener)
+
 	if _, err := service.StartLive(t.Context(), ECoSConnectionInput{Host: host, Port: port}); err != nil {
 		t.Fatal(err)
 	}

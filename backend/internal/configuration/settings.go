@@ -8,10 +8,13 @@ import (
 	"time"
 )
 
-type SettingsService struct{ repository Repository }
+type SettingsService struct {
+	repository         Repository
+	validateECoSTarget func(context.Context, string, int) error
+}
 
-func NewSettingsService(repository Repository) *SettingsService {
-	return &SettingsService{repository: repository}
+func NewSettingsService(repository Repository, validateECoSTarget func(context.Context, string, int) error) *SettingsService {
+	return &SettingsService{repository: repository, validateECoSTarget: validateECoSTarget}
 }
 func (s *SettingsService) configured() bool {
 	return s != nil && s.repository != nil && s.repository.Configured()
@@ -71,13 +74,21 @@ func (s *SettingsService) DigitalSettings(ctx context.Context) (*DigitalCenterSe
 }
 
 func (s *SettingsService) UpdateDigitalSettings(ctx context.Context, input DigitalCenterSettings) (*DigitalCenterSettings, error) {
-	if !s.configured() {
+	if !s.configured() || s.validateECoSTarget == nil {
 		return nil, ErrSettingsValidation
 	}
 	input = normalizeDigitalSettings(input)
 	if !validDigitalProvider(input.Provider) {
 		return nil, ErrSettingsValidation
 	}
+	ecosPort, err := strconv.Atoi(input.ECoS.Port)
+	if err != nil {
+		return nil, ErrSettingsValidation
+	}
+	if err := s.validateECoSTarget(ctx, input.ECoS.Host, ecosPort); err != nil {
+		return nil, fmt.Errorf("%w: ECoS-Ziel: %v", ErrSettingsValidation, err)
+	}
+	input.ECoS.Port = strconv.Itoa(ecosPort)
 	now := time.Now().UTC().Format(time.RFC3339)
 	values := map[string]string{
 		"digital.provider":            input.Provider,

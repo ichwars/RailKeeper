@@ -42,8 +42,8 @@ func TestECoSImageAssignmentUsesControlWithoutForceAndOnlyLocodesc(t *testing.T)
 				return []string{"<REPLY " + command + ">", end}
 			})
 			defer func() { _ = listener.Close() }()
-			host, port := splitTestAddress(t, listener.Addr().String())
-			control, err := NewECoSService().AcquireImageControl(t.Context(), ECoSConnectionInput{Host: host, Port: port}, 1001)
+			service, host, port := newECoSServiceForListener(t, listener)
+			control, err := service.AcquireImageControl(t.Context(), ECoSConnectionInput{Host: host, Port: port}, 1001)
 			if err == nil {
 				mu.Lock()
 				if strings.Join(commands, ";") != "request(1001, control)" {

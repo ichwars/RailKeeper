@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"net"
 	"sync"
 	"time"
 
@@ -33,9 +34,16 @@ type ECoSService struct {
 	liveOnInterrupted        func()
 }
 
-func NewECoSService() *ECoSService {
+type ECoSServiceOption func(*ECoSService)
+
+// WithECoSDialContext supplies the trusted socket boundary after ECoS target validation.
+func WithECoSDialContext(dial func(context.Context, string, string) (net.Conn, error)) ECoSServiceOption {
+	return func(service *ECoSService) { service.client.DialContext = dial }
+}
+
+func NewECoSService(options ...ECoSServiceOption) *ECoSService {
 	timeout := 8 * time.Second
-	return &ECoSService{
+	service := &ECoSService{
 		timeout: timeout,
 		client:  ecospkg.NewClient(timeout),
 		liveStatus: ECoSLiveStatus{
@@ -45,4 +53,8 @@ func NewECoSService() *ECoSService {
 			Message:   "Keine ECoS-Live-Verbindung aktiv.",
 		},
 	}
+	for _, apply := range options {
+		apply(service)
+	}
+	return service
 }

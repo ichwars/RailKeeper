@@ -21,6 +21,8 @@ import (
 	"time"
 
 	"golang.org/x/image/bmp"
+
+	"railkeeper/backend/internal/digitaltarget"
 )
 
 const ImageBMPSize = 22934 // 54-byte header + 572-byte rows, 190 × 40 RGB24.
@@ -55,16 +57,11 @@ func NewImageWeb(ctx context.Context, host string) (*ImageWeb, error) {
 	}
 	lookup, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
-	addresses, err := net.DefaultResolver.LookupIPAddr(lookup, host)
-	if err != nil || len(addresses) == 0 {
+	address, err := digitaltarget.ResolvePrivateIP(lookup, host, nil)
+	if err != nil {
 		return nil, ErrImageWeb
 	}
-	for _, address := range addresses {
-		if !address.IP.IsPrivate() || address.IP.IsLoopback() || address.Zone != "" {
-			return nil, ErrImageWeb
-		}
-	}
-	ip := addresses[0].IP.String()
+	ip := address.String()
 	transport := &http.Transport{Proxy: nil, DisableKeepAlives: true,
 		DialContext:           (&net.Dialer{Timeout: 4 * time.Second}).DialContext,
 		ResponseHeaderTimeout: 5 * time.Second}

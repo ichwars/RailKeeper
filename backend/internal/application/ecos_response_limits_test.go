@@ -63,10 +63,10 @@ func TestECoSRequestedGetIncludesSkippedLinesInResponseBudget(t *testing.T) {
 		return []string{"<REPLY " + command + ">", "<END 0 (OK)>"}
 	})
 	defer func() { _ = listener.Close() }()
-	host, port := splitTestAddress(t, listener.Addr().String())
+	service, host, port := newECoSServiceForListener(t, listener)
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	lines, err := NewECoSService().exchangeRequestedGet(ctx, host, port, 1001, "get(1001, name)")
+	lines, err := service.exchangeRequestedGet(ctx, host, port, 1001, "get(1001, name)")
 	if len(lines) != 0 || !errors.Is(err, ecospkg.ErrResponseLimit) {
 		t.Fatalf("oversized prelude = %q, %v", lines, err)
 	}

@@ -27,12 +27,22 @@ func TestSettingsHTTPContractsRoundTripAndIsolateUsers(t *testing.T) {
 	assertProblem(t, f.call(t, "PUT", profile, map[string]any{"settings": map[string]string{"": "invalid"}}), 400, "settings_validation")
 	assertProblem(t, f.raw(t, "PUT", profile, "{"), 400, "invalid_json")
 	assertStatus(t, f.call(t, "GET", digital, nil), 200)
-	d := map[string]any{"provider": "ecos", "ecos": map[string]any{"enabled": true, "host": "192.0.2.1", "port": "15471"}}
+	d := map[string]any{"provider": "ecos", "ecos": map[string]any{"enabled": true, "host": "192.168.20.21", "port": "15471"}}
 	assertStatus(t, f.call(t, "PUT", digital, d), 200)
 	var settings application.DigitalCenterSettings
 	decodeResponse(t, f.call(t, "GET", digital, nil), &settings)
-	if settings.Provider != "ecos" || settings.ECoS.Host != "192.0.2.1" {
+	if settings.Provider != "ecos" || settings.ECoS.Host != "192.168.20.21" {
 		t.Fatalf("digital configuration lost: %#v", settings)
+	}
+	for _, target := range []struct{ host, port string }{
+		{"127.0.0.1", "15471"}, {"169.254.1.1", "15471"}, {"192.0.2.1", "15471"}, {"192.168.20.21", "80"},
+	} {
+		invalid := map[string]any{"ecos": map[string]any{"enabled": true, "host": target.host, "port": target.port}}
+		assertProblem(t, f.call(t, "PUT", digital, invalid), 400, "settings_validation")
+	}
+	decodeResponse(t, f.call(t, "GET", digital, nil), &settings)
+	if settings.ECoS.Host != "192.168.20.21" || settings.ECoS.Port != "15471" {
+		t.Fatalf("rejected update changed the ECoS target: %#v", settings.ECoS)
 	}
 	assertProblem(t, f.call(t, "PUT", digital, map[string]any{"provider": "unknown"}), 400, "settings_validation")
 	assertProblem(t, f.raw(t, "PUT", digital, "{"), 400, "invalid_json")

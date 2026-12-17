@@ -16,7 +16,8 @@ export async function assertSaveErrorRecovery(page, input, de, checks) {
       await page.getByRole("button", { name: de ? "Konfiguration ändern" : "Change configuration", exact: true }).first().click();
       const dialog = page.getByRole("dialog");
       await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
-      await dialog.getByLabel(de ? "ECoS-IP oder Hostname" : "ECoS IP or hostname", { exact: true }).fill("synthetic.invalid");
+      const host = "192.168.20.21", ecosPort = "15471";
+      await dialog.getByLabel(de ? "ECoS-IP oder Hostname" : "ECoS IP or hostname", { exact: true }).fill(host);
       const port = dialog.getByLabel("Port", { exact: true });
       await port.fill(""); assert.equal(await port.inputValue(), "", "clearing a port restored its default");
       await port.pressSequentially("3456"); assert.equal(await port.inputValue(), "3456");
@@ -30,12 +31,20 @@ export async function assertSaveErrorRecovery(page, input, de, checks) {
       await port.focus(); assert.equal(await port.evaluate(element => element === document.activeElement), true);
       await page.screenshot({ path: `${input.output}/configuration-error-${language}-${theme}-${width}.png` });
       await page.unroute(settingsURL, reject);
-      const [saved] = await Promise.all([
+      const save = () => Promise.all([
         page.waitForResponse(response => response.url() === settingsURL && response.request().method() === "PUT"),
         dialog.getByRole("button", { name: de ? "Speichern" : "Save", exact: true }).click()
       ]);
+      const [invalid] = await save();
+      assert.equal(invalid.status(), 400);
+      assert.equal((await invalid.json()).error, "settings_validation");
+      assert.equal(await port.inputValue(), "3456", "server validation lost port draft");
+      await port.fill(ecosPort);
+      const [saved] = await save();
       assert.equal(saved.status(), 200); await dialog.waitFor({ state: "hidden" });
-      assert.equal((await (await page.request.get(settingsURL)).json()).ecos.port, "3456");
+      const stored = await (await page.request.get(settingsURL)).json();
+      assert.equal(stored.ecos.host, host);
+      assert.equal(stored.ecos.port, ecosPort);
       checks.push(`${language}:${theme}:${width}:port-empty-failed-save-retained-explicit-retry`);
     }
   } finally {

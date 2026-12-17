@@ -22,7 +22,7 @@ func TestDigitalCenterLiveRoutesUseConfiguredTargetExposeMessagesAndRejectUnsupp
 	if _, err := settings.UpdateDigitalSettings(t.Context(), application.DigitalCenterSettings{
 		Provider: "ecos",
 		ECoS: application.DigitalProviderSettings{
-			Enabled: true, Host: "configured-center.local", Port: "15471",
+			Enabled: true, Host: "192.168.20.21", Port: "15471",
 		},
 		Z21: application.DigitalProviderSettings{Enabled: true, Host: "z21.local", Port: "21105"},
 	}); err != nil {
@@ -48,7 +48,7 @@ func TestDigitalCenterLiveRoutesUseConfiguredTargetExposeMessagesAndRejectUnsupp
 		"/api/v1/digital-centers/ecos/live/start?sessionId="+session.ID,
 		map[string]any{"host": "attacker.invalid", "port": 1}, true)
 	assertStatus(t, started, http.StatusOK)
-	if ecos.startInput != (application.ECoSConnectionInput{Host: "configured-center.local", Port: 15471}) {
+	if ecos.startInput != (application.ECoSConnectionInput{Host: "192.168.20.21", Port: 15471}) {
 		t.Fatalf("live target = %#v, request body overrode server settings", ecos.startInput)
 	}
 
@@ -115,7 +115,7 @@ func TestDigitalCenterLiveStartPreservesSanitizedBadGatewayResponse(t *testing.T
 	if _, err := settings.UpdateDigitalSettings(t.Context(), application.DigitalCenterSettings{
 		Provider: "ecos",
 		ECoS: application.DigitalProviderSettings{
-			Enabled: true, Host: "configured-center.local", Port: "15471",
+			Enabled: true, Host: "192.168.20.21", Port: "15471",
 		},
 	}); err != nil {
 		t.Fatal(err)
