@@ -40,7 +40,7 @@ func TestDataTransferConcurrentExportClaimsJobOnce(t *testing.T) {
 		go func() {
 			defer wait.Done()
 			<-start
-			result, err := service.ExecuteExport(t.Context(), job.ID)
+			result, err := service.ExecuteExport(t.Context(), job.ID, job.CreatedByUserID)
 			results <- execution{result: result, err: err}
 		}()
 	}

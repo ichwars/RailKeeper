@@ -98,7 +98,7 @@ func TestDeniedTransferAreasHaveNoStorageOrFileEffects(t *testing.T) {
 			case "export":
 				repository.job.Direction = TransferExport
 				repository.job.State = TransferJobDraft
-				_, err = service.ExecuteExport(t.Context(), "job", TransferExhibitionLists)
+				_, err = service.ExecuteExport(t.Context(), "job", "actor", TransferExhibitionLists)
 			case "upload":
 				_, err = service.UploadAndPreview(t.Context(), "job", "rows.csv", []byte("a;b\n"), "actor", TransferExhibitionLists)
 			case "resolve":
@@ -159,7 +159,7 @@ func TestPreviewClosesUploadOnParseAndPersistenceFailures(t *testing.T) {
 func TestOptionalRepositoryCapabilitiesRemainExplicit(t *testing.T) {
 	// A base port must not acquire unsupported import/export operations through a wrapper.
 	service := New(struct{ DataTransferRepository }{}, nil, transferpolicy.AggregateRules{})
-	if _, err := service.ExecuteExport(t.Context(), "job"); !errors.Is(err, ErrDataTransferExportUnavailable) {
+	if _, err := service.ExecuteExport(t.Context(), "job", "actor"); !errors.Is(err, ErrDataTransferExportUnavailable) {
 		t.Fatal("base repository advertised export capability", err)
 	}
 	if _, err := service.UploadAndPreview(t.Context(), "job", "rows.csv", nil, "actor"); !errors.Is(err, ErrDataTransferExportUnavailable) {

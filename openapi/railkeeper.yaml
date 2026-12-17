@@ -34,7 +34,13 @@ components:
       description: Required together with the session cookie for API mutations.
   responses:
     ExportQuotaExceeded:
-      description: Export job, concurrency or storage quota reached
+      description: Export request rate, job, concurrency or storage quota reached
+      headers:
+        Retry-After:
+          description: Seconds to wait when the response reports data_transfer_export_rate_limited
+          schema:
+            type: integer
+            minimum: 1
       content:
         application/json:
           schema:

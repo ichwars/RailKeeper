@@ -22,7 +22,8 @@ var (
 )
 
 var (
-	ErrDataTransferExportQuota    = errors.New("data transfer export quota reached")
-	ErrDataTransferExportTooLarge = errors.New("data transfer export exceeds the size or record limit")
-	ErrDataTransferExportSpace    = errors.New("insufficient free disk space for data transfer export")
+	ErrDataTransferExportRateLimited = errors.New("data transfer export request rate exceeded")
+	ErrDataTransferExportQuota       = errors.New("data transfer export quota reached")
+	ErrDataTransferExportTooLarge    = errors.New("data transfer export exceeds the size or record limit")
+	ErrDataTransferExportSpace       = errors.New("insufficient free disk space for data transfer export")
 )

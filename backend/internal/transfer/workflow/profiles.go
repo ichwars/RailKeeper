@@ -54,6 +54,7 @@ type Service struct {
 	rules               transferpolicy.AggregateRules
 	openFolderAvailable bool
 	openFolder          DataTransferFolderOpener
+	exportRateLimiter   ExportRateLimiter
 }
 
 func New(repository DataTransferRepository, files FileStore,
@@ -201,6 +202,11 @@ func (s *Service) RetryJob(
 	}
 	if !transferpolicy.DataTransferJobRetryable(job.State) {
 		return DataTransferJob{}, fmt.Errorf("%w: job is %s", ErrDataTransferConflict, job.State)
+	}
+	if job.Direction == TransferExport {
+		if err := s.allowExportAttempt(ctx, actorUserID, exportCreationBudget); err != nil {
+			return DataTransferJob{}, err
+		}
 	}
 	return s.repository.CreateJob(ctx, DataTransferJob{
 		ProfileName:     job.ProfileName,

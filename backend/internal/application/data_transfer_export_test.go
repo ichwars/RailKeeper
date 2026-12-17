@@ -302,7 +302,7 @@ func TestDataTransferExportWritesConfinedArtifactWithSHA256(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := service.ExecuteExport(t.Context(), job.ID)
+	result, err := service.ExecuteExport(t.Context(), job.ID, job.CreatedByUserID)
 	if err != nil {
 		t.Fatal(err)
 	}

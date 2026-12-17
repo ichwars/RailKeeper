@@ -90,7 +90,7 @@ func TestDataTransferExportFailuresNeverPublishSuccessOrChangeInventory(t *testi
 				repository.stage = "snapshot"
 				repository.recoveryFailure = errors.New("synthetic state persistence failure")
 			}
-			result, err := service.ExecuteExport(t.Context(), job.ID)
+			result, err := service.ExecuteExport(t.Context(), job.ID, job.CreatedByUserID)
 			if err == nil || result.Job.ID != "" || result.Artifact.ID != "" {
 				t.Fatal("failed export acknowledged success")
 			}

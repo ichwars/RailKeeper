@@ -133,7 +133,7 @@ SELECT printf('entry-%d', n), 'event', 'Fixture', 'Test', '2026-01-01', '2026-01
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := service.ExecuteExport(t.Context(), job.ID, transfer.TransferExhibitionLists); !errors.Is(err, transfer.ErrDataTransferExportTooLarge) {
+	if _, err := service.ExecuteExport(t.Context(), job.ID, job.CreatedByUserID, transfer.TransferExhibitionLists); !errors.Is(err, transfer.ErrDataTransferExportTooLarge) {
 		t.Fatalf("oversized snapshot: %v", err)
 	}
 	persisted, err := repo.GetJob(t.Context(), job.ID)
@@ -152,13 +152,13 @@ func TestDataTransferExportCleanupExpiresJobsFilesAndOnlyManagedOrphans(t *testi
 	dir := t.TempDir()
 	service := application.NewDataTransferService(repo, dir)
 	expired := newExportLimitTestJob(t, repo, "owner")
-	result, err := service.ExecuteExport(t.Context(), expired.ID)
+	result, err := service.ExecuteExport(t.Context(), expired.ID, expired.CreatedByUserID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	stale := newExportLimitTestJob(t, repo, "owner")
 	current := newExportLimitTestJob(t, repo, "other")
-	currentResult, err := service.ExecuteExport(t.Context(), current.ID)
+	currentResult, err := service.ExecuteExport(t.Context(), current.ID, current.CreatedByUserID)
 	if err != nil {
 		t.Fatal(err)
 	}

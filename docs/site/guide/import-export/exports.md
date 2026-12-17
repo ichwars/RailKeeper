@@ -46,6 +46,9 @@ A search or selection in the vehicle inventory does not automatically become a t
   400 jobs and 1 GiB. Each account can run one export at a time, with up to two across the
   installation. Running exports reserve space for their output.
 - On Linux, macOS, and Windows, RailKeeper also checks free disk space before exporting.
+- In a rolling 60-second window, each account can create five export jobs and execute three.
+  The installation permits 30 creations and twelve executions. Creating a retry job counts
+  toward the creation budget.
 
 An export package is not a complete backup. Vehicle media, CV records, functions, maintenance and local authentication are not part of vehicle transfer. The server versions the JSON package structure and validates it on [import](file-import); do not manually change identifiers, package versions or checksums.
 

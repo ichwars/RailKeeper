@@ -753,6 +753,20 @@ describe("data transfer operational dialogs", () => {
     expect(await screen.findByRole("heading", { name: "Erkannte CSV-Zuordnung" })).toBeInTheDocument();
   });
 
+  it("shows a localized export rate limit and keeps the draft available", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.executeDataTransferExportJob).mockRejectedValueOnce(
+      new ApiError("too many attempts", "data_transfer_export_rate_limited", 429)
+    );
+    render(<ImportExportView roles={["Editor"]} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Neuer Export" }));
+    const dialog = screen.getByRole("dialog", { name: "Export erstellen" });
+    await selectAppOption(user, within(dialog).getByLabelText("Exportprofil"), exportProfile.name);
+    await user.click(within(dialog).getByRole("button", { name: "Export ausführen" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Zu viele Exportanfragen");
+    expect(within(dialog).getByRole("button", { name: "Export ausführen" })).toBeEnabled();
+  });
+
   it("shows a localized limit error and refreshes the failed export job", async () => {
     const user = userEvent.setup();
     vi.mocked(api.executeDataTransferExportJob).mockRejectedValueOnce(

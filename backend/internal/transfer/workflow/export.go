@@ -66,6 +66,9 @@ func (s *Service) CreateExportJob(
 	if !transferpolicy.DataTransferAreasAllowed(profile.Areas, allowedAreas) {
 		return DataTransferJob{}, ErrDataTransferForbidden
 	}
+	if err := s.allowExportAttempt(ctx, actorUserID, exportCreationBudget); err != nil {
+		return DataTransferJob{}, err
+	}
 	return s.repository.CreateJob(ctx, DataTransferJob{
 		ProfileID: profile.ID, ProfileName: profile.Name, Direction: profile.Direction, Format: profile.Format,
 		Areas: slices.Clone(profile.Areas), Options: transferpolicy.CloneTransferOptions(profile.Options), State: TransferJobDraft,
@@ -76,7 +79,7 @@ func (s *Service) CreateExportJob(
 
 func (s *Service) ExecuteExport(
 	ctx context.Context,
-	jobID string,
+	jobID, actorUserID string,
 	allowedAreas ...TransferArea,
 ) (DataTransferExportResult, error) {
 	repository, err := s.exportRepository()
@@ -84,7 +87,8 @@ func (s *Service) ExecuteExport(
 		return DataTransferExportResult{}, err
 	}
 	jobID = strings.TrimSpace(jobID)
-	if jobID == "" {
+	actorUserID = strings.TrimSpace(actorUserID)
+	if jobID == "" || actorUserID == "" {
 		return DataTransferExportResult{}, ErrDataTransferValidation
 	}
 	job, err := repository.GetJob(ctx, jobID)
@@ -102,6 +106,9 @@ func (s *Service) ExecuteExport(
 	}
 	if !transferpolicy.DataTransferAreasAllowed(job.Areas, allowedAreas) {
 		return DataTransferExportResult{}, ErrDataTransferForbidden
+	}
+	if err := s.allowExportAttempt(ctx, actorUserID, exportExecutionBudget); err != nil {
+		return DataTransferExportResult{}, err
 	}
 	// The cleanup worker reclaims running jobs only after this deadline has safely passed.
 	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)

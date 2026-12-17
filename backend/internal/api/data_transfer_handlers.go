@@ -7,6 +7,7 @@ import (
 	"railkeeper/backend/internal/application"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type dataTransferScopeKey struct{}
@@ -199,6 +200,10 @@ func (a *App) dataTransferAvailable(w http.ResponseWriter) bool {
 
 func (a *App) dataTransferError(w http.ResponseWriter, err error, action string) {
 	switch {
+	case errors.Is(err, application.ErrDataTransferExportRateLimited):
+		w.Header().Set("Retry-After", strconv.Itoa(int(application.ExportRateWindow/time.Second)))
+		respondProblem(w, http.StatusTooManyRequests, "data_transfer_export_rate_limited",
+			"Too many export requests. Try again shortly.")
 	case errors.Is(err, application.ErrDataTransferExportQuota):
 		respondProblem(w, http.StatusTooManyRequests, "data_transfer_export_quota",
 			"The export job or storage quota was reached.")

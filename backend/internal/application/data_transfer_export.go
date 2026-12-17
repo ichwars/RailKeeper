@@ -13,6 +13,7 @@ var (
 	ErrDataTransferOpenUnavailable   = transfer.ErrDataTransferOpenUnavailable
 	ErrDataTransferExportUnavailable = transfer.ErrDataTransferExportUnavailable
 	ErrDataTransferExportQuota       = transfer.ErrDataTransferExportQuota
+	ErrDataTransferExportRateLimited = transfer.ErrDataTransferExportRateLimited
 	ErrDataTransferExportTooLarge    = transfer.ErrDataTransferExportTooLarge
 	ErrDataTransferExportSpace       = transfer.ErrDataTransferExportSpace
 )
@@ -23,4 +24,10 @@ type DataTransferServiceOption = workflow.Option
 
 func WithDataTransferFolderOpener(available bool, opener DataTransferFolderOpener) DataTransferServiceOption {
 	return workflow.WithDataTransferFolderOpener(available, opener)
+}
+
+const ExportRateWindow = workflow.ExportRateWindow
+
+func WithExportRateLimiter(limiter workflow.ExportRateLimiter) DataTransferServiceOption {
+	return workflow.WithExportRateLimiter(limiter)
 }
