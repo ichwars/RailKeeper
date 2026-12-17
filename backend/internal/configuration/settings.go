@@ -6,15 +6,15 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"railkeeper/backend/internal/digitaltarget"
-	"railkeeper/backend/internal/ecos"
 )
 
-type SettingsService struct{ repository Repository }
+type SettingsService struct {
+	repository         Repository
+	validateECoSTarget func(context.Context, string, int) error
+}
 
-func NewSettingsService(repository Repository) *SettingsService {
-	return &SettingsService{repository: repository}
+func NewSettingsService(repository Repository, validateECoSTarget func(context.Context, string, int) error) *SettingsService {
+	return &SettingsService{repository: repository, validateECoSTarget: validateECoSTarget}
 }
 func (s *SettingsService) configured() bool {
 	return s != nil && s.repository != nil && s.repository.Configured()
@@ -74,7 +74,7 @@ func (s *SettingsService) DigitalSettings(ctx context.Context) (*DigitalCenterSe
 }
 
 func (s *SettingsService) UpdateDigitalSettings(ctx context.Context, input DigitalCenterSettings) (*DigitalCenterSettings, error) {
-	if !s.configured() {
+	if !s.configured() || s.validateECoSTarget == nil {
 		return nil, ErrSettingsValidation
 	}
 	input = normalizeDigitalSettings(input)
@@ -82,16 +82,11 @@ func (s *SettingsService) UpdateDigitalSettings(ctx context.Context, input Digit
 		return nil, ErrSettingsValidation
 	}
 	ecosPort, err := strconv.Atoi(input.ECoS.Port)
-	if err != nil || ecosPort != ecos.DefaultPort {
+	if err != nil {
 		return nil, ErrSettingsValidation
 	}
-	if input.ECoS.Host != "" {
-		lookup, cancel := context.WithTimeout(ctx, 4*time.Second)
-		_, err := digitaltarget.ResolvePrivateIP(lookup, input.ECoS.Host, nil)
-		cancel()
-		if err != nil {
-			return nil, fmt.Errorf("%w: ECoS-Ziel: %v", ErrSettingsValidation, err)
-		}
+	if err := s.validateECoSTarget(ctx, input.ECoS.Host, ecosPort); err != nil {
+		return nil, fmt.Errorf("%w: ECoS-Ziel: %v", ErrSettingsValidation, err)
 	}
 	input.ECoS.Port = strconv.Itoa(ecosPort)
 	now := time.Now().UTC().Format(time.RFC3339)
@@ -162,7 +157,7 @@ func normalizeDigitalSettings(input DigitalCenterSettings) DigitalCenterSettings
 	if input.Provider == "" {
 		input.Provider = "ecos"
 	}
-	input.ECoS = normalizeProviderSettings(input.ECoS, strconv.Itoa(ecos.DefaultPort))
+	input.ECoS = normalizeProviderSettings(input.ECoS, "15471")
 	input.Z21 = normalizeProviderSettings(input.Z21, "21105")
 	input.Intellibox3 = normalizeProviderSettings(input.Intellibox3, "21105")
 	input.CS3 = normalizeProviderSettings(input.CS3, "80")
