@@ -21,6 +21,10 @@ func (s *Store) FindResetUser(ctx context.Context, email string) (string, error)
 
 	return userID, nil
 }
+
+// Keep the newest request events while retaining completed resets and other audit actions.
+const passwordResetRequestAuditLimit = 1000
+
 func (s *Store) CreateResetRequest(ctx context.Context, request management.ResetRequest) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -28,20 +32,29 @@ func (s *Store) CreateResetRequest(ctx context.Context, request management.Reset
 	}
 	defer func() { _ = tx.Rollback() }()
 	now := s.now().UTC().Format(time.RFC3339)
+	if _, err := tx.ExecContext(ctx, `DELETE FROM password_reset_requests WHERE expires_at<=? OR user_id IS NULL`, now); err != nil {
+		return fmt.Errorf("remove expired or orphaned password reset requests: %w", err)
+	}
+	target := request.Email
 	if request.UserID != "" {
-		if _, err := tx.ExecContext(ctx, `UPDATE password_reset_requests SET handled_at=? WHERE user_id=? AND handled_at IS NULL`, now, request.UserID); err != nil {
-			return fmt.Errorf("close previous password reset requests: %w", err)
+		if _, err := tx.ExecContext(ctx, `DELETE FROM password_reset_requests WHERE user_id=?`, request.UserID); err != nil {
+			return fmt.Errorf("replace previous password reset request: %w", err)
 		}
-	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO password_reset_requests(id,user_id,email,token_hash,created_at,expires_at) VALUES(?,?,?,?,?,?)`, randomID(), nullableString(request.UserID), request.Email, nullableString(request.TokenHash), now, nullableString(request.ExpiresAt)); err != nil {
-		return fmt.Errorf("create password reset request: %w", err)
-	}
-	target := request.UserID
-	if target == "" {
-		target = request.Email
+		if _, err := tx.ExecContext(ctx, `INSERT INTO password_reset_requests
+ (id,user_id,email,token_hash,created_at,expires_at) VALUES(?,?,?,?,?,?)`,
+			randomID(), request.UserID, request.Email, nullableString(request.TokenHash), now, nullableString(request.ExpiresAt)); err != nil {
+			return fmt.Errorf("create password reset request: %w", err)
+		}
+		target = request.UserID
 	}
 	if err := s.auditTx(ctx, tx, "", "PasswordResetRequested", "user", target, "{}"); err != nil {
 		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM audit_logs WHERE rowid IN (
+ SELECT rowid FROM audit_logs WHERE action='PasswordResetRequested'
+ ORDER BY rowid DESC LIMIT -1 OFFSET ?
+)`, passwordResetRequestAuditLimit); err != nil {
+		return fmt.Errorf("limit password reset request audit log: %w", err)
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit password reset request: %w", err)
