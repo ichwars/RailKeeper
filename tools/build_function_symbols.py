@@ -16,6 +16,7 @@ LIBRARY_NAME = "railkeeper-workshop-line"
 LIBRARY_VERSION = 1
 EXPECTED_SYMBOL_COUNT = 94
 EXPECTED_ECOS_SYMBOL_COUNT = 33
+MAX_SVG_BYTES = 64 * 1024
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
 DATA_URL_PREFIX = "data:image/svg+xml;base64,"
 
@@ -69,14 +70,29 @@ def local_name(value: str) -> str:
     return value.rsplit("}", 1)[-1]
 
 
-def validate_svg(svg_text: str, source: str) -> None:
-    lowered = svg_text.lower()
-    if "<!doctype" in lowered or "<!entity" in lowered:
-        raise ValueError(f"{source}: document declarations are not allowed")
+class _SVGTreeBuilder(ET.TreeBuilder):
+    def doctype(self, name: str, pubid: str | None, system: str | None) -> None:
+        raise ET.ParseError("document type declarations are not allowed")
+
+
+def _check_svg_size(size: int, source: str) -> None:
+    if size > MAX_SVG_BYTES:
+        raise ValueError(f"{source}: SVG exceeds the {MAX_SVG_BYTES}-byte limit")
+
+
+def _parse_svg(svg_text: str, source: str) -> ET.Element:
+    _check_svg_size(len(svg_text), source)
+    _check_svg_size(len(svg_text.encode("utf-8")), source)
+    parser = ET.XMLParser(target=_SVGTreeBuilder())
     try:
-        root = ET.fromstring(svg_text)
+        parser.feed(svg_text)
+        return parser.close()
     except ET.ParseError as error:
         raise ValueError(f"{source}: invalid SVG: {error}") from error
+
+
+def validate_svg(svg_text: str, source: str) -> None:
+    root = _parse_svg(svg_text, source)
     if local_name(root.tag) != "svg":
         raise ValueError(f"{source}: root element must be svg")
     if root.attrib.get("viewBox") != "0 0 64 64":
@@ -107,7 +123,7 @@ def validate_svg(svg_text: str, source: str) -> None:
 
 
 def render_svg(svg_text: str, palette: Palette) -> str:
-    root = ET.fromstring(svg_text)
+    root = _parse_svg(svg_text, "rendered symbol source")
     ET.register_namespace("", SVG_NAMESPACE)
     for element in root.iter():
         role = element.attrib.pop("data-rk-role", "")
@@ -193,9 +209,15 @@ def load_library(root: Path) -> Library:
 
         svg_path = root / file_name
         try:
-            svg_text = svg_path.read_text(encoding="utf-8")
+            with svg_path.open("rb") as svg_file:
+                svg_data = svg_file.read(MAX_SVG_BYTES + 1)
         except FileNotFoundError as error:
             raise ValueError(f"missing SVG: {svg_path}") from error
+        _check_svg_size(len(svg_data), file_name)
+        try:
+            svg_text = svg_data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+        except UnicodeDecodeError as error:
+            raise ValueError(f"{file_name}: SVG must be UTF-8") from error
         validate_svg(svg_text, file_name)
         symbols.append(
             Symbol(

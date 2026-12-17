@@ -3,12 +3,14 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
 from tools.build_function_symbols import (
     ACTIVE_PALETTE,
     EXPECTED_ECOS_SYMBOL_COUNT,
     EXPECTED_SYMBOL_COUNT,
+    MAX_SVG_BYTES,
     PRINT_PALETTE,
     build_sql,
     build_code_upgrade,
@@ -24,6 +26,10 @@ from tools.build_function_symbols import (
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 SYMBOL_LIBRARY_ROOT = REPOSITORY_ROOT / "assets" / "function-symbols" / "workshop-line"
+VALID_SYMBOL = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+    '<path data-rk-role="primary" stroke="#111111" d="M8 32h48"/></svg>'
+)
 
 
 def geometry_signature(svg_text: str) -> str:
@@ -64,6 +70,43 @@ class FunctionSymbolGeneratorTest(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "script"):
             validate_svg(unsafe, "unsafe.svg")
+
+    def test_rejects_doctype_in_validation_and_rendering(self) -> None:
+        source = "<!DOCTYPE svg>" + VALID_SYMBOL
+        with self.assertRaisesRegex(ValueError, "doctype.svg:.*document type declarations"):
+            validate_svg(source, "doctype.svg")
+        with self.assertRaisesRegex(ValueError, "document type declarations"):
+            render_svg(source, ACTIVE_PALETTE)
+
+    def test_enforces_utf8_byte_limit_before_parsing(self) -> None:
+        padding_bytes = MAX_SVG_BYTES - len(VALID_SYMBOL) - len("<!---->")
+        padding = "ä" * (padding_bytes // 2) + " " * (padding_bytes % 2)
+        source = f"<!--{padding}-->{VALID_SYMBOL}"
+        self.assertEqual(len(source.encode("utf-8")), MAX_SVG_BYTES)
+        validate_svg(source, "at-limit.svg")
+        self.assertIn(ACTIVE_PALETTE.primary, render_svg(source, ACTIVE_PALETTE))
+
+        with patch("tools.build_function_symbols.ET.XMLParser") as parser:
+            with self.assertRaisesRegex(ValueError, "too-large.svg:.*byte limit"):
+                validate_svg(source + " ", "too-large.svg")
+            with self.assertRaisesRegex(ValueError, "byte limit"):
+                render_svg(source + " ", ACTIVE_PALETTE)
+            parser.assert_not_called()
+
+    def test_rejects_oversized_svg_file_before_decoding_or_parsing(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = json.loads((SYMBOL_LIBRARY_ROOT / "manifest.json").read_text(encoding="utf-8"))
+            manifest["symbols"] = manifest["symbols"][:1]
+            (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            file_name = manifest["symbols"][0]["file"]
+            (root / file_name).write_bytes(b"\xff" * (MAX_SVG_BYTES + 1))
+
+            with patch("tools.build_function_symbols.ET.XMLParser") as parser:
+                with self.assertRaisesRegex(ValueError, "byte limit") as error:
+                    load_library(root)
+                self.assertIn(file_name, str(error.exception))
+                parser.assert_not_called()
 
     def test_rejects_wrong_view_box_and_event_handlers(self) -> None:
         wrong_view_box = (
