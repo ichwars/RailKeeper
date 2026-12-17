@@ -22,7 +22,9 @@ lastReviewed: 2026-10-23
 4. Prüfe Bereiche und Format und wähle **Export ausführen**.
 5. Lade das Ergebnis über **Datei herunterladen** herunter.
 
-Der Auftrag und die erzeugte Datei bleiben im Transferverlauf nachvollziehbar. Ein Admin kann Dateien später löschen. Der Speicherort im Arbeitsbereich ist ein Ort auf dem RailKeeper-Server, nicht automatisch ein Ordner auf deinem Browser-PC.
+Lade benötigte Dateien innerhalb von 30 Tagen herunter. RailKeeper entfernt ältere Exportaufträge und
+ihre Dateien automatisch. Ein Admin kann Exportdateien auch vorher löschen. Der angezeigte Speicherort
+liegt auf dem RailKeeper-Server.
 
 ## Welches Format passt?
 
@@ -37,6 +39,13 @@ Der Auftrag und die erzeugte Datei bleiben im Transferverlauf nachvollziehbar. E
 Eine Suche oder Auswahl im Fahrzeugbestand wird nicht automatisch zur Auswahl eines Transferauftrags. Prüfe den Umfang im Exportdialog.
 
 ## Grenzen beachten
+
+- Eine Exportdatei darf höchstens 25 MiB groß sein. Der Export verarbeitet bis zu 20.000 Datensätze
+  einschließlich untergeordneter Einträge.
+- Pro Konto sind bis zu 40 gespeicherte Aufträge und 250 MiB Exportdateien möglich. Für die gesamte
+  Installation gelten 400 Aufträge und 1 GiB. Ein Konto kann einen Export gleichzeitig ausführen,
+  installationsweit können zwei laufen. Laufende Exporte reservieren Platz für die Ausgabedatei.
+- Unter Linux, macOS und Windows prüft RailKeeper vor dem Export zusätzlich den freien Speicherplatz.
 
 Ein Exportpaket ist keine vollständige Sicherung. Fahrzeugmedien, CV-Datensätze, Funktionen, Wartungen und lokale Anmeldedaten gehören nicht in den Fahrzeugtransfer. Die aktuelle JSON-Paketstruktur wird serverseitig versioniert und beim [Import](file-import) geprüft; ändere Kennungen, Paketversionen oder Prüfsummen nicht von Hand.
 

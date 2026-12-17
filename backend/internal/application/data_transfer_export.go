@@ -12,6 +12,9 @@ var (
 	ErrDataTransferConflict          = transfer.ErrDataTransferConflict
 	ErrDataTransferOpenUnavailable   = transfer.ErrDataTransferOpenUnavailable
 	ErrDataTransferExportUnavailable = transfer.ErrDataTransferExportUnavailable
+	ErrDataTransferExportQuota       = transfer.ErrDataTransferExportQuota
+	ErrDataTransferExportTooLarge    = transfer.ErrDataTransferExportTooLarge
+	ErrDataTransferExportSpace       = transfer.ErrDataTransferExportSpace
 )
 
 type DataTransferExportResult = workflow.DataTransferExportResult

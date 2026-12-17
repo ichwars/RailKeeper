@@ -20,3 +20,9 @@ var (
 	ErrDataTransferOpenUnavailable   = errors.New("opening the data transfer export folder is unavailable")
 	ErrDataTransferExportUnavailable = errors.New("data transfer export repository is unavailable")
 )
+
+var (
+	ErrDataTransferExportQuota    = errors.New("data transfer export quota reached")
+	ErrDataTransferExportTooLarge = errors.New("data transfer export exceeds the size or record limit")
+	ErrDataTransferExportSpace    = errors.New("insufficient free disk space for data transfer export")
+)

@@ -277,7 +277,14 @@ func buildApplicationHandler(
 		authService,
 	)
 
-	return api.NewRouter(api.Config{
+	transferService := application.NewDataTransferService(
+		infrastructure.NewDataTransferRepository(database),
+		paths.DataDir,
+		application.WithDataTransferFolderOpener(state.Runtime.OpenDataFolderSupported, openStorageFolder),
+	)
+	stopExportCleanup := startExportCleanup(ctx, options.Logger, transferService)
+
+	handler := api.NewRouter(api.Config{
 		Version:                     options.Version,
 		UpdateCheckURL:              options.UpdateCheckURL,
 		StaticDir:                   options.StaticDir,
@@ -310,14 +317,10 @@ func buildApplicationHandler(
 		ECoSService:            ecosService,
 		DigitalCenterService:   digitalCenterService,
 		DigitalCenterWorkspace: digitalCenterWorkspace,
-		DataTransferService: application.NewDataTransferService(
-			infrastructure.NewDataTransferRepository(database),
-			paths.DataDir,
-			application.WithDataTransferFolderOpener(state.Runtime.OpenDataFolderSupported, openStorageFolder),
-		),
-		RateLimitService:    application.NewRateLimitService(database),
-		BugReportService:    bugReports.Service,
-		BugReportCapability: bugReports.Capability,
+		DataTransferService:    transferService,
+		RateLimitService:       application.NewRateLimitService(database),
+		BugReportService:       bugReports.Service,
+		BugReportCapability:    bugReports.Capability,
 		BugReportCapabilityControl: api.BugReportCapabilityControl{
 			Provider: bugReports.Provider, Invalidate: bugReports.Invalidate,
 		},
@@ -336,7 +339,11 @@ func buildApplicationHandler(
 			OpenFolder:           openStorageFolder,
 			AcknowledgeMigration: startup.AcknowledgeMigrationReceipt,
 		},
-	}), ecosService.StopLiveAndWait, nil
+	})
+	return handler, func() {
+		stopExportCleanup()
+		ecosService.StopLiveAndWait()
+	}, nil
 }
 
 func storageFolderCommand(dataPath string) *exec.Cmd {

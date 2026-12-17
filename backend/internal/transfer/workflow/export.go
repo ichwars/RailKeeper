@@ -40,7 +40,7 @@ func WithDataTransferFolderOpener(available bool, opener DataTransferFolderOpene
 
 type dataTransferExportRepository interface {
 	DataTransferRepository
-	Snapshot(context.Context, []TransferArea) (DataTransferSnapshot, error)
+	SnapshotForExport(context.Context, []TransferArea) (DataTransferSnapshot, error)
 	GetArtifact(context.Context, string) (DataTransferArtifact, error)
 	ClaimExportJob(context.Context, string) (DataTransferJob, error)
 }
@@ -103,12 +103,19 @@ func (s *Service) ExecuteExport(
 	if !transferpolicy.DataTransferAreasAllowed(job.Areas, allowedAreas) {
 		return DataTransferExportResult{}, ErrDataTransferForbidden
 	}
+	// The cleanup worker reclaims running jobs only after this deadline has safely passed.
+	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
+	defer cancel()
 	job, err = repository.ClaimExportJob(ctx, job.ID)
 	if err != nil {
 		return DataTransferExportResult{}, err
 	}
 
-	snapshot, err := repository.Snapshot(ctx, job.Areas)
+	if err := s.files.CheckExportSpace(); err != nil {
+		return DataTransferExportResult{}, s.failExportJob(ctx, repository, job, err)
+	}
+
+	snapshot, err := repository.SnapshotForExport(ctx, job.Areas)
 	if err != nil {
 		return DataTransferExportResult{}, s.failExportJob(ctx, repository, job, err)
 	}
@@ -129,7 +136,9 @@ func (s *Service) ExecuteExport(
 	job.ReadyRecords = job.TotalRecords
 	job.CompletedAt = time.Now().UTC().Format(time.RFC3339)
 	job.ResultMessage = "Export completed."
-	job, err = repository.UpdateJob(ctx, job)
+	finishCtx, finish := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer finish()
+	job, err = repository.UpdateJob(finishCtx, job)
 	if err != nil {
 		return DataTransferExportResult{}, err
 	}
@@ -232,7 +241,9 @@ func (s *Service) failExportJob(
 	job.State = TransferJobFailed
 	job.Stage = "failed"
 	job.ResultMessage = "Export failed."
-	if _, err := repository.UpdateJob(ctx, job); err != nil {
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if _, err := repository.UpdateJob(cleanupCtx, job); err != nil {
 		return errors.Join(cause, fmt.Errorf("record failed transfer export: %w", err))
 	}
 	return cause

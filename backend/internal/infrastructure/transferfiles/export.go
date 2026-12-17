@@ -24,7 +24,13 @@ func (s *Store) WriteExport(
 	mimeType string,
 	payload []byte,
 ) (artifact transfer.DataTransferArtifact, err error) {
-	directory, err := ensureDataTransferExportDirectory(s.dataDir)
+	if len(payload) > transfer.MaxExportBytes {
+		return transfer.DataTransferArtifact{}, transfer.ErrDataTransferExportTooLarge
+	}
+	if err := ctx.Err(); err != nil {
+		return transfer.DataTransferArtifact{}, err
+	}
+	directory, err := s.exportDirectoryWithSpace()
 	if err != nil {
 		return transfer.DataTransferArtifact{}, err
 	}
@@ -58,6 +64,9 @@ func (s *Store) WriteExport(
 	}
 	if filepath.Dir(finalPath) != directory {
 		return transfer.DataTransferArtifact{}, transfer.ErrDataTransferArtifactPath
+	}
+	if err := ctx.Err(); err != nil {
+		return transfer.DataTransferArtifact{}, err
 	}
 	if err := os.Rename(temporaryPath, finalPath); err != nil {
 		return transfer.DataTransferArtifact{}, fmt.Errorf("publish transfer artifact: %w", err)

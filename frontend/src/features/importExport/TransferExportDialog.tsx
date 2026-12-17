@@ -90,8 +90,12 @@ export function TransferExportDialog({
         } catch (refreshError) {
           setError(errorMessage(refreshError, copy.conflictRecovery));
         }
+      } else if (reason instanceof ApiError && ["data_transfer_export_too_large", "data_transfer_export_space"].includes(reason.code)) {
+        setError(exportErrorMessage(reason, copy, copy.exportError));
+        const details = await onRefreshJob(activeJobId).catch(() => null);
+        if (details) setJob(details.job);
       } else {
-        setError(errorMessage(reason, copy.exportError));
+        setError(exportErrorMessage(reason, copy, copy.exportError));
       }
     } finally {
       setBusy(false);
@@ -108,7 +112,7 @@ export function TransferExportDialog({
       setResult(null);
       setError(copy.retryReady);
     } catch (reason) {
-      setError(errorMessage(reason, copy.retryError));
+      setError(exportErrorMessage(reason, copy, copy.retryError));
     } finally {
       setBusy(false);
     }
@@ -264,6 +268,9 @@ function exportCopy(language: Language) {
     chooseProfile: "Profil wählen", configuration: "Exportkonfiguration", areas: "Bereiche", format: "Format",
     options: "Optionen", noOptions: "Keine zusätzlichen Optionen.", execute: "Export ausführen",
     completed: "Export abgeschlossen", download: "Datei herunterladen", exportError: "Der Export konnte nicht erstellt werden.",
+    sizeError: "Der Export überschreitet die maximale Dateigröße oder Datensatzanzahl.",
+    quotaError: "Die Grenze für Exportaufträge, laufende Exporte oder gespeicherte Dateien ist erreicht.",
+    spaceError: "Der Server hat zu wenig freien Speicherplatz für diesen Export.",
     conflictRecovery: "Der Auftrag wurde zwischenzeitlich geändert und neu gelesen. Bitte Status prüfen und den Export erneut ausführen.",
     runningRecovery: "Der Auftrag wurde zwischenzeitlich geändert und neu gelesen. Der Export läuft bereits.",
     terminalRecovery: "Der Auftrag wurde zwischenzeitlich geändert und neu gelesen. Für diesen Endstatus ist vor einem neuen Export ein Wiederholungsauftrag erforderlich.",
@@ -277,6 +284,9 @@ function exportCopy(language: Language) {
     chooseProfile: "Choose profile", configuration: "Export configuration", areas: "Areas", format: "Format",
     options: "Options", noOptions: "No additional options.", execute: "Run export", completed: "Export completed",
     download: "Download file", exportError: "The export could not be created.",
+    sizeError: "The export exceeds the file size or record limit.",
+    quotaError: "The limit for export jobs, running exports, or stored files has been reached.",
+    spaceError: "The server has too little free disk space for this export.",
     conflictRecovery: "The job changed in the meantime and was re-read. Review its status and run the export again.",
     runningRecovery: "The job changed in the meantime and was re-read. The export is already running.",
     terminalRecovery: "The job changed in the meantime and was re-read. This terminal state requires a retry job before exporting again.",
@@ -290,4 +300,13 @@ function exportCopy(language: Language) {
 
 function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
+}
+
+function exportErrorMessage(error: unknown, copy: ReturnType<typeof exportCopy>, fallback: string) {
+  if (error instanceof ApiError) {
+    if (error.code === "data_transfer_export_too_large") return copy.sizeError;
+    if (error.code === "data_transfer_export_quota") return copy.quotaError;
+    if (error.code === "data_transfer_export_space") return copy.spaceError;
+  }
+  return errorMessage(error, fallback);
 }

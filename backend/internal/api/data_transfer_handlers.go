@@ -199,6 +199,15 @@ func (a *App) dataTransferAvailable(w http.ResponseWriter) bool {
 
 func (a *App) dataTransferError(w http.ResponseWriter, err error, action string) {
 	switch {
+	case errors.Is(err, application.ErrDataTransferExportQuota):
+		respondProblem(w, http.StatusTooManyRequests, "data_transfer_export_quota",
+			"The export job or storage quota was reached.")
+	case errors.Is(err, application.ErrDataTransferExportTooLarge):
+		respondProblem(w, http.StatusUnprocessableEntity, "data_transfer_export_too_large",
+			"The selected export exceeds the file size or record limit.")
+	case errors.Is(err, application.ErrDataTransferExportSpace):
+		respondProblem(w, http.StatusInsufficientStorage, "data_transfer_export_space",
+			"The server has too little free space for another export.")
 	case errors.Is(err, application.ErrDataTransferUploadTooLarge):
 		respondProblem(w, http.StatusRequestEntityTooLarge, "data_transfer_upload_too_large",
 			"Import file exceeds the upload limit.")
