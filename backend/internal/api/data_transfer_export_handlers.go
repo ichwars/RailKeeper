@@ -29,7 +29,7 @@ func (a *App) executeDataTransferExport(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	result, err := a.dataTransferService.ExecuteExport(
-		r.Context(), r.PathValue("id"), allowedDataTransferAreas(r)...,
+		r.Context(), r.PathValue("id"), actorUserID(r), allowedDataTransferAreas(r)...,
 	)
 	if err != nil {
 		a.dataTransferError(w, err, "execute data transfer export")

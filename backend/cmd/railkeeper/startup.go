@@ -277,10 +277,12 @@ func buildApplicationHandler(
 		authService,
 	)
 
+	rateLimits := application.NewRateLimitService(database)
 	transferService := application.NewDataTransferService(
 		infrastructure.NewDataTransferRepository(database),
 		paths.DataDir,
 		application.WithDataTransferFolderOpener(state.Runtime.OpenDataFolderSupported, openStorageFolder),
+		application.WithExportRateLimiter(rateLimits),
 	)
 	stopExportCleanup := startExportCleanup(ctx, options.Logger, transferService)
 
@@ -318,7 +320,7 @@ func buildApplicationHandler(
 		DigitalCenterService:   digitalCenterService,
 		DigitalCenterWorkspace: digitalCenterWorkspace,
 		DataTransferService:    transferService,
-		RateLimitService:       application.NewRateLimitService(database),
+		RateLimitService:       rateLimits,
 		BugReportService:       bugReports.Service,
 		BugReportCapability:    bugReports.Capability,
 		BugReportCapabilityControl: api.BugReportCapabilityControl{

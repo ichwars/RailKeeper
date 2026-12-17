@@ -25,8 +25,14 @@ func (s *RateLimitService) Reset(ctx context.Context, scope, key string) error {
 }
 
 func (s *RateLimitService) Allow(ctx context.Context, scope, key string, limit int, window time.Duration) (bool, error) {
+	return s.AllowWithGlobal(ctx, scope, key, limit, 0, window)
+}
+
+func (s *RateLimitService) AllowWithGlobal(ctx context.Context, scope, key string, limit, globalLimit int, window time.Duration) (bool, error) {
 	if s == nil || s.db == nil || limit <= 0 {
 		return true, nil
 	}
-	return ratelimit.NewStore(s.db).Allow(ctx, ratelimit.Attempt{Scope: scope, Key: key, Limit: limit, Window: window, Now: s.now()})
+	return ratelimit.NewStore(s.db).Allow(ctx, ratelimit.Attempt{
+		Scope: scope, Key: key, Limit: limit, GlobalLimit: globalLimit, Window: window, Now: s.now(),
+	})
 }

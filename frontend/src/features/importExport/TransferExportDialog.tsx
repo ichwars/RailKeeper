@@ -271,6 +271,7 @@ function exportCopy(language: Language) {
     sizeError: "Der Export überschreitet die maximale Dateigröße oder Datensatzanzahl.",
     quotaError: "Die Grenze für Exportaufträge, laufende Exporte oder gespeicherte Dateien ist erreicht.",
     spaceError: "Der Server hat zu wenig freien Speicherplatz für diesen Export.",
+    rateError: "Zu viele Exportanfragen. Versuche es in bis zu einer Minute erneut.",
     conflictRecovery: "Der Auftrag wurde zwischenzeitlich geändert und neu gelesen. Bitte Status prüfen und den Export erneut ausführen.",
     runningRecovery: "Der Auftrag wurde zwischenzeitlich geändert und neu gelesen. Der Export läuft bereits.",
     terminalRecovery: "Der Auftrag wurde zwischenzeitlich geändert und neu gelesen. Für diesen Endstatus ist vor einem neuen Export ein Wiederholungsauftrag erforderlich.",
@@ -287,6 +288,7 @@ function exportCopy(language: Language) {
     sizeError: "The export exceeds the file size or record limit.",
     quotaError: "The limit for export jobs, running exports, or stored files has been reached.",
     spaceError: "The server has too little free disk space for this export.",
+    rateError: "Too many export requests. Try again within a minute.",
     conflictRecovery: "The job changed in the meantime and was re-read. Review its status and run the export again.",
     runningRecovery: "The job changed in the meantime and was re-read. The export is already running.",
     terminalRecovery: "The job changed in the meantime and was re-read. This terminal state requires a retry job before exporting again.",
@@ -306,6 +308,7 @@ function exportErrorMessage(error: unknown, copy: ReturnType<typeof exportCopy>,
   if (error instanceof ApiError) {
     if (error.code === "data_transfer_export_too_large") return copy.sizeError;
     if (error.code === "data_transfer_export_quota") return copy.quotaError;
+    if (error.code === "data_transfer_export_rate_limited") return copy.rateError;
     if (error.code === "data_transfer_export_space") return copy.spaceError;
   }
   return errorMessage(error, fallback);

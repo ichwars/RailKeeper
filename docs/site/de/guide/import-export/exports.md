@@ -46,6 +46,9 @@ Eine Suche oder Auswahl im Fahrzeugbestand wird nicht automatisch zur Auswahl ei
   Installation gelten 400 Aufträge und 1 GiB. Ein Konto kann einen Export gleichzeitig ausführen,
   installationsweit können zwei laufen. Laufende Exporte reservieren Platz für die Ausgabedatei.
 - Unter Linux, macOS und Windows prüft RailKeeper vor dem Export zusätzlich den freien Speicherplatz.
+- Pro rollierendem 60-Sekunden-Fenster kann ein Konto fünf Exportaufträge anlegen und drei
+  ausführen. Für die gesamte Installation gelten 30 neue Aufträge und zwölf Ausführungen.
+  Ein neu angelegter Wiederholungsauftrag zählt zum Anlegebudget.
 
 Ein Exportpaket ist keine vollständige Sicherung. Fahrzeugmedien, CV-Datensätze, Funktionen, Wartungen und lokale Anmeldedaten gehören nicht in den Fahrzeugtransfer. Die aktuelle JSON-Paketstruktur wird serverseitig versioniert und beim [Import](file-import) geprüft; ändere Kennungen, Paketversionen oder Prüfsummen nicht von Hand.
 
