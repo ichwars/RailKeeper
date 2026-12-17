@@ -87,8 +87,8 @@ func runningLiveService(t *testing.T) (*ECoSService, <-chan struct{}) {
 			}
 		}
 	}()
-	host, port := splitTestAddress(t, listener.Addr().String())
-	service := NewECoSService()
+	service, host, port := newECoSServiceForListener(t, listener)
+
 	if _, err := service.StartLive(t.Context(), ECoSConnectionInput{Host: host, Port: port}); err != nil {
 		t.Fatal(err)
 	}

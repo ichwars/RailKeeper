@@ -13,7 +13,7 @@ func TestVehicleECoSProfileUsesSavedMatchingStationWithoutChangingManualData(t *
 	service := application.NewVehicleService(db)
 	settings := application.NewSettingsService(db)
 	configuration := application.DigitalCenterSettings{ECoS: application.DigitalProviderSettings{
-		Enabled: true, Host: "ecos.test", Port: "15471",
+		Enabled: true, Host: "192.168.20.21", Port: "15471",
 	}}
 	if _, err := settings.UpdateDigitalSettings(t.Context(), configuration); err != nil {
 		t.Fatal(err)
@@ -39,7 +39,7 @@ func TestVehicleECoSProfileUsesSavedMatchingStationWithoutChangingManualData(t *
 	insert := func(id, status, body, date string, address int) {
 		t.Helper()
 		if _, err := db.Exec(`INSERT INTO digital_center_read_sessions
-(id,provider,state,host,port,read_completed_at,created_at,updated_at) VALUES(?,'ecos','ready','ecos.test',15471,?,?,?)`,
+(id,provider,state,host,port,read_completed_at,created_at,updated_at) VALUES(?,'ecos','ready','192.168.20.21',15471,?,?,?)`,
 			id, date, date, date); err != nil {
 			t.Fatal(err)
 		}
@@ -67,12 +67,12 @@ VALUES(?,?,'1002',?,'Test',?,'DCC','ok',?,?,?,?)`, id, id, vehicle.ID, address, 
 		t.Fatal("profile guessed without a saved comparison")
 	}
 	data, _ := json.Marshal(map[string]any{"profile": "LokPilot 5 micro DCC", "cvRead": map[string]any{
-		"source": "database", "nextCV": 1025, "unavailable": 0, "sourceHost": "ecos.test", "readAt": "2026-10-27T07:01:00Z",
+		"source": "database", "nextCV": 1025, "unavailable": 0, "sourceHost": "192.168.20.21", "readAt": "2026-10-27T07:01:00Z",
 	}})
 	insert("first", "read", string(data), "2026-10-27T07:00:00Z", 3)
 	source := read().ECoSDecoderProfile
 	if source == nil || source.Name != "LokPilot 5 micro DCC" || source.ObjectID != "1002" ||
-		source.Host != "ecos.test" || source.ReadAt != "2026-10-27T07:01:00Z" {
+		source.Host != "192.168.20.21" || source.ReadAt != "2026-10-27T07:01:00Z" {
 		t.Fatalf("missing source context: %+v", source)
 	}
 	insert("completed-db", "incomplete", string(data), "2026-10-27T07:01:30Z", 3)
@@ -80,7 +80,7 @@ VALUES(?,?,'1002',?,'Test',?,'DCC','ok',?,?,?,?)`, id, id, vehicle.ID, address, 
 		t.Fatal("verified complete database export lost its profile because of older raw-probe errors")
 	}
 	backup, _ := json.Marshal(map[string]any{"profile": "Unrelated backup model", "cvRead": map[string]any{
-		"source": "backup", "nextCV": 1025, "unavailable": 0, "sourceHost": "ecos.test", "readAt": "2026-10-20T07:00:00Z",
+		"source": "backup", "nextCV": 1025, "unavailable": 0, "sourceHost": "192.168.20.21", "readAt": "2026-10-20T07:00:00Z",
 	}})
 	for _, status := range []string{"read", "incomplete", "missing"} {
 		insert("backup-"+status, status, string(backup), "2026-10-27T07:01:40Z", 3)
@@ -104,14 +104,14 @@ VALUES(?,?,'1002',?,'Test',?,'DCC','ok',?,?,?,?)`, id, id, vehicle.ID, address, 
 	if read().ECoSDecoderProfile == nil {
 		t.Fatal("a later non-conflicting observation failed to restore profile context")
 	}
-	configuration.ECoS.Host = "another.test"
+	configuration.ECoS.Host = "192.168.20.22"
 	if _, err := settings.UpdateDigitalSettings(t.Context(), configuration); err != nil {
 		t.Fatal(err)
 	}
 	if read().ECoSDecoderProfile != nil {
 		t.Fatal("profile from another configured station accepted")
 	}
-	configuration.ECoS.Host = "ecos.test"
+	configuration.ECoS.Host = "192.168.20.21"
 	_, _ = settings.UpdateDigitalSettings(t.Context(), configuration)
 	insert("newer", "missing", string(data), "2026-10-27T07:02:00Z", 3)
 	if read().ECoSDecoderProfile != nil {

@@ -49,7 +49,7 @@ Ein Hostname ist zulässig, wenn alle aufgelösten Adressen privat sind.
 
 ## ECoS: die zwei Anschlüsse nicht verwechseln
 
-- **Port 15471:** TCP-Schnittstelle für RailKeeper. Dies ist keine Webseite für den Browser.
+- **Port 15471:** RailKeeper verwendet für das ECoS-Protokoll ausschließlich diesen TCP-Port. Verwende eine private LAN-Adresse oder einen Hostnamen, der nur zu privaten Adressen auflöst.
 - **Port 80:** Weboberfläche und Bildtransfer. Im Browser normalerweise `http://IP-DEINER-ECOS/` öffnen, ohne `:15471`.
 
 Bei getrennten Netzen müssen Route, Netzmaske, Gateway und gegebenenfalls Firewallfreigaben passen. Ändere nicht auf Verdacht die Zentraleinstellungen, wenn nur eine Anwendung die Verbindung nicht erreicht.

@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"railkeeper/backend/internal/digitaltarget"
 )
 
 func (s *DigitalCenterService) exchangeZ21UDP(ctx context.Context, target DigitalCenterConnectionInput, command []byte) ([]byte, error) {
@@ -49,7 +51,7 @@ func (s *DigitalCenterService) exchangeZ21UDPMatching(
 	if target.Port != defaultZ21Port && target.Port != 21106 {
 		return nil, errors.New("Z21-kompatible Zentralen benötigen UDP-Port 21105 oder 21106") //nolint:staticcheck // User-facing German validation text.
 	}
-	address, err := resolvePrivateDigitalCenterIP(ctx, target.Host, s.z21Resolver)
+	address, err := digitaltarget.ResolvePrivateIP(ctx, target.Host, s.z21Resolver)
 	if err != nil {
 		return nil, fmt.Errorf("Z21-Ziel prüfen: %w", err)
 	}

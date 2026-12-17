@@ -24,8 +24,7 @@ func TestECoSStoredCVReadsWholeRangeIncludingHolesAndZero(t *testing.T) {
 		return []string{"<REPLY " + command + ">", "<END 22 (not possible at 11)>"}
 	})
 	defer func() { _ = listener.Close() }()
-	host, port := splitTestAddress(t, listener.Addr().String())
-	s := NewECoSService()
+	s, host, port := newECoSServiceForListener(t, listener)
 	got := []ECoSCVValue{}
 	unavailable := 0
 	for start := 1; start <= ECoSStoredCVLimit; start += ECoSStoredCVBatchSize {
@@ -57,8 +56,8 @@ func TestECoSStoredCVRejectsInvalidReplies(t *testing.T) {
 				return []string{"<REPLY " + command + ">", data, "<END 0 (OK)>"}
 			})
 			defer func() { _ = listener.Close() }()
-			host, port := splitTestAddress(t, listener.Addr().String())
-			_, err := NewECoSService().ReadStoredCVs(t.Context(), ECoSConnectionInput{Host: host, Port: port}, 1002, 1)
+			service, host, port := newECoSServiceForListener(t, listener)
+			_, err := service.ReadStoredCVs(t.Context(), ECoSConnectionInput{Host: host, Port: port}, 1002, 1)
 			if err == nil {
 				t.Fatal("invalid reply accepted")
 			}
@@ -71,8 +70,8 @@ func TestECoSStoredCVNeverImportsNegativeReplyPayload(t *testing.T) {
 		return []string{"<REPLY " + command + ">", "1002 cv[1,99]", "<END 22 (not possible)>"}
 	})
 	defer func() { _ = listener.Close() }()
-	host, port := splitTestAddress(t, listener.Addr().String())
-	batch, err := NewECoSService().ReadStoredCVs(t.Context(), ECoSConnectionInput{Host: host, Port: port}, 1002, 1)
+	service, host, port := newECoSServiceForListener(t, listener)
+	batch, err := service.ReadStoredCVs(t.Context(), ECoSConnectionInput{Host: host, Port: port}, 1002, 1)
 	if err != nil || len(batch.Values) != 0 || batch.Unavailable != 32 {
 		t.Fatalf("negative data imported: %+v %v", batch, err)
 	}

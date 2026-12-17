@@ -1,4 +1,4 @@
-package application
+package digitaltarget
 
 import (
 	"context"
@@ -8,22 +8,22 @@ import (
 	"strings"
 )
 
-var errUnsafeDigitalCenterTarget = errors.New("das Ziel muss ausschließlich private IP-Adressen im lokalen Netzwerk verwenden")
+var ErrUnsafeTarget = errors.New("das Ziel muss ausschließlich private IP-Adressen im lokalen Netzwerk verwenden")
 
-type digitalCenterIPResolver interface {
+type Resolver interface {
 	LookupIPAddr(context.Context, string) ([]net.IPAddr, error)
 }
 
-// Resolve once, validate every answer, and hand the selected numeric address to the transport.
-func resolvePrivateDigitalCenterIP(ctx context.Context, host string, resolver digitalCenterIPResolver) (netip.Addr, error) {
+// ResolvePrivateIP validates every answer and returns a numeric address for the transport.
+func ResolvePrivateIP(ctx context.Context, host string, resolver Resolver) (netip.Addr, error) {
 	host = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(host)), ".")
 	if host == "" || host == "localhost" || strings.HasSuffix(host, ".localhost") {
-		return netip.Addr{}, errUnsafeDigitalCenterTarget
+		return netip.Addr{}, ErrUnsafeTarget
 	}
 	if address, err := netip.ParseAddr(host); err == nil {
 		address = address.Unmap()
 		if !address.IsPrivate() || address.Zone() != "" {
-			return netip.Addr{}, errUnsafeDigitalCenterTarget
+			return netip.Addr{}, ErrUnsafeTarget
 		}
 		return address, nil
 	}
@@ -43,7 +43,7 @@ func resolvePrivateDigitalCenterIP(ctx context.Context, host string, resolver di
 		ip, ok := netip.AddrFromSlice(address.IP)
 		ip = ip.Unmap()
 		if !ok || !ip.IsPrivate() || address.Zone != "" {
-			return netip.Addr{}, errUnsafeDigitalCenterTarget
+			return netip.Addr{}, ErrUnsafeTarget
 		}
 		if !selected.IsValid() {
 			selected = ip

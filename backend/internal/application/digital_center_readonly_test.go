@@ -43,7 +43,7 @@ func TestDigitalCenterReadSessionLeavesEveryVehicleRowUnchanged(t *testing.T) {
 	}
 	if _, err := settings.UpdateDigitalSettings(ctx, application.DigitalCenterSettings{
 		Provider: "ecos",
-		ECoS:     application.DigitalProviderSettings{Enabled: true, Host: "ecos.local", Port: "15471"},
+		ECoS:     application.DigitalProviderSettings{Enabled: true, Host: "192.168.20.21", Port: "15471"},
 	}); err != nil {
 		t.Fatal(err)
 	}

@@ -1,12 +1,10 @@
 package application
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
 	"net"
-	"strconv"
 	"strings"
 	"time"
 
@@ -52,17 +50,15 @@ func (s *ECoSService) exchangeRegisteredCommands(
 	ctx, cancel := context.WithTimeout(ctx, timeout+time.Duration(len(commands))*1200*time.Millisecond)
 	defer cancel()
 
-	dialer := net.Dialer{Timeout: timeout}
-	conn, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+	conn, reader, err := s.eCoSClient().Dial(ctx, ecospkg.Target{Host: host, Port: port})
 	if err != nil {
-		return nil, fmt.Errorf("ECoS nicht erreichbar: %w", err)
+		return nil, err
 	}
 	defer func() { _ = conn.Close() }()
 
 	if err := conn.SetDeadline(time.Now().Add(timeout)); err != nil {
 		return nil, fmt.Errorf("ECoS-Zeitlimit konnte nicht gesetzt werden: %w", err)
 	}
-	reader := bufio.NewReader(conn)
 	requestCommand := fmt.Sprintf("request(%d, %s)", objectID, requestOptions)
 	if _, err := fmt.Fprintf(conn, "%s\r\n", requestCommand); err != nil {
 		return nil, fmt.Errorf("ECoS-Registrierung konnte nicht angefordert werden: %w", err)
@@ -133,10 +129,9 @@ func (s *ECoSService) exchangeRequestedGet(ctx context.Context, host string, por
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	dialer := net.Dialer{Timeout: timeout}
-	conn, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+	conn, reader, err := s.eCoSClient().Dial(ctx, ecospkg.Target{Host: host, Port: port})
 	if err != nil {
-		return nil, fmt.Errorf("ECoS nicht erreichbar: %w", err)
+		return nil, err
 	}
 	defer func() { _ = conn.Close() }()
 
@@ -150,7 +145,7 @@ func (s *ECoSService) exchangeRequestedGet(ctx context.Context, host string, por
 		return nil, fmt.Errorf("ECoS-Detailkommando konnte nicht gesendet werden: %w", err)
 	}
 
-	response := ecospkg.NewResponseReader(conn, bufio.NewReader(conn), ecospkg.ResponseLimits{})
+	response := ecospkg.NewResponseReader(conn, reader, ecospkg.ResponseLimits{})
 	lines := []string{}
 	inGetReply := false
 	for {

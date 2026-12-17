@@ -50,7 +50,7 @@ func TestECoSBackupUploadRequiresAdminCSRFAndCreatesOnlyPreview(t *testing.T) {
 	}
 	settings := application.NewSettingsService(db)
 	if _, err := settings.UpdateDigitalSettings(t.Context(), application.DigitalCenterSettings{
-		ECoS: application.DigitalProviderSettings{Host: "ecos.local", Port: "15471"},
+		ECoS: application.DigitalProviderSettings{Host: "192.168.20.21", Port: "15471"},
 	}); err != nil {
 		t.Fatal(err)
 	}

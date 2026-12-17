@@ -1033,6 +1033,7 @@ components:
           type: string
           enum: [ecos, z21, intellibox3, cs3]
         ecos:
+          description: For a configured host, use a private IP address or a hostname that resolves only to private addresses. The ECoS TCP port is 15471.
           $ref: "#/components/schemas/DigitalProviderSettings"
         z21:
           $ref: "#/components/schemas/DigitalProviderSettings"
@@ -10808,6 +10809,7 @@ paths:
     post:
       tags: [Vehicles]
       summary: Test an ECoS connection
+      description: Requires a private LAN target on TCP port 15471. Hostnames must resolve exclusively to private addresses.
       security:
         - sessionCookie: []
       requestBody:

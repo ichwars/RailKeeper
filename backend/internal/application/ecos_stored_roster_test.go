@@ -21,7 +21,7 @@ type storedWebStub struct {
 	onRead         func()
 }
 
-func (*storedWebStub) Address() string { return "127.0.0.1" }
+func (*storedWebStub) Address() string { return testECoSLANHost }
 func (web *storedWebStub) Read(context.Context, int, string) ([]ecospkg.DatabaseCV, error) {
 	web.reads++
 	if web.onRead != nil {
@@ -88,14 +88,12 @@ func TestStoredRosterNetworkPathRequestsOnlyMetadataAndFunctionKeys(t *testing.T
 		}
 	}()
 	web := &storedWebStub{}
-	service := NewECoSService()
+	service, _, _ := newECoSServiceForListener(t, listener)
 	service.storedWebFactory = func(context.Context, string) (storedECoSWeb, error) { return web, nil }
-	result, err := service.ReadStoredLocomotiveRoster(t.Context(), ECoSConnectionInput{Host: "127.0.0.1",
-		Port: listener.Addr().(*net.TCPAddr).Port})
+	result, err := service.ReadStoredLocomotiveRoster(t.Context(), ECoSConnectionInput{Host: testECoSLANHost, Port: defaultECoSPort})
 	var single ECoSCVDatabase
 	if err == nil {
-		single, err = service.ReadStoredCVDatabase(t.Context(), ECoSConnectionInput{Host: "127.0.0.1",
-			Port: listener.Addr().(*net.TCPAddr).Port}, 1002)
+		single, err = service.ReadStoredCVDatabase(t.Context(), ECoSConnectionInput{Host: testECoSLANHost, Port: defaultECoSPort}, 1002)
 	}
 	dataDir := t.TempDir()
 	private := filepath.Join(dataDir, "private", "ecos-backup")
@@ -109,13 +107,11 @@ func TestStoredRosterNetworkPathRequestsOnlyMetadataAndFunctionKeys(t *testing.T
 	}
 	service.SetBackupDataDir(dataDir)
 	web.fail = true
-	partial, partialErr := service.ReadStoredLocomotiveRoster(t.Context(), ECoSConnectionInput{Host: "127.0.0.1",
-		Port: listener.Addr().(*net.TCPAddr).Port})
+	partial, partialErr := service.ReadStoredLocomotiveRoster(t.Context(), ECoSConnectionInput{Host: testECoSLANHost, Port: defaultECoSPort})
 	canceledContext, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	web.onRead = cancel
-	aborted, abortErr := service.ReadStoredLocomotiveRoster(canceledContext, ECoSConnectionInput{Host: "127.0.0.1",
-		Port: listener.Addr().(*net.TCPAddr).Port})
+	aborted, abortErr := service.ReadStoredLocomotiveRoster(canceledContext, ECoSConnectionInput{Host: testECoSLANHost, Port: defaultECoSPort})
 	_ = listener.Close()
 	<-done
 	workers.Wait()

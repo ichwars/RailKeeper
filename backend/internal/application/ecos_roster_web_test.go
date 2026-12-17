@@ -68,8 +68,8 @@ func TestStoredRosterBoundsHTTPTransportFailuresWithoutLosingTCPData(t *testing.
 				return append(lines, "<END 0 (OK)>")
 			})
 			defer func() { _ = listener.Close() }()
-			host, port := splitTestAddress(t, listener.Addr().String())
-			service := NewECoSService()
+			service, host, port := newECoSServiceForListener(t, listener)
+
 			service.storedWebFactory = func(context.Context, string) (storedECoSWeb, error) { return &test.web, nil }
 			if test.backup {
 				dataDir := t.TempDir()

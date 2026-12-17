@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"railkeeper/backend/internal/digitaltarget"
 )
 
 const DefaultPort = 15471
@@ -20,6 +22,10 @@ type Target struct {
 
 type Client struct {
 	Timeout time.Duration
+
+	// DialContext is the socket boundary used after target validation.
+	DialContext func(context.Context, string, string) (net.Conn, error)
+	resolver    digitaltarget.Resolver
 }
 
 func NewClient(timeout time.Duration) Client {
@@ -37,8 +43,8 @@ func NormalizeTarget(host string, port int) (Target, error) {
 	if port == 0 {
 		port = DefaultPort
 	}
-	if port < 1 || port > 65535 {
-		return Target{}, errors.New("ECoS-Port muss zwischen 1 und 65535 liegen")
+	if port != DefaultPort {
+		return Target{}, errors.New("ECoS-TCP-Verbindungen verwenden Port 15471")
 	}
 	return Target{Host: host, Port: port}, nil
 }
@@ -48,8 +54,19 @@ func (c Client) Dial(ctx context.Context, target Target) (net.Conn, *bufio.Reade
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	dialer := net.Dialer{Timeout: timeout}
-	conn, err := dialer.DialContext(ctx, "tcp", net.JoinHostPort(target.Host, strconv.Itoa(target.Port)))
+	target, err := NormalizeTarget(target.Host, target.Port)
+	if err != nil {
+		return nil, nil, err
+	}
+	address, err := digitaltarget.ResolvePrivateIP(ctx, target.Host, c.resolver)
+	if err != nil {
+		return nil, nil, fmt.Errorf("ECoS-Ziel konnte nicht validiert werden: %w", err)
+	}
+	dialContext := c.DialContext
+	if dialContext == nil {
+		dialContext = (&net.Dialer{Timeout: timeout}).DialContext
+	}
+	conn, err := dialContext(ctx, "tcp", net.JoinHostPort(address.String(), strconv.Itoa(target.Port)))
 	if err != nil {
 		return nil, nil, fmt.Errorf("ECoS nicht erreichbar: %w", err)
 	}

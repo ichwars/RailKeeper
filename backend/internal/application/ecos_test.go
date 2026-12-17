@@ -10,8 +10,6 @@ import (
 	"sync"
 	"testing"
 	"time"
-
-	ecospkg "railkeeper/backend/internal/ecos"
 )
 
 func TestParseECoSLocomotives(t *testing.T) {
@@ -96,8 +94,8 @@ func TestECoSServiceTestConnection(t *testing.T) {
 	})
 	defer func() { _ = listener.Close() }()
 
-	host, port := splitTestAddress(t, listener.Addr().String())
-	service := NewECoSService()
+	service, host, port := newECoSServiceForListener(t, listener)
+
 	result, err := service.TestConnection(context.Background(), ECoSConnectionInput{Host: host, Port: port})
 	if err != nil {
 		t.Fatalf("test connection failed: %v", err)
@@ -120,8 +118,8 @@ func TestECoSServiceTestConnectionRecognizesVerifiedFirmware433(t *testing.T) {
 	})
 	defer func() { _ = listener.Close() }()
 
-	host, port := splitTestAddress(t, listener.Addr().String())
-	result, err := NewECoSService().TestConnection(
+	service, host, port := newECoSServiceForListener(t, listener)
+	result, err := service.TestConnection(
 		t.Context(), ECoSConnectionInput{Host: host, Port: port},
 	)
 	if err != nil {
@@ -168,10 +166,10 @@ func TestECoSServiceTestConnectionRejectsIncompleteOrNegativeReplies(t *testing.
 		t.Run(test.name, func(t *testing.T) {
 			listener := startECoSTestServer(t, func(string) []string { return test.reply })
 			defer func() { _ = listener.Close() }()
-			host, port := splitTestAddress(t, listener.Addr().String())
-			service := NewECoSService()
+			service, host, port := newECoSServiceForListener(t, listener)
+
 			service.timeout = 50 * time.Millisecond
-			service.client = ecospkg.NewClient(service.timeout)
+			service.client.Timeout = service.timeout
 
 			result, err := service.TestConnection(t.Context(), ECoSConnectionInput{Host: host, Port: port})
 			if err != nil {
@@ -235,8 +233,8 @@ func TestECoSServiceProbeLocomotiveRaw(t *testing.T) {
 	})
 	defer func() { _ = listener.Close() }()
 
-	host, port := splitTestAddress(t, listener.Addr().String())
-	service := NewECoSService()
+	service, host, port := newECoSServiceForListener(t, listener)
+
 	probe, err := service.ProbeLocomotiveRaw(context.Background(), ECoSConnectionInput{Host: host, Port: port})
 	if err != nil {
 		t.Fatalf("probe failed: %v", err)
@@ -276,8 +274,8 @@ func TestECoSServiceCountLocomotivesUsesOnlyObjectList(t *testing.T) {
 	})
 	defer func() { _ = listener.Close() }()
 
-	host, port := splitTestAddress(t, listener.Addr().String())
-	service := NewECoSService()
+	service, host, port := newECoSServiceForListener(t, listener)
+
 	summary, err := service.CountLocomotives(context.Background(), ECoSConnectionInput{Host: host, Port: port})
 	if err != nil {
 		t.Fatalf("count failed: %v", err)
@@ -374,8 +372,8 @@ func TestECoSServiceSyncLocomotiveDryRunDoesNotWrite(t *testing.T) {
 	})
 	defer func() { _ = listener.Close() }()
 
-	host, port := splitTestAddress(t, listener.Addr().String())
-	service := NewECoSService()
+	service, host, port := newECoSServiceForListener(t, listener)
+
 	result, err := service.SyncLocomotive(context.Background(), ECoSLocomotiveSyncInput{
 		Host:     host,
 		Port:     port,
@@ -440,8 +438,8 @@ func TestECoSServiceSyncLocomotiveWritesConfirmed(t *testing.T) {
 	})
 	defer func() { _ = listener.Close() }()
 
-	host, port := splitTestAddress(t, listener.Addr().String())
-	service := NewECoSService()
+	service, host, port := newECoSServiceForListener(t, listener)
+
 	result, err := service.SyncLocomotive(context.Background(), ECoSLocomotiveSyncInput{
 		Host:     host,
 		Port:     port,
@@ -513,15 +511,19 @@ func startECoSTestServer(t *testing.T, handler func(command string) []string) ne
 	return listener
 }
 
-func splitTestAddress(t *testing.T, address string) (string, int) {
+const testECoSLANHost = "192.168.20.21"
+
+func newECoSServiceForListener(t *testing.T, listener net.Listener) (*ECoSService, string, int) {
 	t.Helper()
-	host, portText, err := net.SplitHostPort(address)
-	if err != nil {
-		t.Fatalf("split host port: %v", err)
+	service := NewECoSService()
+	dialer := &net.Dialer{}
+	wantAddress := fmt.Sprintf("%s:%d", testECoSLANHost, defaultECoSPort)
+	service.client.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		if network != "tcp" || addr != wantAddress {
+			t.Errorf("unexpected ECoS destination: %s %s", network, addr)
+			return nil, fmt.Errorf("unexpected ECoS destination: %s %s", network, addr)
+		}
+		return dialer.DialContext(ctx, network, listener.Addr().String())
 	}
-	var port int
-	if _, err := fmt.Sscanf(portText, "%d", &port); err != nil {
-		t.Fatalf("parse port: %v", err)
-	}
-	return host, port
+	return service, testECoSLANHost, defaultECoSPort
 }

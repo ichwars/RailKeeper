@@ -6,6 +6,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"railkeeper/backend/internal/digitaltarget"
+	"railkeeper/backend/internal/ecos"
 )
 
 type SettingsService struct{ repository Repository }
@@ -78,6 +81,19 @@ func (s *SettingsService) UpdateDigitalSettings(ctx context.Context, input Digit
 	if !validDigitalProvider(input.Provider) {
 		return nil, ErrSettingsValidation
 	}
+	ecosPort, err := strconv.Atoi(input.ECoS.Port)
+	if err != nil || ecosPort != ecos.DefaultPort {
+		return nil, ErrSettingsValidation
+	}
+	if input.ECoS.Host != "" {
+		lookup, cancel := context.WithTimeout(ctx, 4*time.Second)
+		_, err := digitaltarget.ResolvePrivateIP(lookup, input.ECoS.Host, nil)
+		cancel()
+		if err != nil {
+			return nil, fmt.Errorf("%w: ECoS-Ziel: %v", ErrSettingsValidation, err)
+		}
+	}
+	input.ECoS.Port = strconv.Itoa(ecosPort)
 	now := time.Now().UTC().Format(time.RFC3339)
 	values := map[string]string{
 		"digital.provider":            input.Provider,
@@ -146,7 +162,7 @@ func normalizeDigitalSettings(input DigitalCenterSettings) DigitalCenterSettings
 	if input.Provider == "" {
 		input.Provider = "ecos"
 	}
-	input.ECoS = normalizeProviderSettings(input.ECoS, "15471")
+	input.ECoS = normalizeProviderSettings(input.ECoS, strconv.Itoa(ecos.DefaultPort))
 	input.Z21 = normalizeProviderSettings(input.Z21, "21105")
 	input.Intellibox3 = normalizeProviderSettings(input.Intellibox3, "21105")
 	input.CS3 = normalizeProviderSettings(input.CS3, "80")
