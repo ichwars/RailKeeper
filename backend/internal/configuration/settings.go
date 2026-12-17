@@ -9,12 +9,15 @@ import (
 )
 
 type SettingsService struct {
-	repository         Repository
-	validateECoSTarget func(context.Context, string, int) error
+	repository      Repository
+	restrictTargets bool
+	validateTarget  func(context.Context, string, string, int) error
 }
 
-func NewSettingsService(repository Repository, validateECoSTarget func(context.Context, string, int) error) *SettingsService {
-	return &SettingsService{repository: repository, validateECoSTarget: validateECoSTarget}
+func NewSettingsService(repository Repository, restrictTargets bool, validateTarget func(context.Context, string, string, int) error) *SettingsService {
+	return &SettingsService{
+		repository: repository, restrictTargets: restrictTargets, validateTarget: validateTarget,
+	}
 }
 func (s *SettingsService) configured() bool {
 	return s != nil && s.repository != nil && s.repository.Configured()
@@ -74,21 +77,36 @@ func (s *SettingsService) DigitalSettings(ctx context.Context) (*DigitalCenterSe
 }
 
 func (s *SettingsService) UpdateDigitalSettings(ctx context.Context, input DigitalCenterSettings) (*DigitalCenterSettings, error) {
-	if !s.configured() || s.validateECoSTarget == nil {
+	if !s.configured() || s.validateTarget == nil {
 		return nil, ErrSettingsValidation
 	}
 	input = normalizeDigitalSettings(input)
 	if !validDigitalProvider(input.Provider) {
 		return nil, ErrSettingsValidation
 	}
-	ecosPort, err := strconv.Atoi(input.ECoS.Port)
-	if err != nil {
-		return nil, ErrSettingsValidation
+	for _, entry := range []struct {
+		provider string
+		settings *DigitalProviderSettings
+	}{
+		{"ecos", &input.ECoS}, {"z21", &input.Z21},
+		{"intellibox3", &input.Intellibox3}, {"cs3", &input.CS3},
+	} {
+		if entry.provider != "ecos" && (!s.restrictTargets || !entry.settings.Enabled || entry.settings.Host == "") {
+			continue
+		}
+		port, err := strconv.Atoi(entry.settings.Port)
+		if err != nil {
+			return nil, ErrSettingsValidation
+		}
+		host := ""
+		if entry.settings.Enabled || !s.restrictTargets {
+			host = entry.settings.Host
+		}
+		if err := s.validateTarget(ctx, entry.provider, host, port); err != nil {
+			return nil, fmt.Errorf("%w: %s-Ziel: %v", ErrSettingsValidation, entry.provider, err)
+		}
+		entry.settings.Port = strconv.Itoa(port)
 	}
-	if err := s.validateECoSTarget(ctx, input.ECoS.Host, ecosPort); err != nil {
-		return nil, fmt.Errorf("%w: ECoS-Ziel: %v", ErrSettingsValidation, err)
-	}
-	input.ECoS.Port = strconv.Itoa(ecosPort)
 	now := time.Now().UTC().Format(time.RFC3339)
 	values := map[string]string{
 		"digital.provider":            input.Provider,

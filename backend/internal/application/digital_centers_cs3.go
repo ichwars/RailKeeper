@@ -281,7 +281,10 @@ func (s *DigitalCenterService) resolveCS3Target(
 	}
 	lookupContext, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	address, err := digitaltarget.ResolvePrivateIP(lookupContext, target.Host, s.cs3Resolver)
+	address, err := s.targets.Resolve(lookupContext, digitaltarget.CS3, target.Host, target.Port, s.cs3Resolver)
+	if errors.Is(err, digitaltarget.ErrTargetNotAllowed) {
+		return cs3ResolvedTarget{}, &cs3ReadError{kind: cs3ErrorUnsafeTarget, cause: err}
+	}
 	if errors.Is(err, digitaltarget.ErrUnsafeTarget) {
 		return cs3ResolvedTarget{}, unsafeCS3TargetError()
 	}
@@ -417,6 +420,9 @@ func cs3UserMessage(err error) string {
 	case cs3ErrorDeviceOutput:
 		return "CS3-Lokdaten sind ungültig und wurden nicht übernommen."
 	case cs3ErrorUnsafeTarget:
+		if errors.Is(err, digitaltarget.ErrTargetNotAllowed) {
+			return "CS3-Ziel wurde abgelehnt. IP-Adresse und Port fehlen in der Freigabeliste."
+		}
 		return "CS3-Ziel wurde abgelehnt. Nur private IP-Adressen im lokalen Netzwerk sind erlaubt."
 	default:
 		return "CS3 nicht erreichbar: Netzwerk- oder Timeoutfehler."

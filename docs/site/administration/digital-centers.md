@@ -45,6 +45,8 @@ still requires your explicit confirmation in the corresponding write workflow.
 
 For Z21 and Intellibox 3, RailKeeper accepts private IP addresses on UDP ports **21105** and **21106**.
 A hostname is accepted when every resolved address is private.
+If you use the optional [allowlist](deployment-configuration#command-station-targets), each address
+must also be listed for the relevant protocol and port.
 
 ## ECoS: do not confuse the two connections
 

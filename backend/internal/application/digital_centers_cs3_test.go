@@ -9,6 +9,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"railkeeper/backend/internal/digitaltarget"
 )
 
 func TestDigitalCenterServiceReadCS3LocomotivesPrefersCurrentAPI(t *testing.T) {
@@ -234,6 +236,35 @@ func TestDigitalCenterServiceReadCS3LocomotivesRejectsUnsafeResolvedTargets(t *t
 			)
 			if err == nil || cs3ErrorKindOf(err) != cs3ErrorUnsafeTarget || dialed {
 				t.Fatalf("error = %v, dialed = %t, want unsafe target rejection", err, dialed)
+			}
+		})
+	}
+}
+
+func TestCS3ConnectionExplainsTargetRejection(t *testing.T) {
+	targets, err := digitaltarget.ParseAllowlist("cs3=192.168.10.23:80")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct {
+		name, host, message string
+		targets             digitaltarget.Allowlist
+	}{
+		{name: "default policy", host: "127.0.0.1", message: "Nur private IP-Adressen"},
+		{name: "configured allowlist", host: "192.168.10.24", message: "fehlen in der Freigabeliste", targets: targets},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			service := NewDigitalCenterService(WithDigitalCenterTargets(test.targets), WithCS3DialContext(
+				func(context.Context, string, string) (net.Conn, error) {
+					t.Fatal("rejected destination reached the dialer")
+					return nil, nil
+				}))
+			result, err := service.TestCS3Connection(t.Context(), DigitalCenterConnectionInput{Host: test.host, Port: 80})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if result.Connected || result.Fields["errorKind"] != string(cs3ErrorUnsafeTarget) || !strings.Contains(result.Message, test.message) {
+				t.Fatalf("unexpected connection result: %#v", result)
 			}
 		})
 	}

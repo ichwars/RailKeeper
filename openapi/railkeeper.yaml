@@ -1028,12 +1028,13 @@ components:
     DigitalCenterSettings:
       type: object
       required: [provider, ecos, z21, intellibox3, cs3]
+      description: Connections use private network endpoints. If the optional server allowlist is configured, the protocol, IP address and port must match an entry.
       properties:
         provider:
           type: string
           enum: [ecos, z21, intellibox3, cs3]
         ecos:
-          description: For a configured host, use a private IP address or a hostname that resolves only to private addresses. The ECoS TCP port is 15471.
+          description: Use a private IP address or a hostname that resolves only to private addresses. The ECoS TCP port is 15471.
           $ref: "#/components/schemas/DigitalProviderSettings"
         z21:
           $ref: "#/components/schemas/DigitalProviderSettings"
@@ -10809,7 +10810,7 @@ paths:
     post:
       tags: [Vehicles]
       summary: Test an ECoS connection
-      description: Requires a private LAN target on TCP port 15471. Hostnames must resolve exclusively to private addresses.
+      description: Requires a private LAN target on TCP port 15471. If the optional server allowlist is set, every address resolved for a hostname must match it.
       security:
         - sessionCookie: []
       requestBody:

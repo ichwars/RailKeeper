@@ -6,6 +6,8 @@ import (
 	"net"
 	"strings"
 	"testing"
+
+	"railkeeper/backend/internal/digitaltarget"
 )
 
 func TestZ21TransportRejectsUnapprovedDestinationsBeforeDial(t *testing.T) {
@@ -21,10 +23,12 @@ func TestZ21TransportRejectsUnapprovedDestinationsBeforeDial(t *testing.T) {
 		{name: "mixed answers", host: "station.example.test", port: 21105, answers: []net.IPAddr{
 			{IP: net.ParseIP("192.168.20.21")}, {IP: net.ParseIP("127.0.0.1")},
 		}},
+		{name: "unlisted private IP", host: "192.168.20.22", port: 21105},
+		{name: "unlisted valid port", host: "192.168.20.21", port: 21106},
 		{name: "unapproved port", host: "192.168.20.21", port: 12345},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			service := NewDigitalCenterService()
+			service := NewDigitalCenterService(WithDigitalCenterTargets(testDigitalTargets(t, "z21=192.168.20.21:21105")))
 			service.z21Resolver = &cs3ResolverStub{addresses: test.answers}
 			service.z21DialContext = func(context.Context, string, string) (net.Conn, error) {
 				t.Fatal("rejected destination reached the dialer")
@@ -33,7 +37,7 @@ func TestZ21TransportRejectsUnapprovedDestinationsBeforeDial(t *testing.T) {
 			input := DigitalCenterConnectionInput{Host: test.host, Port: test.port}
 			result, err := service.TestZ21Connection(t.Context(), input)
 			if err != nil || result == nil || result.Connected ||
-				(!strings.Contains(result.Message, "private IP-Adressen") && !strings.Contains(result.Message, "UDP-Port")) {
+				(!strings.Contains(result.Message, "private IP-Adressen") && !strings.Contains(result.Message, "UDP-Port") && !strings.Contains(result.Message, "Serverkonfiguration")) {
 				t.Fatalf("unsafe destination result=%#v err=%v", result, err)
 			}
 		})
@@ -41,7 +45,7 @@ func TestZ21TransportRejectsUnapprovedDestinationsBeforeDial(t *testing.T) {
 }
 
 func TestZ21TransportPinsResolvedPrivateAddressAndAllowsAlternatePort(t *testing.T) {
-	service := NewDigitalCenterService()
+	service := NewDigitalCenterService(WithDigitalCenterTargets(testDigitalTargets(t, "z21=[fd00::21]:21106,z21=192.168.20.21:21106")))
 	resolver := &cs3ResolverStub{addresses: []net.IPAddr{
 		{IP: net.ParseIP("fd00::21")}, {IP: net.ParseIP("192.168.20.21")},
 	}}
@@ -58,4 +62,13 @@ func TestZ21TransportPinsResolvedPrivateAddressAndAllowsAlternatePort(t *testing
 	if !errors.Is(err, stopped) || resolver.calls != 1 {
 		t.Fatalf("validated dial err=%v, resolver calls=%d", err, resolver.calls)
 	}
+}
+
+func testDigitalTargets(t *testing.T, entries string) digitaltarget.Allowlist {
+	t.Helper()
+	targets, err := digitaltarget.ParseAllowlist(entries)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return targets
 }

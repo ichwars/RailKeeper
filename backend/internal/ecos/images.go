@@ -51,15 +51,15 @@ type ImageWeb struct {
 
 func (web *ImageWeb) Address() string { return web.Host }
 
-func NewImageWeb(ctx context.Context, host string) (*ImageWeb, error) {
+func NewImageWeb(ctx context.Context, host string, targets digitaltarget.Allowlist) (*ImageWeb, error) {
 	if strings.ContainsAny(host, "/\\@?#:") && net.ParseIP(host) == nil {
 		return nil, ErrImageWeb
 	}
 	lookup, cancel := context.WithTimeout(ctx, 4*time.Second)
 	defer cancel()
-	address, err := digitaltarget.ResolvePrivateIP(lookup, host, nil)
+	address, err := targets.Resolve(lookup, digitaltarget.ECoS, host, digitaltarget.ECoSWebPort, nil)
 	if err != nil {
-		return nil, ErrImageWeb
+		return nil, fmt.Errorf("%w: %w", ErrImageWeb, err)
 	}
 	ip := address.String()
 	transport := &http.Transport{Proxy: nil, DisableKeepAlives: true,

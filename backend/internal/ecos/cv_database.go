@@ -11,6 +11,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"railkeeper/backend/internal/digitaltarget"
 )
 
 const CVDatabaseLimit = 8192
@@ -30,8 +32,8 @@ type DatabaseCV struct {
 // export URL, redirect or proxy. Reading this export does not program a decoder.
 type CVDatabaseReader struct{ web *ImageWeb }
 
-func NewCVDatabaseReader(ctx context.Context, host string) (*CVDatabaseReader, error) {
-	web, err := NewImageWeb(ctx, host)
+func NewCVDatabaseReader(ctx context.Context, host string, targets digitaltarget.Allowlist) (*CVDatabaseReader, error) {
+	web, err := NewImageWeb(ctx, host, targets)
 	if err != nil {
 		return nil, err
 	}

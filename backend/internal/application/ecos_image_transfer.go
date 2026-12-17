@@ -101,7 +101,7 @@ func (service *DigitalCenterWorkspaceService) imageWeb(ctx context.Context, host
 	if service.imageWebFactory != nil {
 		return service.imageWebFactory(ctx, host)
 	}
-	return ecospkg.NewImageWeb(ctx, host)
+	return ecospkg.NewImageWeb(ctx, host, service.targets)
 }
 
 func (service *DigitalCenterWorkspaceService) imageCenter(ctx context.Context, vehicleID string) (DigitalCenterSummary, ecosImageDevice, error) {

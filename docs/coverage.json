@@ -422,6 +422,7 @@
       "RAILKEEPER_CV_FIXTURE": "development-architecture",
       "RAILKEEPER_DATA_DIR": "deployment-configuration",
       "RAILKEEPER_DEFAULT_PRINTER": "deployment-configuration",
+      "RAILKEEPER_DIGITAL_CENTER_TARGETS": "deployment-configuration",
       "RAILKEEPER_GITHUB_ASSET_REPOSITORY": "development-architecture",
       "RAILKEEPER_GITHUB_ASSET_TOKEN": "development-architecture",
       "RAILKEEPER_GITHUB_ISSUE_REPOSITORY": "development-architecture",

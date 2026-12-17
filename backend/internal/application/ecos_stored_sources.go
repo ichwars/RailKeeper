@@ -33,7 +33,7 @@ func (s *ECoSService) storedWeb(ctx context.Context, host string) (storedECoSWeb
 	if s.storedWebFactory != nil {
 		return s.storedWebFactory(ctx, host)
 	}
-	return ecospkg.NewCVDatabaseReader(ctx, host)
+	return ecospkg.NewCVDatabaseReader(ctx, host, s.client.Targets)
 }
 
 func (s *ECoSService) SetBackupDataDir(dataDir string) {

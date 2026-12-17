@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"railkeeper/backend/internal/application"
+	"railkeeper/backend/internal/digitaltarget"
 )
 
 func TestSettingsHTTPContractsRoundTripAndIsolateUsers(t *testing.T) {
@@ -52,6 +53,62 @@ func TestSettingsHTTPContractsRoundTripAndIsolateUsers(t *testing.T) {
 	for _, path := range []string{profile, digital} {
 		assertStatus(t, f.call(t, "GET", path, nil), 200)
 		assertProblem(t, f.call(t, "PUT", path, input), 503, "settings_unavailable")
+	}
+}
+
+func TestDigitalCenterSettingsUseOptionalAllowlist(t *testing.T) {
+	f := newContractFixture(t)
+	const path = "/api/v1/system/digital-settings"
+	if _, err := f.db.ExecContext(t.Context(), `
+INSERT INTO app_settings(key, value, updated_at) VALUES
+	('digital.provider', 'cs3', '2026-01-01T00:00:00Z'),
+	('digital.cs3.enabled', 'true', '2026-01-01T00:00:00Z'),
+	('digital.cs3.host', '192.168.20.24', '2026-01-01T00:00:00Z'),
+	('digital.cs3.port', '8080', '2026-01-01T00:00:00Z')`); err != nil {
+		t.Fatal(err)
+	}
+	var saved application.DigitalCenterSettings
+	decodeResponse(t, f.call(t, "GET", path, nil), &saved)
+	if saved.Provider != "cs3" || !saved.CS3.Enabled || saved.CS3.Host != "192.168.20.24" || saved.CS3.Port != "8080" {
+		t.Fatalf("existing device settings were not loaded: %#v", saved)
+	}
+
+	input := application.DigitalCenterSettings{
+		Provider:    "intellibox3",
+		ECoS:        application.DigitalProviderSettings{Enabled: true, Host: "192.168.20.21", Port: "15471"},
+		Z21:         application.DigitalProviderSettings{Enabled: true, Host: "192.168.20.22", Port: "21105"},
+		Intellibox3: application.DigitalProviderSettings{Enabled: true, Host: "192.168.20.23", Port: "21106"},
+		CS3:         application.DigitalProviderSettings{Enabled: true, Host: "192.168.20.24", Port: "8080"},
+	}
+	assertStatus(t, f.call(t, "PUT", path, input), http.StatusOK)
+	f.config.SettingsService = application.NewSettingsService(f.db)
+	f.router = NewRouter(f.config)
+	decodeResponse(t, f.call(t, "GET", path, nil), &saved)
+	if saved != input {
+		t.Fatalf("stored targets after recreating the service = %#v, want %#v", saved, input)
+	}
+
+	targets, err := digitaltarget.ParseAllowlist("ecos=192.168.20.21:15471,z21=192.168.20.22:21105,z21=192.168.20.23:21106,cs3=192.168.20.24:8080")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.config.SettingsService = application.NewSettingsService(f.db, targets)
+	f.router = NewRouter(f.config)
+	assertStatus(t, f.call(t, "PUT", path, input), http.StatusOK)
+	for _, station := range []struct{ provider, port string }{
+		{"ecos", "15471"}, {"z21", "21105"}, {"intellibox3", "21106"}, {"cs3", "8080"},
+	} {
+		t.Run(station.provider, func(t *testing.T) {
+			unlisted := map[string]any{
+				"provider":       station.provider,
+				station.provider: application.DigitalProviderSettings{Enabled: true, Host: "192.168.20.25", Port: station.port},
+			}
+			assertProblem(t, f.call(t, "PUT", path, unlisted), http.StatusBadRequest, "settings_validation")
+		})
+	}
+	decodeResponse(t, f.call(t, "GET", path, nil), &saved)
+	if saved != input {
+		t.Fatalf("rejected update changed stored targets: %#v", saved)
 	}
 }
 

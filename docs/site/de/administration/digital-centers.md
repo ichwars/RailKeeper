@@ -46,6 +46,8 @@ weiterhin ausdrücklich im jeweiligen Schreibablauf.
 
 Bei Z21 und Intellibox 3 akzeptiert RailKeeper private IP-Adressen und die UDP-Ports **21105** und **21106**.
 Ein Hostname ist zulässig, wenn alle aufgelösten Adressen privat sind.
+Falls du eine optionale [Freigabeliste](deployment-configuration#ziele-für-digitalzentralen) nutzt,
+müssen die Adressen dort auch für das jeweilige Protokoll und den Port eingetragen sein.
 
 ## ECoS: die zwei Anschlüsse nicht verwechseln
 
