@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
+
 	"railkeeper/backend/internal/transfer"
 )
 
@@ -68,11 +70,34 @@ func (repository *DataTransferRepository) ClaimExportJob(
 	ctx context.Context,
 	id string,
 ) (transfer.DataTransferJob, error) {
+	now := time.Now().UTC()
+	cutoff := now.Add(-transfer.ExportRetention).Format(time.RFC3339)
+	// Reserve a full artifact for each running job until it records its actual size.
 	result, err := repository.db.ExecContext(ctx, `
+WITH usage AS (
+  SELECT COALESCE(SUM(CASE WHEN artifact.id IS NOT NULL THEN artifact.size_bytes
+                           WHEN job.state='running' THEN @artifact_limit ELSE 0 END), 0) AS bytes,
+         COALESCE(SUM(job.state='running'), 0) AS running,
+         COALESCE(SUM(CASE WHEN job.created_by_user_id IS (SELECT created_by_user_id FROM data_transfer_jobs WHERE id=@id)
+                       THEN CASE WHEN artifact.id IS NOT NULL THEN artifact.size_bytes
+                                 WHEN job.state='running' THEN @artifact_limit ELSE 0 END ELSE 0 END), 0) AS owner_bytes,
+         COALESCE(SUM(job.state='running' AND job.created_by_user_id IS
+                      (SELECT created_by_user_id FROM data_transfer_jobs WHERE id=@id)), 0) AS owner_running
+  FROM data_transfer_jobs job
+  LEFT JOIN data_transfer_artifacts artifact ON artifact.job_id=job.id AND artifact.deleted_at IS NULL
+  WHERE job.direction='export'
+)
 UPDATE data_transfer_jobs
-SET state=?, stage='snapshot', revision=revision+1, updated_at=?
-WHERE id=? AND direction=? AND state=?`, transfer.TransferJobRunning, timestamp(), id,
-		transfer.TransferExport, transfer.TransferJobDraft)
+SET state='running', stage='snapshot', revision=revision+1, updated_at=@updated
+WHERE id=@id AND direction='export' AND state='draft' AND updated_at > @cutoff
+  AND EXISTS (
+    SELECT 1 FROM usage
+    WHERE bytes + @artifact_limit <= @storage_limit AND owner_bytes + @artifact_limit <= @owner_storage_limit
+      AND running < @active_limit AND owner_running < @owner_active_limit
+  )`, sql.Named("id", id), sql.Named("updated", now.Format(time.RFC3339)), sql.Named("cutoff", cutoff),
+		sql.Named("artifact_limit", transfer.MaxExportBytes),
+		sql.Named("storage_limit", transfer.MaxStoredExportBytes), sql.Named("owner_storage_limit", transfer.MaxExportBytesPerOwner),
+		sql.Named("active_limit", transfer.MaxActiveExports), sql.Named("owner_active_limit", transfer.MaxActiveExportsPerOwner))
 	if err != nil {
 		return transfer.DataTransferJob{}, fmt.Errorf("claim transfer export job: %w", err)
 	}
@@ -81,15 +106,17 @@ WHERE id=? AND direction=? AND state=?`, transfer.TransferJobRunning, timestamp(
 		return transfer.DataTransferJob{}, fmt.Errorf("read transfer export claim result: %w", err)
 	}
 	if affected == 0 {
-		var exists int
-		if err := repository.db.QueryRowContext(ctx,
-			`SELECT EXISTS(SELECT 1 FROM data_transfer_jobs WHERE id=?)`, id).Scan(&exists); err != nil {
-			return transfer.DataTransferJob{}, fmt.Errorf("check transfer export job: %w", err)
+		job, err := repository.GetJob(ctx, id)
+		if err != nil {
+			return transfer.DataTransferJob{}, err
 		}
-		if exists == 0 {
-			return transfer.DataTransferJob{}, fmt.Errorf("claim transfer export job: %w: %w", transfer.ErrDataTransferNotFound, sql.ErrNoRows)
+		if job.Direction != transfer.TransferExport || job.State != transfer.TransferJobDraft {
+			return transfer.DataTransferJob{}, transfer.ErrDataTransferConflict
 		}
-		return transfer.DataTransferJob{}, transfer.ErrDataTransferConflict
+		if job.UpdatedAt <= cutoff {
+			return transfer.DataTransferJob{}, transfer.ErrDataTransferNotFound
+		}
+		return transfer.DataTransferJob{}, transfer.ErrDataTransferExportQuota
 	}
 	return repository.GetJob(ctx, id)
 }

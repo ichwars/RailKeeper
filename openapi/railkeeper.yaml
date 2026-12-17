@@ -33,6 +33,12 @@ components:
       name: X-CSRF-Token
       description: Required together with the session cookie for API mutations.
   responses:
+    ExportQuotaExceeded:
+      description: Export job, concurrency or storage quota reached
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
     JSONBodyTooLarge:
       description: JSON request body exceeds 64 KiB
       content:
@@ -6489,6 +6495,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "429":
+          $ref: "#/components/responses/ExportQuotaExceeded"
   /data-transfer/profiles:
     get:
       tags: [DataTransfer]
@@ -6901,6 +6909,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "429":
+          $ref: "#/components/responses/ExportQuotaExceeded"
   /data-transfer/jobs/{id}/execute:
     post:
       tags: [DataTransfer]
@@ -6941,6 +6951,20 @@ paths:
                 $ref: "#/components/schemas/Problem"
         "409":
           description: Export job is already running or completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: The export exceeds the file size or record limit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          $ref: "#/components/responses/ExportQuotaExceeded"
+        "507":
+          description: The export filesystem has too little free space
           content:
             application/json:
               schema:

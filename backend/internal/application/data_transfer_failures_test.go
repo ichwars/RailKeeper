@@ -34,11 +34,11 @@ func (s *failingTransferExport) ClaimExportJob(ctx context.Context, id string) (
 	}
 	return s.dataTransferExportRepositoryStub.ClaimExportJob(ctx, id)
 }
-func (s *failingTransferExport) Snapshot(ctx context.Context, areas []TransferArea) (DataTransferSnapshot, error) {
+func (s *failingTransferExport) SnapshotForExport(ctx context.Context, areas []TransferArea) (DataTransferSnapshot, error) {
 	if s.stage == "snapshot" {
 		return DataTransferSnapshot{}, s.failure
 	}
-	return s.dataTransferExportRepositoryStub.Snapshot(ctx, areas)
+	return s.dataTransferExportRepositoryStub.SnapshotForExport(ctx, areas)
 }
 func (s *failingTransferExport) CreateArtifact(ctx context.Context, artifact DataTransferArtifact) (DataTransferArtifact, error) {
 	if s.stage == "artifact" {

@@ -753,6 +753,23 @@ describe("data transfer operational dialogs", () => {
     expect(await screen.findByRole("heading", { name: "Erkannte CSV-Zuordnung" })).toBeInTheDocument();
   });
 
+  it("shows a localized limit error and refreshes the failed export job", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.executeDataTransferExportJob).mockRejectedValueOnce(
+      new ApiError("limit exceeded", "data_transfer_export_too_large", 422)
+    );
+    vi.spyOn(api, "dataTransferJob").mockResolvedValue({
+      job: jobFixture({ id: "job-export", state: "failed" }), issues: [], artifacts: []
+    });
+    render(<ImportExportView roles={["Editor"]} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Neuer Export" }));
+    const dialog = screen.getByRole("dialog", { name: "Export erstellen" });
+    await selectAppOption(user, within(dialog).getByLabelText("Exportprofil"), exportProfile.name);
+    await user.click(within(dialog).getByRole("button", { name: "Export ausführen" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("maximale Dateigröße oder Datensatzanzahl");
+    expect(await within(dialog).findByRole("button", { name: "Erneut versuchen" })).toBeEnabled();
+  });
+
   it("re-reads a draft export after an execution conflict", async () => {
     const user = userEvent.setup();
     vi.mocked(api.executeDataTransferExportJob).mockRejectedValueOnce(new ApiError("revision", "conflict", 409));

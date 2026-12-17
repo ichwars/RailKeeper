@@ -14,6 +14,7 @@ import (
 
 	"railkeeper/backend/internal/application"
 	"railkeeper/backend/internal/infrastructure"
+	"railkeeper/backend/internal/transfer"
 )
 
 func TestDataTransferProfileRoutesEnforceRolesAndMesseScope(t *testing.T) {
@@ -665,6 +666,14 @@ func TestDataTransferExportRoutesCreateExecuteDownloadAndDeleteArtifact(t *testi
 	download = authedJSONRequest(t, router, viewer, http.MethodGet,
 		"/api/v1/data-transfer/artifacts/"+result.Artifact.ID+"/download", nil, true)
 	assertProblem(t, download, http.StatusGone, "data_transfer_artifact_deleted")
+	for range transfer.MaxExportJobsPerOwner - 1 {
+		if _, err := service.CreateExportJob(t.Context(), profile.ID, job.CreatedByUserID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	quota := authedJSONRequest(t, router, viewer, http.MethodPost,
+		"/api/v1/data-transfer/jobs/export", map[string]any{"profileId": profile.ID}, true)
+	assertProblem(t, quota, http.StatusTooManyRequests, "data_transfer_export_quota")
 	assertDataTransferAuditActions(t, db,
 		"DataTransferExportJobCreated", "DataTransferExportExecuted", "DataTransferArtifactDeleted")
 }

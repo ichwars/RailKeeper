@@ -402,7 +402,7 @@ func (stub *dataTransferExportRepositoryStub) ClaimExportJob(_ context.Context, 
 	return stub.job, nil
 }
 
-func (stub *dataTransferExportRepositoryStub) Snapshot(
+func (stub *dataTransferExportRepositoryStub) SnapshotForExport(
 	_ context.Context,
 	_ []TransferArea,
 ) (DataTransferSnapshot, error) {

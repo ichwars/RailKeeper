@@ -29,6 +29,7 @@ type ArtifactRecorder interface {
 }
 type FileStore interface {
 	StageUpload(context.Context, string, TransferFormat, string, string, io.Reader) (Upload, error)
+	CheckExportSpace() error
 	WriteExport(context.Context, ArtifactRecorder, string, string, string, []byte) (DataTransferArtifact, error)
 	OpenArtifact(string) (ArtifactReader, error)
 	RemoveArtifact(string) error

@@ -14,11 +14,29 @@ func (repository *DataTransferRepository) Snapshot(
 	ctx context.Context,
 	areas []transfer.TransferArea,
 ) (transfer.DataTransferSnapshot, error) {
+	return repository.snapshot(ctx, areas, false)
+}
+
+func (repository *DataTransferRepository) SnapshotForExport(
+	ctx context.Context,
+	areas []transfer.TransferArea,
+) (transfer.DataTransferSnapshot, error) {
+	return repository.snapshot(ctx, areas, true)
+}
+
+func (repository *DataTransferRepository) snapshot(
+	ctx context.Context, areas []transfer.TransferArea, enforceExportLimit bool,
+) (transfer.DataTransferSnapshot, error) {
 	tx, err := repository.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		return transfer.DataTransferSnapshot{}, fmt.Errorf("begin transfer snapshot: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	if enforceExportLimit {
+		if err := checkExportSnapshotSize(ctx, tx, areas); err != nil {
+			return transfer.DataTransferSnapshot{}, err
+		}
+	}
 
 	snapshot := transfer.DataTransferSnapshot{}
 	for _, area := range areas {

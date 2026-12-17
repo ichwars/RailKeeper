@@ -164,17 +164,30 @@ func (repository *DataTransferRepository) CreateJob(
 	job.ID = randomID()
 	job.CreatedAt = now
 	job.UpdatedAt = now
-	if _, err := repository.db.ExecContext(ctx, `
+	result, err := repository.db.ExecContext(ctx, `
 INSERT INTO data_transfer_jobs(
   id, profile_id, profile_name, direction, format, areas_json, options_json, state, stage, source_name,
   source_sha256, package_version, revision, total_records, ready_records, warning_records, error_records, preview_json,
   created_by_user_id, confirmed_by_user_id, confirmed_at, completed_at, result_message, created_at, updated_at
-) VALUES(?, NULLIF(?, ''), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULLIF(?, ''), NULLIF(?, ''),
-  NULLIF(?, ''), NULLIF(?, ''), ?, ?, ?)`, job.ID, job.ProfileID, job.ProfileName, job.Direction, job.Format,
+) SELECT ?, NULLIF(?, ''), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULLIF(?, ''), NULLIF(?, ''),
+  NULLIF(?, ''), NULLIF(?, ''), ?, ?, ?
+WHERE ? <> 'export' OR (
+  (SELECT COUNT(*) FROM data_transfer_jobs WHERE direction='export') < ?
+  AND (SELECT COUNT(*) FROM data_transfer_jobs WHERE direction='export' AND created_by_user_id=?) < ?
+)`, job.ID, job.ProfileID, job.ProfileName, job.Direction, job.Format,
 		areas, options, job.State, job.Stage, job.SourceName, job.SourceSHA256, job.PackageVersion,
 		1, job.TotalRecords, job.ReadyRecords, job.WarningRecords, job.ErrorRecords, preview, job.CreatedByUserID,
-		job.ConfirmedByUserID, job.ConfirmedAt, job.CompletedAt, job.ResultMessage, now, now); err != nil {
+		job.ConfirmedByUserID, job.ConfirmedAt, job.CompletedAt, job.ResultMessage, now, now,
+		job.Direction, transfer.MaxExportJobs, job.CreatedByUserID, transfer.MaxExportJobsPerOwner)
+	if err != nil {
 		return transfer.DataTransferJob{}, fmt.Errorf("create transfer job: %w", err)
+	}
+	inserted, err := result.RowsAffected()
+	if err != nil {
+		return transfer.DataTransferJob{}, fmt.Errorf("read transfer job creation result: %w", err)
+	}
+	if inserted == 0 {
+		return transfer.DataTransferJob{}, transfer.ErrDataTransferExportQuota
 	}
 	return repository.GetJob(ctx, job.ID)
 }

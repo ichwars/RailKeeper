@@ -1,12 +1,14 @@
 package policy
 
 import (
+	"bytes"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
 	"slices"
-
 	"strings"
+
+	"railkeeper/backend/internal/transfer"
 )
 
 func MarshalDataTransferExport(
@@ -31,21 +33,88 @@ func MarshalDataTransferExport(
 
 func MarshalDataTransferPackage(snapshot DataTransferSnapshot, createdAt string) ([]byte, error) {
 	prepareDataTransferSnapshotForExport(&snapshot)
-	document := DataTransferPackage{
-		Format: DataTransferPackageFormat, Version: DataTransferPackageVersion, CreatedAt: createdAt,
-		Areas: DataTransferPackageAreas(snapshot),
+	output := &exportBuffer{}
+	createdAtJSON, _ := json.Marshal(createdAt)
+	if _, err := fmt.Fprintf(output, "{\n  \"format\": %q,\n  \"version\": %d,\n  \"createdAt\": %s,\n  \"areas\": {",
+		DataTransferPackageFormat, DataTransferPackageVersion, createdAtJSON); err != nil {
+		return nil, err
 	}
-	payload, err := json.MarshalIndent(document, "", "  ")
-	if err != nil {
-		return nil, fmt.Errorf("encode transfer package: %w", err)
+	hasAreas := false
+	for _, writeArea := range []func() error{
+		func() error { return appendTransferArea(output, &hasAreas, "vehicles", snapshot.Vehicles) },
+		func() error { return appendTransferArea(output, &hasAreas, "vehicleSets", snapshot.VehicleSets) },
+		func() error { return appendTransferArea(output, &hasAreas, "accessories", snapshot.Accessories) },
+		func() error {
+			return appendTransferArea(output, &hasAreas, "exhibitionLists", snapshot.ExhibitionLists)
+		},
+	} {
+		if err := writeArea(); err != nil {
+			return nil, err
+		}
 	}
-	return append(payload, '\n'), nil
+	ending := "}\n}\n"
+	if hasAreas {
+		ending = "\n  " + ending
+	}
+	if _, err := output.Write([]byte(ending)); err != nil {
+		return nil, err
+	}
+	return output.buffer.Bytes(), nil
+}
+
+// Encode each row separately so the JSON encoder never assembles the entire snapshot.
+func appendTransferArea[T any](output *exportBuffer, hasAreas *bool, name string, records []T) error {
+	if records == nil {
+		return nil
+	}
+	if *hasAreas {
+		if _, err := output.Write([]byte(",")); err != nil {
+			return err
+		}
+	}
+	*hasAreas = true
+	if _, err := fmt.Fprintf(output, "\n    %q: [", name); err != nil {
+		return err
+	}
+	for index, record := range records {
+		if index > 0 {
+			if _, err := output.Write([]byte(",")); err != nil {
+				return err
+			}
+		}
+		encoded, err := json.MarshalIndent(record, "      ", "  ")
+		if err != nil {
+			return fmt.Errorf("encode transfer %s record: %w", name, err)
+		}
+		if _, err := output.Write([]byte("\n      ")); err != nil {
+			return err
+		}
+		if _, err := output.Write(encoded); err != nil {
+			return err
+		}
+	}
+	if len(records) > 0 {
+		if _, err := output.Write([]byte("\n    ")); err != nil {
+			return err
+		}
+	}
+	_, err := output.Write([]byte("]"))
+	return err
+}
+
+type exportBuffer struct{ buffer bytes.Buffer }
+
+func (b *exportBuffer) Write(body []byte) (int, error) {
+	if len(body) > transfer.MaxExportBytes-b.buffer.Len() {
+		return 0, transfer.ErrDataTransferExportTooLarge
+	}
+	return b.buffer.Write(body)
 }
 
 func MarshalDataTransferCSV(area TransferArea, snapshot DataTransferSnapshot) ([]byte, error) {
 	prepareDataTransferSnapshotForExport(&snapshot)
-	var builder strings.Builder
-	writer := csv.NewWriter(&builder)
+	output := &exportBuffer{}
+	writer := csv.NewWriter(output)
 	writer.Comma = ';'
 	switch area {
 	case TransferVehicles:
@@ -103,7 +172,7 @@ func MarshalDataTransferCSV(area TransferArea, snapshot DataTransferSnapshot) ([
 	if err := writer.Error(); err != nil {
 		return nil, fmt.Errorf("encode transfer CSV: %w", err)
 	}
-	return []byte(builder.String()), nil
+	return output.buffer.Bytes(), nil
 }
 
 func DataTransferAreasAllowed(selected, allowed []TransferArea) bool {

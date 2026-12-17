@@ -30,6 +30,9 @@ func (r *workflowRepository) Snapshot(context.Context, []TransferArea) (DataTran
 	r.reads++
 	return DataTransferSnapshot{}, nil
 }
+func (r *workflowRepository) SnapshotForExport(ctx context.Context, areas []TransferArea) (DataTransferSnapshot, error) {
+	return r.Snapshot(ctx, areas)
+}
 func (r *workflowRepository) ClaimExportJob(context.Context, string) (DataTransferJob, error) {
 	r.mutations++
 	return r.job, nil

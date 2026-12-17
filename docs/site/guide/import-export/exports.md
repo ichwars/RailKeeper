@@ -22,7 +22,9 @@ lastReviewed: 2026-10-23
 4. Check areas and format, then select **Run export**.
 5. Use **Download file** to save the result.
 
-The job and generated file remain traceable in transfer history. An administrator may later delete files. The workspace storage location is on the RailKeeper server, not necessarily on your browser computer.
+Download any files you need within 30 days. RailKeeper automatically removes older export jobs and
+their files. An administrator can also delete export files sooner. The displayed storage location
+is on the RailKeeper server.
 
 ## Which format fits?
 
@@ -37,6 +39,13 @@ The job and generated file remain traceable in transfer history. An administrato
 A search or selection in the vehicle inventory does not automatically become a transfer job selection. Check the scope in the export dialog.
 
 ## Limits
+
+- An export file can be up to 25 MiB. An export can process up to 20,000 records, including child
+  entries.
+- Each account can keep up to 40 jobs and 250 MiB of export files. The installation limits are
+  400 jobs and 1 GiB. Each account can run one export at a time, with up to two across the
+  installation. Running exports reserve space for their output.
+- On Linux, macOS, and Windows, RailKeeper also checks free disk space before exporting.
 
 An export package is not a complete backup. Vehicle media, CV records, functions, maintenance and local authentication are not part of vehicle transfer. The server versions the JSON package structure and validates it on [import](file-import); do not manually change identifiers, package versions or checksums.
 
