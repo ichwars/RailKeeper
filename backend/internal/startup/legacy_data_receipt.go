@@ -7,23 +7,40 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"railkeeper/backend/internal/infrastructure/fileaccess"
 )
 
-func writeMigrationReceipt(root string, receipt *MigrationReceipt) error {
+func writeMigrationReceipt(root *os.Root, receipt *MigrationReceipt) error {
 	data, err := json.MarshalIndent(receipt, "", "  ")
 	if err != nil {
 		return fmt.Errorf("encode legacy migration receipt: %w", err)
 	}
 	data = append(data, '\n')
-	if err := os.WriteFile(filepath.Join(root, legacyMigrationReceiptName), data, 0o600); err != nil {
+	file, err := root.OpenFile(legacyMigrationReceiptName, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return fmt.Errorf("create legacy migration receipt: %w", err)
+	}
+	if _, err := file.Write(data); err != nil {
+		_ = file.Close()
 		return fmt.Errorf("write legacy migration receipt: %w", err)
+	}
+	if err := file.Close(); err != nil {
+		return fmt.Errorf("close legacy migration receipt: %w", err)
 	}
 	return nil
 }
 
 func readMigrationReceipt(root string) (*MigrationReceipt, error) {
-	path := filepath.Join(root, legacyMigrationReceiptName)
-	data, err := os.ReadFile(path)
+	directory, err := fileaccess.OpenDirectory(root)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("open legacy migration receipt directory: %w", err)
+	}
+	defer func() { _ = directory.Close() }()
+	data, err := fileaccess.ReadRegular(directory, legacyMigrationReceiptName)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	}

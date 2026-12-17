@@ -35,6 +35,56 @@ func TestInspectMigrationPlanDoesNotCreateSchemaTable(t *testing.T) {
 	}
 }
 
+func TestMigrateRejectsSymbolicLinks(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		directory bool
+		external  bool
+	}{
+		{name: "script inside migrations"},
+		{name: "script outside migrations", external: true},
+		{name: "migrations directory", directory: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			migrations := safetyMigrations(t, false)
+			var target string
+			var link string
+			if test.directory {
+				target = migrations
+				link = filepath.Join(t.TempDir(), "migrations")
+				migrations = link
+			} else {
+				targetDir := migrations
+				if test.external {
+					targetDir = t.TempDir()
+				}
+				const script = "marker.txt"
+				writeSafetyMigration(t, targetDir, script, "CREATE TABLE migration_marker(id INTEGER PRIMARY KEY);")
+				target = filepath.Join(targetDir, script)
+				link = filepath.Join(migrations, "0002_marker.sql")
+			}
+			if err := os.Symlink(target, link); err != nil {
+				t.Skipf("symlink creation unavailable: %v", err)
+			}
+
+			db, err := OpenSQLite(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = db.Close() }()
+			if _, err := InspectMigrationPlan(t.Context(), db, migrations); err == nil {
+				t.Fatal("migration plan accepted a symlink")
+			}
+			if err := Migrate(db, migrations); err == nil {
+				t.Fatal("Migrate accepted a symlink")
+			}
+			if safetyTableExists(t, db, "initial_data") || safetyTableExists(t, db, "migration_marker") {
+				t.Fatal("Migrate applied SQL from a directory with a linked migration")
+			}
+		})
+	}
+}
+
 func TestMigrateSafelySkipsBackupForNewDatabase(t *testing.T) {
 	dataDir := t.TempDir()
 	db, err := OpenSQLite(dataDir)
