@@ -478,7 +478,7 @@ func TestPasswordResetEndpointCompletesPasswordChange(t *testing.T) {
 	}
 }
 
-func TestPasswordResetEmailRequiresConfiguredPublicURL(t *testing.T) {
+func TestPasswordResetEmailRequiresHTTPSPublicURL(t *testing.T) {
 	db := testRouterDB(t)
 	setup := application.NewSetupService(db)
 	auth := application.NewAuthService(db)
@@ -490,22 +490,49 @@ func TestPasswordResetEmailRequiresConfiguredPublicURL(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	mailer := &capturePasswordResetMailer{}
-	router := NewRouter(Config{SetupService: setup, AuthService: auth, PasswordResetMailer: mailer})
-	request := httptest.NewRequest(
-		http.MethodPost,
-		"/api/v1/auth/password-reset",
-		bytes.NewBufferString(`{"email":"admin@example.test"}`),
-	)
-	request.Host = "attacker.example.test"
-	response := httptest.NewRecorder()
-	router.ServeHTTP(response, request)
+	for _, tc := range []struct {
+		name, publicURL string
+	}{
+		{name: "missing URL"},
+		{name: "HTTP over LAN", publicURL: "http://railkeeper.example.test"},
+		{name: "local HTTP", publicURL: "http://localhost:8080"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			mailer := &capturePasswordResetMailer{}
+			router := NewRouter(Config{
+				SetupService: setup, AuthService: auth, PasswordResetMailer: mailer, PublicURL: tc.publicURL,
+			})
+			request := httptest.NewRequest(
+				http.MethodPost,
+				"http://localhost:8080/api/v1/auth/password-reset",
+				bytes.NewBufferString(`{"email":"admin@example.test"}`),
+			)
+			request.Host = "other.example.test"
+			request.Header.Set("X-Forwarded-Proto", "https")
+			response := httptest.NewRecorder()
+			router.ServeHTTP(response, request)
 
-	if response.Code != http.StatusAccepted {
-		t.Fatalf("expected reset request success, got %d: %s", response.Code, response.Body.String())
-	}
-	if mailer.sent {
-		t.Fatalf("password reset email must not use an untrusted request host, got %q", mailer.resetURL)
+			if response.Code != http.StatusAccepted {
+				t.Fatalf("expected generic reset response, got %d: %s", response.Code, response.Body.String())
+			}
+			if mailer.sent {
+				t.Fatal("reset email sent without a configured HTTPS URL")
+			}
+			var result application.PasswordResetRequestResult
+			if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
+				t.Fatal(err)
+			}
+			if result.ResetToken != "" || result.ResetURL != "" {
+				t.Fatal("reset response exposed credentials")
+			}
+
+			login := httptest.NewRecorder()
+			router.ServeHTTP(login, httptest.NewRequest(http.MethodPost, "http://localhost:8080/api/v1/auth/login",
+				bytes.NewBufferString(`{"username":"admin","password":"very-secure-password"}`)))
+			if login.Code != http.StatusOK {
+				t.Fatalf("expected local HTTP login to work, got %d", login.Code)
+			}
+		})
 	}
 }
 

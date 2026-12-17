@@ -3,13 +3,12 @@ package api
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
-	"net/url"
 	"strings"
 	"time"
 
 	"railkeeper/backend/internal/application"
+	"railkeeper/backend/internal/configuration"
 	"railkeeper/backend/internal/credentials"
 )
 
@@ -204,16 +203,9 @@ func (a *App) confirmPasswordReset(w http.ResponseWriter, r *http.Request) {
 }
 
 func configuredPasswordResetURL(token, baseURL string) (string, error) {
-	baseURL = strings.TrimRight(strings.TrimSpace(baseURL), "/")
-	if baseURL == "" {
-		return "", errors.New("public URL is required for password reset email")
-	}
-	u, err := url.Parse(baseURL)
+	u, err := configuration.ParsePasswordResetPublicURL(baseURL)
 	if err != nil {
-		return "", fmt.Errorf("parse public URL: %w", err)
-	}
-	if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
-		return "", errors.New("public URL must be an HTTP(S) origin without credentials")
+		return "", err
 	}
 	u.Path = "/password-reset"
 	u.RawPath = ""

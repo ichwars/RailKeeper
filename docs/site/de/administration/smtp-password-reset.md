@@ -20,7 +20,7 @@ Du brauchst die SMTP-Angaben deines Mailanbieters und eine RailKeeper-Adresse, d
 
 | Feld | Was du einträgst |
 | --- | --- |
-| Öffentliche RailKeeper-URL | Die vollständige Adresse, über die Benutzer diese Installation erreichen |
+| Öffentliche RailKeeper-URL | Die HTTPS-Adresse, über die Empfänger diese Installation erreichen |
 | SMTP-Host und Port | Vorgaben deines Mailanbieters; nicht die Adresse einer Digitalzentrale |
 | Verschlüsselung | Zum Anbieter passende Einstellung, etwa STARTTLS oder implizites TLS |
 | Absender | Für den Maildienst zugelassene Absenderadresse |
@@ -30,6 +30,8 @@ Du brauchst die SMTP-Angaben deines Mailanbieters und eine RailKeeper-Adresse, d
 Die Bildwerte sind keine funktionierende Konfiguration. Eine URL mit localhost im Rücksetzlink
 würde beim Empfänger dessen eigenen Rechner bezeichnen. Für Zugriff im Netzwerk müssen URL,
 HTTPS, Proxy und sichere Cookies zusammenpassen.
+
+Ersetze eine bisher konfigurierte HTTP-Adresse durch HTTPS, damit RailKeeper wieder Rücksetzlinks zustellt.
 
 ## 2. Speichern und gezielt testen
 

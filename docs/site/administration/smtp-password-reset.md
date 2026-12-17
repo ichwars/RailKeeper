@@ -20,7 +20,7 @@ Open **Settings > Authentication > SMTP for password reset**.
 
 | Field | Enter |
 | --- | --- |
-| Public RailKeeper URL | The complete URL users use to reach this installation |
+| Public RailKeeper URL | The HTTPS URL recipients use to reach this installation |
 | SMTP host and port | Your provider's settings, not a command-station address |
 | Encryption | The provider's required mode, such as STARTTLS or implicit TLS |
 | Sender | An address permitted by the mail service |
@@ -29,6 +29,8 @@ Open **Settings > Authentication > SMTP for password reset**.
 
 The pictured values are not a working configuration. A localhost reset link refers to the
 recipient's own computer. Network access needs consistent URL, HTTPS, proxy and secure-cookie settings.
+
+Update any previously configured HTTP URL to HTTPS to resume delivery of password-reset links.
 
 ## 2. Save and deliberately test
 
