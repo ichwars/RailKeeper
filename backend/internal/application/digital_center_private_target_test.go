@@ -33,7 +33,7 @@ func TestZ21TransportRejectsUnapprovedDestinationsBeforeDial(t *testing.T) {
 			input := DigitalCenterConnectionInput{Host: test.host, Port: test.port}
 			result, err := service.TestZ21Connection(t.Context(), input)
 			if err != nil || result == nil || result.Connected ||
-				!(strings.Contains(result.Message, "private IP-Adressen") || strings.Contains(result.Message, "UDP-Port")) {
+				(!strings.Contains(result.Message, "private IP-Adressen") && !strings.Contains(result.Message, "UDP-Port")) {
 				t.Fatalf("unsafe destination result=%#v err=%v", result, err)
 			}
 		})
