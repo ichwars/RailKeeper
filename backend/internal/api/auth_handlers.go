@@ -3,9 +3,7 @@ package api
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
-	"net/url"
 	"strings"
 	"time"
 
@@ -158,7 +156,7 @@ func (a *App) requestPasswordReset(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if mailer != nil {
-			resetURL, err := configuredPasswordResetURL(result.ResetToken, mailerBaseURL)
+			resetURL, err := application.PasswordResetURL(result.ResetToken, mailerBaseURL)
 			if err != nil {
 				a.logger.Error("password reset email disabled because public URL is invalid", "error", err)
 			} else if err := mailer.SendPasswordReset(r.Context(), input.Email, resetURL, result.ExpiresAt); err != nil {
@@ -201,28 +199,6 @@ func (a *App) confirmPasswordReset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-func configuredPasswordResetURL(token, baseURL string) (string, error) {
-	baseURL = strings.TrimRight(strings.TrimSpace(baseURL), "/")
-	if baseURL == "" {
-		return "", errors.New("public URL is required for password reset email")
-	}
-	u, err := url.Parse(baseURL)
-	if err != nil {
-		return "", fmt.Errorf("parse public URL: %w", err)
-	}
-	if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
-		return "", errors.New("public URL must be an HTTP(S) origin without credentials")
-	}
-	u.Path = "/password-reset"
-	u.RawPath = ""
-	u.RawQuery = ""
-	u.Fragment = ""
-	query := u.Query()
-	query.Set("token", token)
-	u.RawQuery = query.Encode()
-	return u.String(), nil
 }
 
 type smtpTestRequest struct {

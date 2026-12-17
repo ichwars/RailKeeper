@@ -55,7 +55,7 @@ export function SettingsSMTPCard({
           <div className="settings-field-grid">
             <label>
               {t("settings.smtp.publicUrl")}
-              <input value={smtpForm.publicUrl} onChange={(event) => setSmtpForm((current) => ({ ...current, publicUrl: event.target.value }))} placeholder="http://localhost:8080" />
+              <input value={smtpForm.publicUrl} onChange={(event) => setSmtpForm((current) => ({ ...current, publicUrl: event.target.value }))} placeholder="https://railkeeper.example.test" />
             </label>
             <label>
               {t("settings.smtp.host")}

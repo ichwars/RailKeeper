@@ -69,9 +69,9 @@ func TestConfigurationSMTPFallbackPasswordRetentionAndExplicitClearing(t *testin
 	if err != nil || cleared.PasswordConfigured || password() != "" {
 		t.Fatal("explicit clear did not win over supplied password", err)
 	}
-	input = application.SMTPSettingsInput{}
+	input = application.SMTPSettingsInput{PublicURL: "http://localhost:8080"}
 	disabled, err := service.Update(t.Context(), input)
-	if err != nil || disabled.Enabled || disabled.PasswordConfigured {
+	if err != nil || disabled.Enabled || disabled.PasswordConfigured || disabled.PublicURL != input.PublicURL {
 		t.Fatal("stored disabled configuration revived fallback", err)
 	}
 	if mailer, _, err := service.EffectiveMailer(t.Context()); err != nil || mailer != nil {
@@ -95,7 +95,7 @@ func TestConfigurationSMTPValidationAndWriteFailurePreserveAllRows(t *testing.T)
 	service := application.NewSMTPSettingsService(db, application.SMTPPasswordResetMailConfig{}, "")
 	valid := application.SMTPSettingsInput{Enabled: true, Host: "smtp.test", Port: "587", From: "sender@example.test", PublicURL: "https://railkeeper.test", TLSMode: "starttls", Password: "synthetic credential"}
 	before := databaseRowFingerprints(t, db)
-	for _, kind := range []string{"tls", "port", "host", "sender", "url"} {
+	for _, kind := range []string{"tls", "port", "host", "sender", "url", "http url", "url with credentials", "url without hostname"} {
 		input := valid
 		switch kind {
 		case "tls":
@@ -108,6 +108,12 @@ func TestConfigurationSMTPValidationAndWriteFailurePreserveAllRows(t *testing.T)
 			input.From = "invalid-sender"
 		case "url":
 			input.PublicURL = ""
+		case "http url":
+			input.PublicURL = "http://localhost:8080"
+		case "url with credentials":
+			input.PublicURL = "https://synthetic@railkeeper.test"
+		case "url without hostname":
+			input.PublicURL = "https://:8080"
 		}
 		if result, err := service.Update(t.Context(), input); result != nil || !errors.Is(err, application.ErrSMTPSettingsValidation) {
 			t.Fatal("invalid SMTP configuration accepted", kind, err)

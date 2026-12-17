@@ -958,6 +958,7 @@ components:
           type: boolean
         publicUrl:
           type: string
+          description: HTTPS URL used in password reset emails. Required when SMTP is enabled.
         host:
           type: string
         port:

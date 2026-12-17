@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"database/sql"
+	"fmt"
 
 	"railkeeper/backend/internal/configuration"
 	"railkeeper/backend/internal/infrastructure/settingsdata"
@@ -29,6 +30,11 @@ func (s *SMTPSettingsService) Get(ctx context.Context) (*SMTPSettings, error) {
 	return s.configuration().Get(ctx)
 }
 func (s *SMTPSettingsService) Update(ctx context.Context, input SMTPSettingsInput) (*SMTPSettings, error) {
+	if input.Enabled {
+		if _, err := parsePasswordResetPublicURL(input.PublicURL); err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrSMTPSettingsValidation, err)
+		}
+	}
 	return s.configuration().Update(ctx, input)
 }
 func (s *SMTPSettingsService) EffectiveMailer(ctx context.Context) (*SMTPPasswordResetMailer, string, error) {
