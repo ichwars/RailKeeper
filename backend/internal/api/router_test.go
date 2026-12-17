@@ -431,10 +431,21 @@ func TestPasswordResetEndpointCompletesPasswordChange(t *testing.T) {
 	})
 	resetRequest := httptest.NewRequest(http.MethodPost, "/api/v1/auth/password-reset", bytes.NewBufferString(`{"email":"admin@example.test"}`))
 	resetRequest.Host = "attacker.example.test"
+	unknownRequest := httptest.NewRequest(http.MethodPost, "/api/v1/auth/password-reset",
+		bytes.NewBufferString(`{"email":"unknown@example.test"}`))
+	unknownResponse := httptest.NewRecorder()
+	router.ServeHTTP(unknownResponse, unknownRequest)
+	if unknownResponse.Code != http.StatusAccepted || mailer.to != "" {
+		t.Fatal("unknown address did not receive a neutral acknowledgement or attempted delivery")
+	}
+
 	resetResponse := httptest.NewRecorder()
 	router.ServeHTTP(resetResponse, resetRequest)
 	if resetResponse.Code != http.StatusAccepted {
 		t.Fatalf("expected reset request success, got %d: %s", resetResponse.Code, resetResponse.Body.String())
+	}
+	if !bytes.Equal(unknownResponse.Body.Bytes(), resetResponse.Body.Bytes()) {
+		t.Fatal("public reset response changed with account existence")
 	}
 	var resetResult application.PasswordResetRequestResult
 	if err := json.NewDecoder(resetResponse.Body).Decode(&resetResult); err != nil {
