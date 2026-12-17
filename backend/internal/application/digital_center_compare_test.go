@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"sync/atomic"
 	"testing"
 )
 
@@ -180,7 +181,7 @@ func TestDigitalCenterWorkspaceReadsCS3RosterIntoExistingConflictWorkflow(t *tes
 }
 
 func TestDigitalCenterWorkspaceReadsKnownZ21AddressesIntoConflictWorkflow(t *testing.T) {
-	requestCount := 0
+	var requestCount atomic.Int32
 	conn, err := net.ListenPacket("udp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("listen udp: %v", err)
@@ -192,7 +193,7 @@ func TestDigitalCenterWorkspaceReadsKnownZ21AddressesIntoConflictWorkflow(t *tes
 		if readErr != nil {
 			return
 		}
-		requestCount++
+		requestCount.Add(1)
 		if count != 9 || buffer[4] != 0xE3 || buffer[5] != 0xF0 {
 			t.Errorf("request = % X, want read-only LAN_X_GET_LOCO_INFO", buffer[:count])
 			return
@@ -200,26 +201,26 @@ func TestDigitalCenterWorkspaceReadsKnownZ21AddressesIntoConflictWorkflow(t *tes
 		_, _ = conn.WriteTo(z21LocoInfoTestResponse(24, 0x04, 0x7F), client)
 	}()
 
-	host, port := splitDigitalCenterTestAddress(t, conn.LocalAddr().String())
+	z21Service, target := newZ21TestService(t, conn.LocalAddr().String())
 	repository := &workspaceRepositoryMemory{}
 	settings := &workspaceSettingsReaderStub{value: DigitalCenterSettings{
 		Provider: "z21",
-		Z21:      DigitalProviderSettings{Enabled: true, Host: host, Port: strconv.Itoa(port)},
+		Z21:      DigitalProviderSettings{Enabled: true, Host: target.Host, Port: strconv.Itoa(target.Port)},
 	}}
 	vehicles := &workspaceVehicleReaderStub{vehicles: []Vehicle{
 		mappedDigitalCenterVehicle("vehicle-1", "z21", "24", "24", "DCC"),
 		mappedDigitalCenterVehicle("vehicle-2", "z21", "old-24", "24", "DCC"),
 	}}
 	service := NewDigitalCenterWorkspaceService(
-		repository, settings, nil, NewDigitalCenterService(), vehicles, nil,
+		repository, settings, nil, z21Service, vehicles, nil,
 	)
 
 	session, err := service.StartReadSession(t.Context(), "z21", "admin-1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if requestCount != 1 || vehicles.listCalls != 1 {
-		t.Fatalf("read calls: Z21=%d vehicles=%d, want one unique address read", requestCount, vehicles.listCalls)
+	if calls := requestCount.Load(); calls != 1 || vehicles.listCalls != 1 {
+		t.Fatalf("read calls: Z21=%d vehicles=%d, want one unique address read", calls, vehicles.listCalls)
 	}
 	if session.State != DigitalCenterSessionReady || !session.Capabilities.ReadLocomotives ||
 		session.Capabilities.LiveMonitor || session.Capabilities.WriteLocomotives || session.Capabilities.WriteCVs {

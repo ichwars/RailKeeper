@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"time"
@@ -50,6 +51,8 @@ func NewHTTPClient(_ context.Context, options Options) *http.Client {
 	}
 
 	transport := http.DefaultTransport.(*http.Transport).Clone()
+	// Proxies resolve or connect to the target themselves, outside the pinned dial path.
+	transport.Proxy = nil
 	transport.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
 		return dialPublicAddress(ctx, network, address, resolver, dialer)
 	}
@@ -168,12 +171,13 @@ func publicIPsForHost(ctx context.Context, host string, resolver Resolver) ([]ne
 	return ips, nil
 }
 
+var sharedAddressSpace = netip.MustParsePrefix("100.64.0.0/10")
+
 func isPublicIP(ip net.IP) bool {
-	return ip != nil &&
-		!ip.IsLoopback() &&
-		!ip.IsPrivate() &&
-		!ip.IsLinkLocalUnicast() &&
-		!ip.IsLinkLocalMulticast() &&
-		!ip.IsMulticast() &&
-		!ip.IsUnspecified()
+	address, ok := netip.AddrFromSlice(ip)
+	if !ok {
+		return false
+	}
+	address = address.Unmap()
+	return address.IsGlobalUnicast() && !address.IsPrivate() && !sharedAddressSpace.Contains(address)
 }

@@ -83,10 +83,6 @@ type cs3APIEndpoint struct {
 	generation string
 }
 
-type digitalCenterIPResolver interface {
-	LookupIPAddr(context.Context, string) ([]net.IPAddr, error)
-}
-
 type cs3ResolvedTarget struct {
 	host        string
 	port        int
@@ -277,57 +273,24 @@ func (s *DigitalCenterService) resolveCS3Target(
 	ctx context.Context,
 	target DigitalCenterConnectionInput,
 ) (cs3ResolvedTarget, error) {
-	host := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(target.Host)), ".")
-	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
+	timeout := s.timeout
+	if timeout <= 0 {
+		timeout = 4 * time.Second
+	}
+	lookupContext, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	address, err := resolvePrivateDigitalCenterIP(lookupContext, target.Host, s.cs3Resolver)
+	if errors.Is(err, errUnsafeDigitalCenterTarget) {
 		return cs3ResolvedTarget{}, unsafeCS3TargetError()
 	}
-
-	addresses := []net.IPAddr{}
-	if literal := net.ParseIP(host); literal != nil {
-		addresses = append(addresses, net.IPAddr{IP: literal})
-	} else {
-		resolver := s.cs3Resolver
-		if resolver == nil {
-			resolver = net.DefaultResolver
-		}
-		timeout := s.timeout
-		if timeout <= 0 {
-			timeout = 4 * time.Second
-		}
-		lookupContext, cancel := context.WithTimeout(ctx, timeout)
-		defer cancel()
-		resolved, err := resolver.LookupIPAddr(lookupContext, host)
-		if err != nil {
-			return cs3ResolvedTarget{}, &cs3ReadError{kind: cs3ErrorNetwork, cause: err}
-		}
-		addresses = append(addresses, resolved...)
-	}
-	if len(addresses) == 0 {
-		return cs3ResolvedTarget{}, &cs3ReadError{
-			kind: cs3ErrorNetwork, cause: errors.New("hostname lieferte keine IP-Adresse"),
-		}
-	}
-
-	var selected net.IP
-	for _, address := range addresses {
-		if !isPrivateCS3Address(address.IP) {
-			return cs3ResolvedTarget{}, unsafeCS3TargetError()
-		}
-		if selected == nil {
-			selected = address.IP
-		}
+	if err != nil {
+		return cs3ResolvedTarget{}, &cs3ReadError{kind: cs3ErrorNetwork, cause: err}
 	}
 	return cs3ResolvedTarget{
 		host:        target.Host,
 		port:        target.Port,
-		dialAddress: net.JoinHostPort(selected.String(), strconv.Itoa(target.Port)),
+		dialAddress: net.JoinHostPort(address.String(), strconv.Itoa(target.Port)),
 	}, nil
-}
-
-func isPrivateCS3Address(address net.IP) bool {
-	return address != nil && address.IsPrivate() && !address.IsLoopback() &&
-		!address.IsLinkLocalUnicast() && !address.IsLinkLocalMulticast() &&
-		!address.IsMulticast() && !address.IsUnspecified()
 }
 
 func unsafeCS3TargetError() error {

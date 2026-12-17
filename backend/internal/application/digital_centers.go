@@ -30,6 +30,8 @@ type DigitalCenterService struct {
 	client         *http.Client
 	cs3Resolver    digitalCenterIPResolver
 	cs3DialContext func(context.Context, string, string) (net.Conn, error)
+	z21Resolver    digitalCenterIPResolver
+	z21DialContext func(context.Context, string, string) (net.Conn, error)
 }
 
 type DigitalCenterServiceOption func(*DigitalCenterService)
