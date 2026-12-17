@@ -113,6 +113,9 @@ func (s *ECoSService) exchangeRegisteredCommands(
 			probe.Error = err.Error()
 		}
 		probes = append(probes, probe)
+		if errors.Is(err, ecospkg.ErrResponseLimit) {
+			return probes, nil
+		}
 		if stopOnFailure && !probe.OK {
 			break
 		}
@@ -147,18 +150,17 @@ func (s *ECoSService) exchangeRequestedGet(ctx context.Context, host string, por
 		return nil, fmt.Errorf("ECoS-Detailkommando konnte nicht gesendet werden: %w", err)
 	}
 
-	reader := bufio.NewReader(conn)
+	response := ecospkg.NewResponseReader(conn, bufio.NewReader(conn), ecospkg.ResponseLimits{})
 	lines := []string{}
 	inGetReply := false
 	for {
-		line, err := reader.ReadString('\n')
+		line, err := response.ReadLine()
 		if err != nil {
 			if netErr, ok := err.(net.Error); ok && netErr.Timeout() && len(lines) > 0 {
 				break
 			}
 			return nil, fmt.Errorf("ECoS-Detailantwort konnte nicht gelesen werden: %w", err)
 		}
-		line = strings.TrimSpace(line)
 		if line == "" {
 			continue
 		}
@@ -171,7 +173,7 @@ func (s *ECoSService) exchangeRequestedGet(ctx context.Context, host string, por
 			continue
 		}
 		lines = append(lines, line)
-		if strings.HasPrefix(line, "<END") {
+		if ecospkg.HasBlockLine(line) {
 			break
 		}
 	}

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"strings"
 	"time"
 
 	ecospkg "railkeeper/backend/internal/ecos"
@@ -156,6 +155,9 @@ func (s *ECoSService) runECoSLiveSession(
 		}
 	}
 
+	response := ecospkg.NewResponseReader(conn, reader, ecospkg.ResponseLimits{
+		Bytes: ecospkg.MaxLiveBlockBytes, Lines: ecospkg.MaxLiveBlockLines,
+	})
 	buffer := []string{}
 	for {
 		select {
@@ -164,7 +166,7 @@ func (s *ECoSService) runECoSLiveSession(
 		default:
 		}
 		_ = conn.SetReadDeadline(time.Now().Add(eCoSLiveReadDeadline))
-		line, err := reader.ReadString('\n')
+		line, err := response.ReadLine()
 		if err != nil {
 			if netErr, ok := err.(net.Error); ok && netErr.Timeout() {
 				if s.stopIdleLiveFromMonitor(time.Now().UTC()) {
@@ -177,7 +179,6 @@ func (s *ECoSService) runECoSLiveSession(
 			)
 			return
 		}
-		line = strings.TrimSpace(line)
 		if line == "" {
 			continue
 		}
@@ -192,6 +193,7 @@ func (s *ECoSService) runECoSLiveSession(
 			return
 		}
 		s.updateLiveBlocksForGenerationAt(generation, time.Now().UTC(), blocks, line)
+		response.ResetBlock()
 		buffer = []string{}
 	}
 }
