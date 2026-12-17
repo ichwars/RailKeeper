@@ -1,10 +1,12 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net"
 	"net/http"
@@ -157,18 +159,36 @@ func respondProblemDetails(
 	})
 }
 
+type jsonBodyOptions struct {
+	maxBytes            int64
+	rejectUnknownFields bool
+}
+
 func decodeBoundedJSON(w http.ResponseWriter, r *http.Request, target any) bool {
-	r.Body = http.MaxBytesReader(w, r.Body, maxJSONBodyBytes)
-	if err := json.NewDecoder(r.Body).Decode(target); err != nil {
-		var maxBytesError *http.MaxBytesError
-		if errors.As(err, &maxBytesError) {
-			respondProblem(w, http.StatusRequestEntityTooLarge, "request_too_large", "Request body is too large.")
-			return false
+	return decodeJSONWithLimit(w, r, target, jsonBodyOptions{maxBytes: maxJSONBodyBytes})
+}
+
+func decodeJSONWithLimit(w http.ResponseWriter, r *http.Request, target any, options jsonBodyOptions) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, options.maxBytes)
+	body, err := io.ReadAll(r.Body)
+	if err == nil {
+		decoder := json.NewDecoder(bytes.NewReader(body))
+		if options.rejectUnknownFields {
+			decoder.DisallowUnknownFields()
 		}
-		respondProblem(w, http.StatusBadRequest, "invalid_json", "Request body must be valid JSON.")
+		err = decoder.Decode(target)
+	}
+	if err == nil {
+		return true
+	}
+
+	var maxBytesError *http.MaxBytesError
+	if errors.As(err, &maxBytesError) {
+		respondProblem(w, http.StatusRequestEntityTooLarge, "request_too_large", "Request body is too large.")
 		return false
 	}
-	return true
+	respondProblem(w, http.StatusBadRequest, "invalid_json", "Request body must be valid JSON.")
+	return false
 }
 
 func vehicleECoSMappingForSync(vehicle *application.Vehicle, objectID int) *application.VehicleExternalMap {

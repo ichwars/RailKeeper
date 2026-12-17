@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -309,13 +308,7 @@ func (a *App) updateStorageLocation(w http.ResponseWriter, r *http.Request) {
 }
 
 func decodeAccessoryJSON(w http.ResponseWriter, r *http.Request, target any) bool {
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(target); err != nil {
-		respondProblem(w, http.StatusBadRequest, "invalid_json", "Request body must be valid JSON.")
-		return false
-	}
-	return true
+	return decodeJSONWithLimit(w, r, target, jsonBodyOptions{maxBytes: maxJSONBodyBytes, rejectUnknownFields: true})
 }
 
 func (a *App) accessoryError(w http.ResponseWriter, err error, action string) {
