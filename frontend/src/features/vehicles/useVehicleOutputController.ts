@@ -94,9 +94,9 @@ export function useVehicleOutputController({
     await downloadQrPngFile(qrPayload(selected, form), form.inventoryNumber || "railkeeper");
   };
 
-  const printQr = () => {
+  const printQr = async () => {
     try {
-      printQrSvgLabel(qrSvg, form);
+      await printQrSvgLabel(qrSvg, form);
     } catch (error) {
       setQrError(error instanceof Error ? error.message : "Druckfenster konnte nicht geöffnet werden.");
     }

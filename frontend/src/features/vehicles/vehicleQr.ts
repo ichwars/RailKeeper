@@ -50,38 +50,49 @@ export async function downloadQrPngFile(payload: string, fileBase: string) {
   link.click();
 }
 
-function escapeQrLabelText(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+export function qrSvgImageSource(svg: string) {
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
-export function printQrSvgLabel(qrSvg: string, form: CreateVehicleRequest) {
+export async function printQrSvgLabel(qrSvg: string, form: CreateVehicleRequest) {
   if (!qrSvg) return;
   const printWindow = window.open("", "railkeeper-qr-print", "width=520,height=680");
   if (!printWindow) throw new Error("Druckfenster konnte nicht geoeffnet werden.");
-  printWindow.document.write([
-    "<!doctype html>",
-    "<html><head><title>RailKeeper QR-Code</title>",
-    "<style>",
-    "body { font-family: system-ui, sans-serif; margin: 24px; color: #0b1e26; }",
-    ".label { width: 62mm; min-height: 38mm; border: 1px solid #d7e1dc; padding: 5mm; display: grid; grid-template-columns: 26mm 1fr; gap: 4mm; align-items: center; }",
-    "svg { width: 26mm; height: 26mm; }",
-    "strong { display: block; font-size: 12pt; }",
-    "span { display: block; font-size: 9pt; margin-top: 2mm; }",
-    "@media print { body { margin: 0; } .label { border: 0; } }",
-    "</style></head><body><div class=\"label\">",
-    qrSvg,
-    "<div><strong>", escapeQrLabelText(form.inventoryNumber || ""),
-    "</strong><span>", escapeQrLabelText(form.name || ""),
-    "</span><span>", escapeQrLabelText(form.digitalDecoderNumber || form.dtDecoderNumber || ""),
-    "</span></div>",
-    "</div></body></html>"
-  ].join(""));
-  printWindow.document.close();
+
+  const printDocument = printWindow.document;
+  const style = printDocument.createElement("style");
+  style.textContent = `
+    body { font-family: system-ui, sans-serif; margin: 24px; color: #0b1e26; }
+    .label {
+      width: 62mm; min-height: 38mm; border: 1px solid #d7e1dc; padding: 5mm;
+      display: grid; grid-template-columns: 26mm 1fr; gap: 4mm; align-items: center;
+    }
+    img { width: 26mm; height: 26mm; }
+    strong { display: block; font-size: 12pt; }
+    span { display: block; font-size: 9pt; margin-top: 2mm; }
+    @media print { body { margin: 0; } .label { border: 0; } }
+  `;
+  printDocument.head.replaceChildren(style);
+  printDocument.title = "RailKeeper QR-Code";
+
+  const label = printDocument.createElement("div");
+  label.className = "label";
+  const qrImage = printDocument.createElement("img");
+  qrImage.alt = "QR-Code";
+  qrImage.src = qrSvgImageSource(qrSvg);
+  const details = printDocument.createElement("div");
+  const inventory = printDocument.createElement("strong");
+  inventory.textContent = form.inventoryNumber || "";
+  const name = printDocument.createElement("span");
+  name.textContent = form.name || "";
+  const decoder = printDocument.createElement("span");
+  decoder.textContent = form.digitalDecoderNumber || form.dtDecoderNumber || "";
+  details.append(inventory, name, decoder);
+  label.append(qrImage, details);
+  printDocument.body.replaceChildren(label);
+
+  await qrImage.decode();
+  if (printWindow.closed || !qrImage.isConnected) return;
   printWindow.focus();
   printWindow.print();
 }

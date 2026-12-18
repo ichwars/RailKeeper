@@ -741,9 +741,10 @@
   cursor: pointer;
 }
 
-.qr-preview-button svg {
+.qr-preview-button img {
   width: 256px;
-  height: 256px;
+  max-width: 100%;
+  height: auto;
 }
 
 .qr-dialog-actions {
