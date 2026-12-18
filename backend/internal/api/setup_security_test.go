@@ -133,7 +133,7 @@ func TestConfiguredCookieSecurityControlsActualSessionCookie(t *testing.T) {
 				t.Fatal(err)
 			}
 			router := NewRouter(Config{AuthService: application.NewAuthService(db), CookieSecure: secure})
-			request := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(
+			request := newJSONLoginRequest("/api/v1/auth/login", strings.NewReader(
 				`{"username":"admin","password":"very-secure-password"}`))
 			request.Header.Set("X-Forwarded-Proto", "https")
 			response := httptest.NewRecorder()

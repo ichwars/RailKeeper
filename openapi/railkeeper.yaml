@@ -5495,6 +5495,7 @@ paths:
     post:
       tags: [Auth]
       security: []
+      description: Requires application/json and validates the Origin header when sent by a browser.
       requestBody:
         required: true
         content:
@@ -5510,6 +5511,18 @@ paths:
                 $ref: "#/components/schemas/Session"
         "401":
           description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: Login request has a forbidden or invalid browser origin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "415":
+          description: Login request does not declare application/json
           content:
             application/json:
               schema:

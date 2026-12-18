@@ -32,7 +32,7 @@ func (exhaustedLoginStore) AllowAttempt(context.Context, authentication.Attempt)
 }
 
 func loginCapacityRequest() *http.Request {
-	return httptest.NewRequest(http.MethodPost, "/api/v1/auth/login",
+	return newJSONLoginRequest("/api/v1/auth/login",
 		strings.NewReader(`{"username":"synthetic-capacity-test","password":"synthetic-wrong-password"}`))
 }
 
