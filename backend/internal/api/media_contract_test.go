@@ -89,7 +89,7 @@ func TestMediaHTTPContractsRetainBytesAndRejectUnsafeUploads(t *testing.T) {
 func TestLegacyAttachmentPreviewIsSandboxedAndConfined(t *testing.T) {
 	f := newContractFixture(t)
 	id := f.vehicle(t)
-	html := []byte("<html><script>globalThis.invalid = true</script></html>")
+	html := []byte("<html><p>Legacy manual preview</p></html>")
 	rel := "uploads/manual.html"
 	full := filepath.Join(f.dataDir, rel)
 	if err := os.MkdirAll(filepath.Dir(full), 0700); err != nil {
@@ -110,8 +110,8 @@ func TestLegacyAttachmentPreviewIsSandboxedAndConfined(t *testing.T) {
 	}
 	response = f.call(t, "GET", path, nil)
 	assertStatus(t, response, 200)
-	if !strings.HasPrefix(response.Header().Get("Content-Disposition"), "attachment") {
-		t.Fatal("download must default to attachment")
+	if !strings.HasPrefix(response.Header().Get("Content-Disposition"), "attachment") || response.Header().Get("Content-Type") != "application/octet-stream" {
+		t.Fatal("HTML download must remain a binary attachment")
 	}
 	app := &App{dataDir: f.dataDir, fileBlobs: f.config.FileBlobService}
 	read, err := app.readAttachmentData(t.Context(), *value, int64(len(html)))

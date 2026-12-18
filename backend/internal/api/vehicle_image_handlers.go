@@ -10,7 +10,6 @@ import (
 	"image/jpeg"
 	_ "image/png"
 	"io"
-	"mime"
 	"net/http"
 	"os"
 	"path"
@@ -313,16 +312,6 @@ func (a *App) deleteFileBlobIfUnreferenced(ctx context.Context, blobID string) {
 	}
 }
 
-func serveFileBytes(w http.ResponseWriter, r *http.Request, data []byte, mimeType, disposition, fileName string) {
-	if mimeType != "" {
-		w.Header().Set("Content-Type", mimeType)
-	}
-	if fileName != "" {
-		w.Header().Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": cleanOriginalFileName(fileName)}))
-	}
-	http.ServeContent(w, r, fileName, time.Now().UTC(), bytes.NewReader(data))
-}
-
 func (a *App) downloadVehicleImage(w http.ResponseWriter, r *http.Request) {
 	image, err := a.vehicleService.GetImage(r.Context(), r.PathValue("id"), r.PathValue("imageID"))
 	if err != nil {
@@ -334,30 +323,13 @@ func (a *App) downloadVehicleImage(w http.ResponseWriter, r *http.Request) {
 		respondProblem(w, http.StatusInternalServerError, "image_download_failed", "Bild konnte nicht geladen werden.")
 		return
 	}
-	if image.BlobID != "" {
-		data, err := a.loadFileBlob(r.Context(), image.BlobID)
-		if err != nil {
-			a.logger.Error("image blob load failed", "error", err)
-			respondProblem(w, http.StatusInternalServerError, "image_download_failed", "Bild konnte nicht geladen werden.")
-			return
-		}
-		serveFileBytes(w, r, data, image.MimeType, "inline", path.Base(image.FileName))
-		return
-	}
-	if image.StoragePath == "" {
+	if image.BlobID == "" && image.StoragePath == "" {
 		respondProblem(w, http.StatusNotFound, "image_file_missing", "Bilddatei ist nicht lokal gespeichert.")
 		return
 	}
-	fullPath, err := confinedDataPath(a.dataDir, image.StoragePath)
-	if err != nil {
-		respondProblem(w, http.StatusInternalServerError, "image_path_invalid", "Bild konnte nicht geladen werden.")
-		return
-	}
-	if image.MimeType != "" {
-		w.Header().Set("Content-Type", image.MimeType)
-	}
-	w.Header().Set("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": path.Base(image.FileName)}))
-	http.ServeFile(w, r, fullPath)
+	a.serveStoredVehicleMedia(w, r, storedVehicleMedia{
+		name: image.FileName, blobID: image.BlobID, storagePath: image.StoragePath,
+	}, mediaImagePreview, "image_download_failed")
 }
 
 func (a *App) downloadVehicleImageThumbnail(w http.ResponseWriter, r *http.Request) {
@@ -371,28 +343,14 @@ func (a *App) downloadVehicleImageThumbnail(w http.ResponseWriter, r *http.Reque
 		respondProblem(w, http.StatusInternalServerError, "image_thumbnail_failed", "Bildvorschau konnte nicht geladen werden.")
 		return
 	}
-	if image.ThumbnailBlobID != "" {
-		data, err := a.loadFileBlob(r.Context(), image.ThumbnailBlobID)
-		if err != nil {
-			a.logger.Error("image thumbnail blob load failed", "error", err)
-			respondProblem(w, http.StatusInternalServerError, "image_thumbnail_failed", "Bildvorschau konnte nicht geladen werden.")
-			return
-		}
-		serveFileBytes(w, r, data, "image/jpeg", "inline", strings.TrimSuffix(path.Base(image.FileName), path.Ext(image.FileName))+"-thumb.jpg")
-		return
-	}
-	if image.ThumbnailPath == "" {
+	if image.ThumbnailBlobID == "" && image.ThumbnailPath == "" {
 		a.downloadVehicleImage(w, r)
 		return
 	}
-	fullPath, err := confinedDataPath(a.dataDir, image.ThumbnailPath)
-	if err != nil {
-		respondProblem(w, http.StatusInternalServerError, "image_path_invalid", "Bildvorschau konnte nicht geladen werden.")
-		return
-	}
-	w.Header().Set("Content-Type", "image/jpeg")
-	w.Header().Set("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": strings.TrimSuffix(path.Base(image.FileName), path.Ext(image.FileName)) + "-thumb.jpg"}))
-	http.ServeFile(w, r, fullPath)
+	name := strings.TrimSuffix(path.Base(image.FileName), path.Ext(image.FileName)) + "-thumb.jpg"
+	a.serveStoredVehicleMedia(w, r, storedVehicleMedia{
+		name: name, blobID: image.ThumbnailBlobID, storagePath: image.ThumbnailPath,
+	}, mediaImagePreview, "image_thumbnail_failed")
 }
 
 func (a *App) createVehicleImageThumbnail(ctx context.Context, data []byte, storageName string) (string, error) {

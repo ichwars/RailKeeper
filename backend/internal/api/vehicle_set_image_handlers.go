@@ -104,13 +104,9 @@ func (a *App) downloadVehicleSetImage(w http.ResponseWriter, r *http.Request) {
 		a.respondVehicleSetImageError(w, err)
 		return
 	}
-	data, err := a.loadFileBlob(r.Context(), image.BlobID)
-	if err != nil {
-		a.logger.Error("vehicle set image blob load failed", "error", err)
-		respondProblem(w, http.StatusInternalServerError, "image_download_failed", "Bild konnte nicht geladen werden.")
-		return
-	}
-	serveFileBytes(w, r, data, image.MimeType, "inline", path.Base(image.FileName))
+	a.serveStoredVehicleMedia(w, r, storedVehicleMedia{
+		name: image.FileName, blobID: image.BlobID,
+	}, mediaImagePreview, "image_download_failed")
 }
 
 func (a *App) downloadVehicleSetImageThumbnail(w http.ResponseWriter, r *http.Request) {
@@ -123,14 +119,10 @@ func (a *App) downloadVehicleSetImageThumbnail(w http.ResponseWriter, r *http.Re
 		a.downloadVehicleSetImage(w, r)
 		return
 	}
-	data, err := a.loadFileBlob(r.Context(), image.ThumbnailBlobID)
-	if err != nil {
-		a.logger.Error("vehicle set image thumbnail load failed", "error", err)
-		respondProblem(w, http.StatusInternalServerError, "image_thumbnail_failed", "Bildvorschau konnte nicht geladen werden.")
-		return
-	}
-	fileName := strings.TrimSuffix(path.Base(image.FileName), path.Ext(image.FileName)) + "-thumb.jpg"
-	serveFileBytes(w, r, data, "image/jpeg", "inline", fileName)
+	name := strings.TrimSuffix(path.Base(image.FileName), path.Ext(image.FileName)) + "-thumb.jpg"
+	a.serveStoredVehicleMedia(w, r, storedVehicleMedia{
+		name: name, blobID: image.ThumbnailBlobID,
+	}, mediaImagePreview, "image_thumbnail_failed")
 }
 
 func (a *App) respondVehicleSetImageError(w http.ResponseWriter, err error) {
