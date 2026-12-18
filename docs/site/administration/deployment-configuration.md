@@ -110,7 +110,7 @@ Use the RailKeeper window or your default browser. Before exposing a loopback-bo
 through a local forwarding service, enable `RAILKEEPER_SETUP_REQUIRE_CODE=true`.
 
 For network or proxy access, read the one-use code from `setup-code.txt` in the server's local
-data folder. For Docker, run `docker compose exec railkeeper cat /data/setup-code.txt`.
+data folder. For Docker, run `docker compose cp railkeeper:/data/setup-code.txt - | tar -xOf -`.
 Windows Standalone defaults to `%LOCALAPPDATA%\RailKeeper\data`. An explicitly configured
 data folder takes precedence. The code never appears in public status responses, application
 backups or diagnostic exports.
