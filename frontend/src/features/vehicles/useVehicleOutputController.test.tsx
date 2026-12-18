@@ -42,14 +42,14 @@ describe("Vehicle report, QR and exhibition output", () => {
   it("generates QR from the current record and reports rendering or printing failures", async () => {
     vi.spyOn(qr, "downloadQrSvgFile").mockImplementation(() => { });
     vi.spyOn(qr, "downloadQrPngFile").mockResolvedValue(undefined);
-    vi.spyOn(qr, "printQrSvgLabel").mockImplementation(() => { throw new Error("Druckfenster blockiert"); });
+    vi.spyOn(qr, "printQrSvgLabel").mockRejectedValue(new Error("Druckfenster blockiert"));
     const { result } = workspace();
     await act(() => result.current.qr.commands.generate());
     expect(result.current.qr.state).toEqual({ open: true, svg: "<svg>synthetic</svg>", error: "" });
     act(() => result.current.qr.commands.downloadSvg());
     await act(() => result.current.qr.commands.downloadPng());
     expect(qr.downloadQrSvgFile).toHaveBeenCalledWith("<svg>synthetic</svg>", "RK-LOK-000001");
-    act(() => result.current.qr.commands.print());
+    await act(() => result.current.qr.commands.print());
     expect(result.current.qr.state.error).toBe("Druckfenster blockiert");
     vi.mocked(qr.buildQrSvg).mockRejectedValueOnce(new Error("QR nicht erzeugt"));
     await act(() => result.current.qr.commands.generate());

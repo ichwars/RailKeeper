@@ -3,6 +3,7 @@ import { Check, Download, ExternalLink, Printer, X } from "lucide-react";
 import { CreateVehicleRequest, ExhibitionEntry, ExhibitionList, Vehicle } from "../../shared/api";
 import { useI18n } from "../../shared/i18n";
 import { sourceDisplayName } from "./articleSearch";
+import { qrSvgImageSource } from "./vehicleQr";
 import { formatDate } from "./vehicleFormat";
 import { PendingArticleImage, vehicleExhibitionEligible } from "./vehicleTransforms";
 import { AppSelect } from "../../shared/ui/AppSelect";
@@ -42,7 +43,7 @@ export function QrDialog({
         {error && <p className="form-message">{error}</p>}
         <button type="button" className="qr-preview-button" onClick={onPrint} disabled={!qrSvg} title={t("vehicles.qr.printView")}>
           {qrSvg ? (
-            <span dangerouslySetInnerHTML={{ __html: qrSvg }} />
+            <img src={qrSvgImageSource(qrSvg)} alt="" width={256} height={256} />
           ) : (
             t("vehicles.qr.creating")
           )}
