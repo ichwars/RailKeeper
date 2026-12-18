@@ -13,6 +13,7 @@ import (
 func TestUnavailableStorageNeverAcknowledgesSuccessfulMutation(t *testing.T) {
 	f := newContractFixture(t)
 	a := &App{logger: f.config.Logger, dataDir: f.dataDir, authService: f.auth, setupService: f.config.SetupService,
+		rateLimits:     newRateLimiter(),
 		vehicleService: f.vehicles, settingsService: f.config.SettingsService, inventoryNumbers: f.config.InventoryNumbers,
 		masterDataService: f.config.MasterDataService, fileBlobs: f.config.FileBlobService,
 		smtpSettingsService: f.config.SMTPSettingsService, databaseMaintenance: f.config.DatabaseMaintenance, backupService: f.config.BackupService, exhibitionService: application.NewExhibitionService(f.db)}
@@ -40,8 +41,8 @@ func TestUnavailableStorageNeverAcknowledgesSuccessfulMutation(t *testing.T) {
 		{"smtp save", "PUT", `{"enabled":false}`, "smtp_settings_failed", (*App).updateSMTPSettings},
 		{"smtp test", "POST", `{"recipient":"test@example.test"}`, "smtp_settings_failed", (*App).testSMTPSettings},
 		{"two factor status", "GET", "", "two_factor_status_failed", (*App).twoFactorStatus},
-		{"two factor setup", "POST", "", "two_factor_setup_failed", (*App).setupTwoFactor},
-		{"two factor enable", "POST", `{"code":"invalid"}`, "two_factor_enable_failed", (*App).enableTwoFactor},
+		{"two factor setup", "POST", `{"currentPassword":"synthetic-contract-password"}`, "two_factor_setup_failed", (*App).setupTwoFactor},
+		{"two factor enable", "POST", `{"currentPassword":"synthetic-contract-password","code":"123456"}`, "two_factor_enable_failed", (*App).enableTwoFactor},
 		{"two factor disable", "POST", `{"currentPassword":"synthetic-contract-password"}`, "two_factor_disable_failed", (*App).disableTwoFactor},
 		{"vehicles", "GET", "", "vehicle_list_failed", (*App).listVehicles},
 		{"vehicle", "GET", "", "vehicle_get_failed", (*App).getVehicle},
