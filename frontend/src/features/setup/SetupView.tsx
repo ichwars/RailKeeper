@@ -51,6 +51,7 @@ export function SetupView({ status, onComplete }: { status: SetupStatus; onCompl
           {codeRequired && <label>
             <span id="setup-code-label">{t("setup.code")}</span>
             <input
+              type="password"
               value={setupCode}
               autoComplete="off"
               spellCheck={false}
