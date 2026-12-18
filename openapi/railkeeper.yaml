@@ -9409,7 +9409,13 @@ paths:
   /vehicles/{id}/attachments/{attachmentID}/download:
     get:
       tags: [Vehicles]
+      description: Serves the stored bytes as a download or a supported inline preview based on the content.
       parameters:
+        - name: inline
+          in: query
+          schema:
+            type: boolean
+            default: false
         - name: id
           in: path
           required: true
@@ -12113,6 +12119,7 @@ paths:
     get:
       tags: [Vehicles]
       summary: Download a vehicle image file
+      description: Supported raster content is displayed inline. Other file content is returned as an attachment.
       parameters:
         - name: id
           in: path
@@ -12137,6 +12144,7 @@ paths:
     get:
       tags: [Vehicles]
       summary: Download a vehicle image thumbnail
+      description: Supported raster content is displayed inline. Other file content is returned as an attachment.
       parameters:
         - name: id
           in: path

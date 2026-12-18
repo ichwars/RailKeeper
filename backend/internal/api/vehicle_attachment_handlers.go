@@ -1,15 +1,12 @@
 package api
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
-	"mime"
 	"net/http"
 	"os"
-	"path"
 	"strings"
 	"time"
 
@@ -252,60 +249,13 @@ func (a *App) downloadVehicleAttachment(w http.ResponseWriter, r *http.Request) 
 		respondProblem(w, http.StatusInternalServerError, "attachment_download_failed", "Beilage konnte nicht geladen werden.")
 		return
 	}
-	if attachment.MimeType != "" {
-		w.Header().Set("Content-Type", attachment.MimeType)
+	mode := mediaDownload
+	if r.URL.Query().Get("inline") == "true" {
+		mode = mediaAttachmentPreview
 	}
-	disposition := "attachment"
-	inlinePreview := r.URL.Query().Get("inline") == "true" && canPreviewAttachmentInline(attachment.MimeType, attachment.OriginalName)
-	if inlinePreview {
-		disposition = "inline"
-		if shouldSandboxInlineAttachment(attachment.MimeType, attachment.OriginalName) {
-			w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'")
-		}
-	}
-	w.Header().Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": cleanOriginalFileName(attachment.OriginalName)}))
-	if attachment.BlobID != "" {
-		data, err := a.loadFileBlob(r.Context(), attachment.BlobID)
-		if err != nil {
-			a.logger.Error("attachment blob load failed", "error", err)
-			respondProblem(w, http.StatusInternalServerError, "attachment_download_failed", "Beilage konnte nicht geladen werden.")
-			return
-		}
-		http.ServeContent(w, r, attachment.FileName, time.Now().UTC(), bytes.NewReader(data))
-		return
-	}
-	fullPath, err := confinedDataPath(a.dataDir, attachment.StoragePath)
-	if err != nil {
-		respondProblem(w, http.StatusInternalServerError, "attachment_path_invalid", "Beilage konnte nicht geladen werden.")
-		return
-	}
-	http.ServeFile(w, r, fullPath)
-}
-
-func canPreviewAttachmentInline(mimeType, fileName string) bool {
-	mimeType = strings.ToLower(strings.TrimSpace(mimeType))
-	fileName = strings.ToLower(strings.TrimSpace(fileName))
-	if strings.Contains(mimeType, "pdf") || strings.HasPrefix(mimeType, "image/") || strings.HasPrefix(mimeType, "text/") {
-		return true
-	}
-	if strings.Contains(mimeType, "json") || strings.Contains(mimeType, "xml") {
-		return true
-	}
-	switch path.Ext(fileName) {
-	case ".pdf", ".jpg", ".jpeg", ".png", ".webp", ".txt", ".csv", ".json", ".xml", ".html", ".htm":
-		return true
-	default:
-		return false
-	}
-}
-
-func shouldSandboxInlineAttachment(mimeType, fileName string) bool {
-	mimeType = strings.ToLower(strings.TrimSpace(mimeType))
-	fileName = strings.ToLower(strings.TrimSpace(fileName))
-	if strings.HasPrefix(mimeType, "text/html") || strings.HasSuffix(fileName, ".html") || strings.HasSuffix(fileName, ".htm") {
-		return true
-	}
-	return false
+	a.serveStoredVehicleMedia(w, r, storedVehicleMedia{
+		name: attachment.OriginalName, blobID: attachment.BlobID, storagePath: attachment.StoragePath,
+	}, mode, "attachment_download_failed")
 }
 
 func (a *App) readAttachmentData(ctx context.Context, attachment application.VehicleAttachment, maxBytes int64) ([]byte, error) {
