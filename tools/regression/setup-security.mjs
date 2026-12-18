@@ -104,13 +104,14 @@ try {
     await assertFirstPersonalView(page, input, checks);
     const session = await (await page.request.get(input.base + "/api/v1/auth/session")).json();
     const headers = { "X-CSRF-Token": session.csrfToken };
-    const preparation = await page.request.post(input.base + "/api/v1/auth/two-factor/setup", { headers });
+    const currentPassword = input.credentials.password;
+    const preparation = await page.request.post(input.base + "/api/v1/auth/two-factor/setup", { headers, data: { currentPassword } });
     assert.equal(preparation.status(), 200);
     const { secret } = await preparation.json();
     const activationStep = Math.floor(Date.now() / 30000);
     const activationCode = totp(secret, activationStep);
     const enabled = await page.request.post(input.base + "/api/v1/auth/two-factor/enable", {
-      headers, data: { code: activationCode }
+      headers, data: { currentPassword, code: activationCode }
     });
     assert.equal(enabled.status(), 200);
     await closeContext(actor);

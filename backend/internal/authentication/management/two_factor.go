@@ -18,8 +18,12 @@ func (s *Service) TwoFactorStatus(ctx context.Context, id string) (*TwoFactorSta
 	}
 	return status(state), nil
 }
-func (s *Service) PrepareTwoFactor(ctx context.Context, id string) (*TwoFactorStatus, error) {
-	state, err := s.store.PrepareTwoFactor(ctx, id, credentials.GenerateTOTPSecret)
+func (s *Service) PrepareTwoFactor(ctx context.Context, id string, input TwoFactorSetupInput) (*TwoFactorStatus, error) {
+	account, err := s.verifyTwoFactorEnrollmentPassword(ctx, id, input.CurrentPassword, "TwoFactorSetupFailed")
+	if err != nil {
+		return nil, err
+	}
+	state, err := s.store.PrepareTwoFactor(ctx, id, account.PasswordHash, credentials.GenerateTOTPSecret)
 	if err != nil {
 		return nil, err
 	}
@@ -31,20 +35,41 @@ func (s *Service) PrepareTwoFactor(ctx context.Context, id string) (*TwoFactorSt
 	return result, nil
 }
 func (s *Service) EnableTwoFactor(ctx context.Context, id string, input TwoFactorEnableInput) (*TwoFactorStatus, error) {
-	state, err := s.store.ReadTwoFactor(ctx, id)
+	account, err := s.verifyTwoFactorEnrollmentPassword(ctx, id, input.CurrentPassword, "TwoFactorEnableFailed")
 	if err != nil {
 		return nil, err
 	}
-	step, valid := credentials.MatchTOTP(state.Secret, input.Code, s.now().UTC())
+	step, valid := credentials.MatchTOTP(account.TwoFactorSecret, input.Code, s.now().UTC())
 	if !valid {
 		_ = s.store.RecordAudit(ctx, id, "TwoFactorEnableFailed", "user", id, "{}")
 		return nil, authentication.ErrInvalidLogin
 	}
-	if err := s.store.CommitTwoFactorEnable(ctx, id, state.Secret, step); err != nil {
+	if err := s.store.CommitTwoFactorEnable(ctx, id, account.PasswordHash, account.TwoFactorSecret, step); err != nil {
 		return nil, err
 	}
 	return s.TwoFactorStatus(ctx, id)
 }
+
+func (s *Service) verifyTwoFactorEnrollmentPassword(ctx context.Context, id, password, failureAction string) (authentication.Account, error) {
+	if password == "" {
+		_ = s.store.RecordAudit(ctx, id, failureAction, "user", id, "{}")
+		return authentication.Account{}, authentication.ErrInvalidLogin
+	}
+	account, err := s.store.ReadCredential(ctx, id)
+	if err != nil {
+		return authentication.Account{}, err
+	}
+	valid, err := s.verifyPassword(ctx, password, account.PasswordHash)
+	if err != nil {
+		return authentication.Account{}, err
+	}
+	if !valid {
+		_ = s.store.RecordAudit(ctx, id, failureAction, "user", id, "{}")
+		return authentication.Account{}, authentication.ErrInvalidLogin
+	}
+	return account, nil
+}
+
 func (s *Service) DisableTwoFactor(ctx context.Context, id, sessionToken string, input TwoFactorDisableInput) error {
 	account, err := s.store.ReadCredential(ctx, id)
 	if err != nil {

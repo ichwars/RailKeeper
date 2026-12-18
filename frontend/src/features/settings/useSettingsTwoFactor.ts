@@ -30,13 +30,18 @@ export function useSettingsTwoFactor({ canManageUsers, loadCurrentSession, loadU
   };
 
   const setupTwoFactor = (onPrepared?: (status: TwoFactorStatus) => void) => {
+    if (!twoFactorPassword) {
+      setTwoFactorMessage(t("settings.auth.twoFactorPasswordRequired"));
+      return;
+    }
     setTwoFactorSaving(true);
     setTwoFactorMessage("");
     api
-      .setupTwoFactor()
+      .setupTwoFactor({ currentPassword: twoFactorPassword })
       .then((status) => {
         setTwoFactorStatus(status);
-        setTwoFactorMessage(t("settings.auth.twoFactorSetupDone"));
+        setTwoFactorPassword("");
+        setTwoFactorMessage(t(status.enabled ? "settings.auth.twoFactorEnabled" : "settings.auth.twoFactorSetupDone"));
         if (canManageUsers) loadAuditLog();
         onPrepared?.(status);
       })
@@ -50,13 +55,18 @@ export function useSettingsTwoFactor({ canManageUsers, loadCurrentSession, loadU
       setTwoFactorMessage(t("settings.auth.twoFactorCodeRequired"));
       return;
     }
+    if (!twoFactorPassword) {
+      setTwoFactorMessage(t("settings.auth.twoFactorPasswordRequired"));
+      return;
+    }
     setTwoFactorSaving(true);
     setTwoFactorMessage("");
     api
-      .enableTwoFactor({ code })
+      .enableTwoFactor({ currentPassword: twoFactorPassword, code })
       .then((status) => {
         setTwoFactorStatus({ ...status, enabled: true, prepared: true });
         setTwoFactorCode("");
+        setTwoFactorPassword("");
         setTwoFactorMessage(t("settings.auth.twoFactorEnabled"));
         loadCurrentSession();
         loadTwoFactorStatus();

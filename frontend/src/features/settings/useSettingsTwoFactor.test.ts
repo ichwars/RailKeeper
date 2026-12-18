@@ -12,7 +12,7 @@ const options = (canManageUsers: boolean) => ({
 });
 
 describe("settings two-factor request boundaries", () => {
-  it.each([false, true])("validates enable codes and refreshes only permitted admin data (%s)", async (admin) => {
+  it.each([false, true])("requires password and code and refreshes only permitted admin data (%s)", async (admin) => {
     vi.spyOn(api, "enableTwoFactor").mockResolvedValue({ enabled: true, prepared: true });
     vi.spyOn(api, "twoFactorStatus").mockResolvedValue({ enabled: true, prepared: true });
     const reload = options(admin);
@@ -21,9 +21,13 @@ describe("settings two-factor request boundaries", () => {
     expect(api.enableTwoFactor).not.toHaveBeenCalled();
     act(() => result.current.setTwoFactorCode(" 123456 "));
     act(() => result.current.enableTwoFactor());
+    expect(api.enableTwoFactor).not.toHaveBeenCalled();
+    act(() => result.current.setTwoFactorPassword(" synthetic-password "));
+    act(() => result.current.enableTwoFactor());
     await waitFor(() => expect(result.current.twoFactorSaving).toBe(false));
-    expect(api.enableTwoFactor).toHaveBeenCalledExactlyOnceWith({ code: "123456" });
+    expect(api.enableTwoFactor).toHaveBeenCalledExactlyOnceWith({ currentPassword: " synthetic-password ", code: "123456" });
     expect(result.current.twoFactorCode).toBe("");
+    expect(result.current.twoFactorPassword).toBe("");
     expect(reload.loadCurrentSession).toHaveBeenCalledOnce();
     expect(api.twoFactorStatus).toHaveBeenCalledOnce();
     expect(reload.loadUsersAndRoles).toHaveBeenCalledTimes(admin ? 1 : 0);

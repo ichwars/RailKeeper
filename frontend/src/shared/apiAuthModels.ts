@@ -66,7 +66,11 @@ export type TwoFactorStatus = {
   secret?: string;
 };
 
-export type TwoFactorEnableInput = {
+export type TwoFactorSetupInput = {
+  currentPassword: string;
+};
+
+export type TwoFactorEnableInput = TwoFactorSetupInput & {
   code: string;
 };
 

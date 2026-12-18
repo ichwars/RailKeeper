@@ -84,10 +84,10 @@ func (p *memoryPort) ListSessions(_ context.Context, n int) ([]SessionRecord, er
 func (p *memoryPort) ReadTwoFactor(context.Context, string) (TwoFactorState, error) {
 	return p.state, p.err
 }
-func (p *memoryPort) PrepareTwoFactor(context.Context, string, func() (string, error)) (TwoFactorState, error) {
+func (p *memoryPort) PrepareTwoFactor(context.Context, string, string, func() (string, error)) (TwoFactorState, error) {
 	return p.state, p.err
 }
-func (p *memoryPort) CommitTwoFactorEnable(_ context.Context, _, _ string, step int64) error {
+func (p *memoryPort) CommitTwoFactorEnable(_ context.Context, _, _, _ string, step int64) error {
 	p.calls++
 	p.step = step
 	return p.err
@@ -99,9 +99,13 @@ func (p *memoryPort) CommitTwoFactorDisable(_ context.Context, _, _, _, _ string
 }
 func (p *memoryPort) RevokeOwnSession(context.Context, string, string) error { p.calls++; return p.err }
 
+func newTestManagementService(store Store, now func() time.Time) *Service {
+	return NewService(store, now, authentication.NewService(nil).VerifyPassword)
+}
+
 func TestAccountValidationPreparesHashesAndRetainsOmittedPassword(t *testing.T) {
 	p := &memoryPort{}
-	service := NewService(p, nil)
+	service := newTestManagementService(p, nil)
 	for _, input := range []CreateUserInput{
 		{Username: "a", Password: "long-password", Roles: []string{"Viewer"}},
 		{Username: "valid", Password: "short", Roles: []string{"Viewer"}},
@@ -135,7 +139,7 @@ func TestPasswordChangeProducesVerifiedMutationAndRejectsIncorrectPassword(t *te
 		t.Fatal(err)
 	}
 	p := &memoryPort{account: authentication.Account{PasswordHash: hash}}
-	service := NewService(p, nil)
+	service := newTestManagementService(p, nil)
 	for _, input := range []ChangePasswordInput{{NewPassword: "short"}, {CurrentPassword: "wrong", NewPassword: "replacement-password"}} {
 		if err := service.ChangeOwnPassword(t.Context(), "user", "session", input); err == nil {
 			t.Fatal("invalid password change accepted")
@@ -159,7 +163,7 @@ func TestPasswordChangeProducesVerifiedMutationAndRejectsIncorrectPassword(t *te
 func TestPasswordResetSeparatesPublicAcknowledgementFromPrivateToken(t *testing.T) {
 	now := time.Unix(120, 0)
 	p := &memoryPort{}
-	service := NewService(p, func() time.Time { return now })
+	service := newTestManagementService(p, func() time.Time { return now })
 	if _, err := service.RequestPasswordReset(t.Context(), PasswordResetRequestInput{Email: "invalid"}); !errors.Is(err, ErrUserValidation) {
 		t.Fatal(err)
 	}
@@ -215,7 +219,7 @@ func TestResetExpiryAndLastAdministratorPolicies(t *testing.T) {
 
 func TestSessionPolicyKeepsAdminOverrideCSRFAndActualRoles(t *testing.T) {
 	p := &memoryPort{sessionID: "user", csrf: "secret", roles: []string{"Editor"}, user: UserView{Username: "operator", Roles: []string{"Editor"}}}
-	service := NewService(p, nil)
+	service := newTestManagementService(p, nil)
 	if _, err := service.RequireAnyRole(t.Context(), "session", "Viewer"); err != nil {
 		t.Fatal(err)
 	}
@@ -255,23 +259,30 @@ func TestSessionPolicyKeepsAdminOverrideCSRFAndActualRoles(t *testing.T) {
 func TestSecondFactorPreparationHidesSecretOnStatusAndConsumesVerifiedStep(t *testing.T) {
 	now := time.Unix(59, 0)
 	secret := "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
-	p := &memoryPort{state: TwoFactorState{Username: "operator", Secret: secret}}
-	service := NewService(p, func() time.Time { return now })
+	hash, err := credentials.Hash("current-password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := &memoryPort{
+		state:   TwoFactorState{Username: "operator", Secret: secret},
+		account: authentication.Account{PasswordHash: hash, TwoFactorSecret: secret},
+	}
+	service := newTestManagementService(p, func() time.Time { return now })
 	status, err := service.TwoFactorStatus(t.Context(), "user")
 	if err != nil || status.Secret != "" || status.OtpauthURL != "" || !status.Prepared {
 		t.Fatal("status leaked secret", err)
 	}
-	prepared, err := service.PrepareTwoFactor(t.Context(), "user")
+	prepared, err := service.PrepareTwoFactor(t.Context(), "user", TwoFactorSetupInput{CurrentPassword: "current-password"})
 	if err != nil || prepared.Secret != secret || prepared.OtpauthURL == "" {
 		t.Fatal("preparation lost provisioning", err)
 	}
 	p.state.Enabled = true
-	prepared, err = service.PrepareTwoFactor(t.Context(), "user")
+	prepared, err = service.PrepareTwoFactor(t.Context(), "user", TwoFactorSetupInput{CurrentPassword: "current-password"})
 	if err != nil || prepared.Secret != "" || prepared.OtpauthURL != "" {
 		t.Fatal("enabled preparation leaked secret", err)
 	}
 	for _, code := range []string{"", "000000", "287082"} {
-		_, err := service.EnableTwoFactor(t.Context(), "user", TwoFactorEnableInput{Code: code})
+		_, err := service.EnableTwoFactor(t.Context(), "user", TwoFactorEnableInput{CurrentPassword: "current-password", Code: code})
 		if (err == nil) != (code == "287082") {
 			t.Fatal(code, err)
 		}
@@ -279,11 +290,7 @@ func TestSecondFactorPreparationHidesSecretOnStatusAndConsumesVerifiedStep(t *te
 	if p.calls != 1 || p.step != 1 || p.audit != "TwoFactorEnableFailed" {
 		t.Fatal("wrong second factor reached commit")
 	}
-	hash, err := credentials.Hash("current-password")
-	if err != nil {
-		t.Fatal(err)
-	}
-	p.account = authentication.Account{PasswordHash: hash, TwoFactorSecret: secret, TwoFactorEnabled: true}
+	p.account.TwoFactorEnabled = true
 	for _, input := range []TwoFactorDisableInput{{CurrentPassword: "wrong", Code: "287082"}, {CurrentPassword: "current-password", Code: "000000"}, {CurrentPassword: "current-password", Code: "287082"}} {
 		err := service.DisableTwoFactor(t.Context(), "user", "session", input)
 		if (err == nil) != (input.CurrentPassword == "current-password" && input.Code == "287082") {
@@ -297,7 +304,7 @@ func TestSecondFactorPreparationHidesSecretOnStatusAndConsumesVerifiedStep(t *te
 
 func TestPublicListLimitsAreBoundedBeforePersistence(t *testing.T) {
 	p := &memoryPort{}
-	service := NewService(p, nil)
+	service := newTestManagementService(p, nil)
 	for _, requested := range []int{-1, 10, 999} {
 		if _, err := service.ListAuditLog(t.Context(), requested); err != nil {
 			t.Fatal(err)

@@ -49,9 +49,9 @@ func TestAuthenticationHTTPFailuresRemainRecoverableWithoutAcknowledgingWrites(t
 	assertProblem(t, f.call(t, "PUT", path, map[string]string{"currentPassword": "wrong", "newPassword": "long-enough-synthetic-password"}), 401, "invalid_password")
 	assertProblem(t, f.call(t, "PUT", path, map[string]string{"currentPassword": "synthetic-contract-password", "newPassword": "short"}), 400, "weak_password")
 	// Missing accounts in a handler's actor context cannot disclose 2FA information.
-	app := &App{authService: f.auth, logger: f.config.Logger}
+	app := &App{authService: f.auth, logger: f.config.Logger, rateLimits: newRateLimiter()}
 	for _, handler := range []routeHandler{(*App).twoFactorStatus, (*App).setupTwoFactor, (*App).enableTwoFactor, (*App).disableTwoFactor} {
-		r := withActorUserID(httptest.NewRequest("POST", "/contract", strings.NewReader(`{"code":"123456"}`)), "missing-account")
+		r := withActorUserID(httptest.NewRequest("POST", "/contract", strings.NewReader(`{"currentPassword":"synthetic-password","code":"123456"}`)), "missing-account")
 		w := httptest.NewRecorder()
 		handler(app, w, r)
 		assertProblem(t, w, 401, "unauthorized")

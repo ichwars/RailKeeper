@@ -38,13 +38,14 @@ Eine frühere Planer-Beschreibung gehört nicht zum aktuellen Vier-Rollen-Modell
 ## 2. Zwei-Faktor-Anmeldung am eigenen Konto vorbereiten
 
 Melde dich mit dem vorgesehenen Konto an und öffne **Einstellungen > Authentifizierung**.
-Betätige **Zwei-Faktor-Auth vorbereiten**. Scanne den QR-Code mit deiner Authenticator-App
+Betätige **Zwei-Faktor-Auth vorbereiten**, gib das aktuelle Passwort ein und wähle **Secret erzeugen**.
+Scanne den QR-Code mit deiner Authenticator-App
 oder trage das Secret dort ein. Bewahre die Wiederherstellung deiner Authenticator-App geschützt auf.
 
 <GuideFigure name="account-two-factor-setup" alt="Zwei-Faktor-Einrichtung mit verdecktem QR-Code und Secret sowie leerem Bestätigungscode." caption="Die echte Einrichtung am Demo-Konto. QR-Code und Secret sind schon bei der Aufnahme verdeckt; es werden keine verwendbaren Anmeldeschlüssel veröffentlicht." />
 
 Trage den aktuellen sechsstelligen Code in **Bestätigungscode** ein und wähle **Aktivieren**.
-Erst der gültige Code aktiviert die Zwei-Faktor-Pflicht; das Öffnen der Vorbereitung allein genügt nicht.
+RailKeeper verlangt für die Aktivierung den gültigen Code und erneut dein aktuelles Passwort.
 
 ## 3. Eine frische Anmeldung prüfen
 

@@ -1,14 +1,15 @@
 import { userAccountValidation } from "./userAccountValidation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useI18n } from "../../shared/i18n";
 import { AppChoiceInput } from "../../shared/ui/AppChoiceInput";
 import { SettingsAuditCard } from "./SettingsAuditCard";
 import { SettingsSMTPCard } from "./SettingsSMTPCard";
 import { SettingsSessionsCard } from "./SettingsSessionsCard";
+import { SettingsTwoFactorDialog } from "./SettingsTwoFactorDialog";
 import { SettingsUsersCard } from "./SettingsUsersCard";
 import type { SettingsAuthController } from "./useSettingsAuth";
 
-import { KeyRound, RefreshCw, Save, Shield, UserCog, Users, X } from "lucide-react";
+import { KeyRound, RefreshCw, Save, UserCog, Users, X } from "lucide-react";
 import type { UserAccount } from "../../shared/api";
 
 export function SettingsAuthTab({ controller }: { controller: SettingsAuthController }) {
@@ -16,16 +17,13 @@ export function SettingsAuthTab({ controller }: { controller: SettingsAuthContro
   const {
     currentSession,
     twoFactorStatus,
-    twoFactorCode,
+    setTwoFactorStatus,
     setTwoFactorCode,
-    twoFactorPassword,
     setTwoFactorPassword,
     twoFactorLoading,
     twoFactorSaving,
     twoFactorMessage,
-    setupTwoFactor,
-    enableTwoFactor,
-    disableTwoFactor,
+    setTwoFactorMessage,
     authMessage,
     loadCurrentSession,
     changePassword,
@@ -79,7 +77,6 @@ export function SettingsAuthTab({ controller }: { controller: SettingsAuthContro
   const [userDialogOpen, setUserDialogOpen] = useState(false);
   const [twoFactorDialogOpen, setTwoFactorDialogOpen] = useState(false);
   const [twoFactorDialogMode, setTwoFactorDialogMode] = useState<"setup" | "disable">("setup");
-  const [twoFactorQrCode, setTwoFactorQrCode] = useState("");
   const currentRoles = currentSession?.roles || [];
   const userCountLabel = t("settings.users.count", { count: users.length });
   const twoFactorEnabled = Boolean(twoFactorStatus?.enabled || currentSession?.twoFactorEnabled);
@@ -101,44 +98,19 @@ export function SettingsAuthTab({ controller }: { controller: SettingsAuthContro
     startUserCreate();
   };
 
-  useEffect(() => {
-    let active = true;
-    if (!twoFactorDialogOpen || twoFactorDialogMode !== "setup" || !twoFactorStatus?.otpauthUrl) {
-      setTwoFactorQrCode("");
-      return () => {
-        active = false;
-      };
-    }
-    import("qrcode")
-      .then((module) => module.default.toDataURL(twoFactorStatus.otpauthUrl || "", {
-        width: 220,
-        margin: 2,
-        color: {
-          dark: "#0b1114",
-          light: "#ffffff"
-        }
-      }))
-      .then((dataUrl) => {
-        if (active) setTwoFactorQrCode(dataUrl);
-      })
-      .catch(() => {
-        if (active) setTwoFactorQrCode("");
-      });
-    return () => {
-      active = false;
-    };
-  }, [twoFactorDialogMode, twoFactorDialogOpen, twoFactorStatus?.otpauthUrl]);
-
   const openTwoFactorSetupDialog = () => {
     setTwoFactorDialogMode("setup");
+    setTwoFactorCode("");
     setTwoFactorPassword("");
-    setupTwoFactor(() => setTwoFactorDialogOpen(true));
+    setTwoFactorMessage("");
+    setTwoFactorDialogOpen(true);
   };
 
   const openTwoFactorDisableDialog = () => {
     setTwoFactorDialogMode("disable");
     setTwoFactorCode("");
     setTwoFactorPassword("");
+    setTwoFactorMessage("");
     setTwoFactorDialogOpen(true);
   };
 
@@ -146,6 +118,8 @@ export function SettingsAuthTab({ controller }: { controller: SettingsAuthContro
     setTwoFactorDialogOpen(false);
     setTwoFactorCode("");
     setTwoFactorPassword("");
+    setTwoFactorMessage("");
+    setTwoFactorStatus((status) => status && { ...status, secret: undefined, otpauthUrl: undefined });
   };
 
   const toggleTwoFactor = (checked: boolean) => {
@@ -208,69 +182,8 @@ export function SettingsAuthTab({ controller }: { controller: SettingsAuthContro
           </section>
 
           {twoFactorDialogOpen && (
-            <div className="modal-layer two-factor-dialog-layer" role="dialog" aria-modal="true" aria-label={twoFactorDialogMode === "setup" ? t("settings.auth.twoFactorDialogTitle") : t("settings.auth.twoFactorDisableDialogTitle")}>
-              <section className="vehicle-modal compact-modal two-factor-dialog">
-                <header className="modal-head">
-                  <div>
-                    <h2>{twoFactorDialogMode === "setup" ? t("settings.auth.twoFactorDialogTitle") : t("settings.auth.twoFactorDisableDialogTitle")}</h2>
-                    <p>{twoFactorDialogMode === "setup" ? t("settings.auth.twoFactorDialogSubtitle") : t("settings.auth.twoFactorDisableDialogSubtitle")}</p>
-                  </div>
-                  <button type="button" className="icon-button" onClick={closeTwoFactorDialog} aria-label={t("vehicles.cancel")} title={t("vehicles.cancel")}>
-                    <X size={18} />
-                  </button>
-                </header>
-                <div className="modal-body two-factor-dialog-body">
-                  {twoFactorDialogMode === "setup" ? (
-                    <>
-                      <div className="two-factor-qr-panel">
-                        {twoFactorQrCode ? (
-                          <img src={twoFactorQrCode} alt={t("settings.auth.twoFactorQrAlt")} />
-                        ) : (
-                          <div className="two-factor-qr-placeholder">{t("settings.auth.twoFactorQrLoading")}</div>
-                        )}
-                        <small>{t("settings.auth.twoFactorQrHelp")}</small>
-                      </div>
-                      <label>
-                        {t("settings.auth.twoFactorSecret")}
-                        <input value={twoFactorStatus?.secret || ""} readOnly />
-                      </label>
-                      <label>
-                        {t("settings.auth.twoFactorCode")}
-                        <input value={twoFactorCode} inputMode="numeric" autoComplete="one-time-code" onChange={(event) => setTwoFactorCode(event.target.value)} />
-                      </label>
-                    </>
-                  ) : (
-                    <>
-                      <label>
-                        {t("settings.auth.twoFactorCode")}
-                        <input value={twoFactorCode} inputMode="numeric" autoComplete="one-time-code" onChange={(event) => setTwoFactorCode(event.target.value)} />
-                      </label>
-                      <label>
-                        {t("auth.password")}
-                        <input type="password" value={twoFactorPassword} autoComplete="current-password" onChange={(event) => setTwoFactorPassword(event.target.value)} />
-                      </label>
-                    </>
-                  )}
-                  {twoFactorMessage && <p className="form-message">{twoFactorMessage}</p>}
-                </div>
-                <footer className="modal-actions">
-                  <button type="button" className="secondary-button" onClick={closeTwoFactorDialog}>
-                    {t("vehicles.cancel")}
-                  </button>
-                  {twoFactorDialogMode === "setup" ? (
-                    <button type="button" className="primary-button" onClick={() => enableTwoFactor(() => setTwoFactorDialogOpen(false))} disabled={twoFactorSaving || !twoFactorCode.trim()}>
-                      <Shield size={16} />
-                      {twoFactorSaving ? t("vehicles.saving") : t("settings.auth.twoFactorEnable")}
-                    </button>
-                  ) : (
-                    <button type="button" className="secondary-button danger" onClick={() => disableTwoFactor(() => setTwoFactorDialogOpen(false))} disabled={twoFactorSaving || !twoFactorPassword.trim() || !twoFactorCode.trim()}>
-                      <X size={16} />
-                      {twoFactorSaving ? t("vehicles.saving") : t("settings.auth.twoFactorDisable")}
-                    </button>
-                  )}
-                </footer>
-              </section>
-            </div>
+            <SettingsTwoFactorDialog controller={controller} mode={twoFactorDialogMode}
+              onCancel={closeTwoFactorDialog} onComplete={() => setTwoFactorDialogOpen(false)} />
           )}
 
           <div className="auth-side-stack">

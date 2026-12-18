@@ -1,7 +1,7 @@
 import type {
   ChangePasswordInput, CreateAdminRequest, LoginRequest, PasswordResetConfirmRequest, PasswordResetRequest,
   PasswordResetResult, Role, Session, SessionRecord, SettingsPayload, SetupStatus, TwoFactorDisableInput,
-  TwoFactorEnableInput, TwoFactorStatus, UserAccount, UserAccountInput
+  TwoFactorEnableInput, TwoFactorSetupInput, TwoFactorStatus, UserAccount, UserAccountInput
 } from "./apiAuthModels";
 import type { APIRequest } from "./apiTransport";
 import { ApiError, readCookie, setCSRFToken } from "./apiTransport";
@@ -58,9 +58,10 @@ export function createAuthenticationAPI(request: APIRequest) {
         body: JSON.stringify(input)
       }),
     twoFactorStatus: () => request<TwoFactorStatus>("/auth/two-factor"),
-    setupTwoFactor: () =>
+    setupTwoFactor: (input: TwoFactorSetupInput) =>
       request<TwoFactorStatus>("/auth/two-factor/setup", {
-        method: "POST"
+        method: "POST",
+        body: JSON.stringify(input)
       }),
     enableTwoFactor: (input: TwoFactorEnableInput) =>
       request<TwoFactorStatus>("/auth/two-factor/enable", {

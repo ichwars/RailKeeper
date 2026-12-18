@@ -54,7 +54,11 @@ func TestUserManagementHTTPContractsKeepLastAdminAndSessionBoundaries(t *testing
 
 func TestTwoFactorHTTPContractsConsumeCodesAndHideSecrets(t *testing.T) {
 	f := newContractFixture(t)
+	now := time.Now().UTC()
+	f.config.AuthService = application.NewAuthService(f.db, application.WithAuthClock(func() time.Time { return now }))
+	f.router = NewRouter(f.config)
 	path := "/api/v1/auth/two-factor"
+	currentPassword := "synthetic-contract-password"
 	response := f.call(t, "GET", path, nil)
 	assertStatus(t, response, 200)
 	var status application.TwoFactorStatus
@@ -62,7 +66,16 @@ func TestTwoFactorHTTPContractsConsumeCodesAndHideSecrets(t *testing.T) {
 	if status.Enabled || status.Secret != "" {
 		t.Fatalf("initial state: %#v", status)
 	}
-	response = f.call(t, "POST", path+"/setup", nil)
+	for _, input := range []map[string]string{{}, {"currentPassword": "wrong"}} {
+		assertProblem(t, f.call(t, "POST", path+"/setup", input), 401, "invalid_two_factor")
+	}
+	response = f.call(t, "GET", path, nil)
+	assertStatus(t, response, 200)
+	decodeResponse(t, response, &status)
+	if status.Prepared || status.Enabled || status.Secret != "" {
+		t.Fatal("an unconfirmed setup changed the factor state")
+	}
+	response = f.call(t, "POST", path+"/setup", map[string]string{"currentPassword": currentPassword})
 	assertStatus(t, response, 200)
 	decodeResponse(t, response, &status)
 	if status.Secret == "" || !strings.HasPrefix(status.OtpauthURL, "otpauth://totp/") {
@@ -71,10 +84,12 @@ func TestTwoFactorHTTPContractsConsumeCodesAndHideSecrets(t *testing.T) {
 	secret := status.Secret
 	assertProblem(t, f.raw(t, "POST", path+"/enable", "{"), 400, "invalid_json")
 	assertProblem(t, f.raw(t, "POST", path+"/disable", "{"), 400, "invalid_json")
-	assertProblem(t, f.call(t, "POST", path+"/enable", map[string]string{"code": "invalid"}), 401, "invalid_two_factor")
-	now := time.Now().UTC()
+	assertProblem(t, f.call(t, "POST", path+"/enable", map[string]string{"code": "invalid", "currentPassword": currentPassword}), 401, "invalid_two_factor")
 	usedCode := contractTOTP(t, secret, now.Add(-30*time.Second))
-	response = f.call(t, "POST", path+"/enable", map[string]string{"code": usedCode})
+	for _, input := range []map[string]string{{"code": usedCode}, {"code": usedCode, "currentPassword": "wrong"}} {
+		assertProblem(t, f.call(t, "POST", path+"/enable", input), 401, "invalid_two_factor")
+	}
+	response = f.call(t, "POST", path+"/enable", map[string]string{"code": usedCode, "currentPassword": currentPassword})
 	assertStatus(t, response, 200)
 	if strings.Contains(response.Body.String(), secret) {
 		t.Fatal("status disclosed TOTP secret")
@@ -83,20 +98,35 @@ func TestTwoFactorHTTPContractsConsumeCodesAndHideSecrets(t *testing.T) {
 	if !status.Enabled {
 		t.Fatal("2FA was not enabled")
 	}
-	response = f.call(t, "POST", path+"/setup", nil)
+	response = f.call(t, "POST", path+"/setup", map[string]string{"currentPassword": currentPassword})
 	assertStatus(t, response, 200)
 	if strings.Contains(response.Body.String(), secret) {
 		t.Fatal("enabled setup disclosed TOTP secret")
 	}
 	assertProblem(t, f.call(t, "POST", path+"/disable", map[string]string{"currentPassword": "wrong", "code": usedCode}), 401, "invalid_two_factor")
 	assertProblem(t, f.call(t, "POST", path+"/disable", map[string]string{"currentPassword": "synthetic-contract-password", "code": usedCode}), 401, "invalid_two_factor")
-	assertStatus(t, f.call(t, "POST", path+"/disable", map[string]string{"currentPassword": "synthetic-contract-password", "code": contractTOTP(t, secret, time.Now().UTC())}), 204)
+	assertStatus(t, f.call(t, "POST", path+"/disable", map[string]string{"currentPassword": currentPassword, "code": contractTOTP(t, secret, now)}), 204)
 	response = f.call(t, "GET", path, nil)
 	assertStatus(t, response, 200)
 	status = application.TwoFactorStatus{}
 	decodeResponse(t, response, &status)
 	if status.Enabled || status.Secret != "" {
 		t.Fatal("2FA remained enabled or secret was returned")
+	}
+}
+
+func TestTwoFactorEnrollmentSharesAnAccountAttemptLimit(t *testing.T) {
+	f := newContractFixture(t)
+	f.config.RateLimitService = application.NewRateLimitService(f.db)
+	f.router = NewRouter(f.config)
+	path := "/api/v1/auth/two-factor"
+	for range 10 {
+		assertProblem(t, f.call(t, "POST", path+"/setup", map[string]string{}), 401, "invalid_two_factor")
+	}
+	response := f.call(t, "POST", path+"/enable", map[string]string{})
+	assertProblem(t, response, 429, "rate_limited")
+	if response.Header().Get("Retry-After") == "" {
+		t.Fatal("enrollment rate limit lacks retry guidance")
 	}
 }
 
