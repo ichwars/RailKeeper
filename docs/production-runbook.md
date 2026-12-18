@@ -60,7 +60,7 @@ docker buildx imagetools inspect "$image" --format '{{json .Provenance}}'
 3. Den einmaligen Einrichtungscode lokal auslesen:
 
    ```bash
-   docker compose exec railkeeper cat /data/setup-code.txt
+   docker compose cp railkeeper:/data/setup-code.txt - | tar -xOf -
    ```
 
    Bei direktem Serverstart liegt `setup-code.txt` im konfigurierten Datenverzeichnis.

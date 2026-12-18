@@ -111,7 +111,7 @@ Das geht im RailKeeper-Fenster oder im Standardbrowser. Wenn du eine lokal gebun
 über eine lokale Weiterleitung erreichbar machst, setze vorher `RAILKEEPER_SETUP_REQUIRE_CODE=true`.
 
 Bei Netzwerk- oder Proxyzugriff liest du den Einmalcode aus `setup-code.txt` im lokalen
-Datenordner des Servers. Für Docker nutze `docker compose exec railkeeper cat /data/setup-code.txt`.
+Datenordner des Servers. Für Docker nutze `docker compose cp railkeeper:/data/setup-code.txt - | tar -xOf -`.
 Unter Windows Standalone ist der Datenordner standardmäßig `%LOCALAPPDATA%\RailKeeper\data`.
 Ein ausdrücklich konfigurierter Ordner hat Vorrang. Der Code erscheint nicht in der öffentlichen
 Status-API, in Backups oder Diagnoseexporten.

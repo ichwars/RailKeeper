@@ -23,7 +23,7 @@ cleanup() {
 trap cleanup EXIT
 
 # An anonymous /data volume exercises first-run SQLite migration and seed loading.
-container="$(docker run --detach --network none --read-only \
+container="$(docker run --detach --publish 127.0.0.1::8080 --read-only \
   --cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp "$image")"
 
 ready=false
@@ -53,8 +53,14 @@ mkdir -p output
 image_id="$(docker image inspect "$image" --format '{{.Id}}')"
 jq --arg imageID "$image_id" '. + {imageID: $imageID}' <<< "$identity" > "output/docker-qualification-$expected_arch.json"
 
-docker exec "$container" wget -q -O - http://127.0.0.1:8080/api/v1/setup/status |
+host_port="$(docker port "$container" 8080/tcp)"
+curl --fail --silent --show-error --noproxy '*' "http://$host_port/api/v1/setup/status" |
   jq -e '.setupRequired == true'
-docker exec "$container" wget -q -O - http://127.0.0.1:8080/ |
+curl --fail --silent --show-error --noproxy '*' "http://$host_port/" |
   grep -q '<div id="root"></div>'
+setup_code="$(docker cp "$container:/data/setup-code.txt" - | tar -xOf -)"
+if [[ ! "$setup_code" =~ ^[A-Za-z0-9_-]{43}$ ]]; then
+  echo 'Could not read the initial setup code from the data volume' >&2
+  exit 1
+fi
 echo "Docker smoke test passed for linux/$expected_arch"
