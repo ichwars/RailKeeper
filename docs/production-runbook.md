@@ -114,6 +114,13 @@ Mindestanforderungen:
 
 `auto` verwendet ausschließlich diese konfigurierte URL, keine Forwarding-Header. Ohne
 öffentliche URL oder mit einer HTTP-URL bleibt lokaler HTTP-/LAN-Betrieb möglich.
+Die Login-API verlangt `Content-Type: application/json` und prüft einen gesendeten
+`Origin` gegen die Zieladresse. Leite den öffentlichen `Host` am Proxy unverändert weiter.
+Bei TLS-Terminierung ohne öffentliche URL muss der vertrauenswürdige Proxy
+`X-Forwarded-Proto` selbst setzen und eingehende Werte überschreiben. Wenn der Proxy
+`Host` umschreibt, müssen die öffentliche URL und der Proxy-CIDR konfiguriert sein
+und der Proxy muss `X-Forwarded-Proto` überschreiben.
+
 Explizites `true` beziehungsweise `false` bleibt wirksam. Bei ausschließlich lokalem HTTP
 darf kein `true` gesetzt sein, sonst sendet der Browser die Session-Cookies nicht.
 Die Ersteinrichtung zeigt eine Abweichung zwischen tatsächlicher Verbindung und

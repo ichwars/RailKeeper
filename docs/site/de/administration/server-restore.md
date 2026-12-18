@@ -195,7 +195,7 @@ client = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.coo
                                    urllib.request.ProxyHandler({}))
 csrf = ''
 def request(path, body=None, content_type='application/json'):
-    headers = {'Origin': env.get('RAILKEEPER_PUBLIC_URL') or 'http://127.0.0.1:8080',
+    headers = {'Origin': 'http://127.0.0.1:8080',
                'Content-Type': content_type}
     if csrf:
         headers['X-CSRF-Token'] = csrf

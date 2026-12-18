@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"hash/crc32"
+	"io"
 	"log/slog"
 	"mime/multipart"
 	"net/http"
@@ -351,12 +352,12 @@ func TestChangePasswordEndpoint(t *testing.T) {
 	}
 
 	oldLogin := httptest.NewRecorder()
-	router.ServeHTTP(oldLogin, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewBufferString(`{"username":"admin","password":"very-secure-password"}`)))
+	router.ServeHTTP(oldLogin, newJSONLoginRequest("/api/v1/auth/login", bytes.NewBufferString(`{"username":"admin","password":"very-secure-password"}`)))
 	if oldLogin.Code != http.StatusUnauthorized {
 		t.Fatalf("expected old password to fail, got %d", oldLogin.Code)
 	}
 	newLogin := httptest.NewRecorder()
-	router.ServeHTTP(newLogin, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewBufferString(`{"username":"admin","password":"new-secure-password"}`)))
+	router.ServeHTTP(newLogin, newJSONLoginRequest("/api/v1/auth/login", bytes.NewBufferString(`{"username":"admin","password":"new-secure-password"}`)))
 	if newLogin.Code != http.StatusOK {
 		t.Fatalf("expected new password to work, got %d", newLogin.Code)
 	}
@@ -478,12 +479,12 @@ func TestPasswordResetEndpointCompletesPasswordChange(t *testing.T) {
 	}
 
 	oldLogin := httptest.NewRecorder()
-	router.ServeHTTP(oldLogin, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewBufferString(`{"username":"admin","password":"very-secure-password"}`)))
+	router.ServeHTTP(oldLogin, newJSONLoginRequest("/api/v1/auth/login", bytes.NewBufferString(`{"username":"admin","password":"very-secure-password"}`)))
 	if oldLogin.Code != http.StatusUnauthorized {
 		t.Fatalf("expected old password to fail, got %d", oldLogin.Code)
 	}
 	newLogin := httptest.NewRecorder()
-	router.ServeHTTP(newLogin, httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", bytes.NewBufferString(`{"username":"admin","password":"new-secure-password"}`)))
+	router.ServeHTTP(newLogin, newJSONLoginRequest("/api/v1/auth/login", bytes.NewBufferString(`{"username":"admin","password":"new-secure-password"}`)))
 	if newLogin.Code != http.StatusOK {
 		t.Fatalf("expected new password to work, got %d", newLogin.Code)
 	}
@@ -538,7 +539,7 @@ func TestPasswordResetEmailRequiresHTTPSPublicURL(t *testing.T) {
 			}
 
 			login := httptest.NewRecorder()
-			router.ServeHTTP(login, httptest.NewRequest(http.MethodPost, "http://localhost:8080/api/v1/auth/login",
+			router.ServeHTTP(login, newJSONLoginRequest("http://localhost:8080/api/v1/auth/login",
 				bytes.NewBufferString(`{"username":"admin","password":"very-secure-password"}`)))
 			if login.Code != http.StatusOK {
 				t.Fatalf("expected local HTTP login to work, got %d", login.Code)
@@ -561,7 +562,7 @@ func TestSessionListAndRevokeEndpoints(t *testing.T) {
 
 	router := NewRouter(Config{SetupService: setup, AuthService: auth})
 	loginBody := bytes.NewBufferString(`{"username":"admin","password":"very-secure-password"}`)
-	loginRequest := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", loginBody)
+	loginRequest := newJSONLoginRequest("/api/v1/auth/login", loginBody)
 	loginResponse := httptest.NewRecorder()
 	router.ServeHTTP(loginResponse, loginRequest)
 	if loginResponse.Code != http.StatusOK {
@@ -1095,11 +1096,16 @@ func TestExhibitionEntryChangesWriteAuditLog(t *testing.T) {
 	}
 }
 
+func newJSONLoginRequest(target string, body io.Reader) *http.Request {
+	request := httptest.NewRequest(http.MethodPost, target, body)
+	request.Header.Set("Content-Type", "application/json")
+	return request
+}
+
 func loginTestUser(t *testing.T, router http.Handler, username, password string) (application.SessionView, []*http.Cookie) {
 	t.Helper()
 	loginBody := bytes.NewBufferString(`{"username":"` + username + `","password":"` + password + `"}`)
-	loginRequest := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", loginBody)
-	loginRequest.Header.Set("Content-Type", "application/json")
+	loginRequest := newJSONLoginRequest("/api/v1/auth/login", loginBody)
 	loginResponse := httptest.NewRecorder()
 	router.ServeHTTP(loginResponse, loginRequest)
 	if loginResponse.Code != http.StatusOK {

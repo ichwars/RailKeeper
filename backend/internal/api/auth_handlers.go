@@ -67,6 +67,10 @@ func (a *App) createAdmin(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) login(w http.ResponseWriter, r *http.Request) {
+	if !a.checkLoginRequest(w, r) {
+		return
+	}
+
 	allowed, ok := a.allowRequest(w, r, "login", a.clientIP(r), 10, 5*time.Minute)
 	if !ok {
 		return
