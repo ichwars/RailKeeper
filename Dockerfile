@@ -24,18 +24,18 @@ RUN go mod download
 COPY backend ./
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X railkeeper/backend/internal/buildinfo.commit=$BUILD_COMMIT -X railkeeper/backend/internal/buildinfo.kind=$BUILD_KIND -X railkeeper/backend/internal/buildinfo.modified=$BUILD_MODIFIED" -o /out/railkeeper ./cmd/railkeeper
 
-FROM alpine:3.25 AS runtime
+FROM debian:trixie-slim AS runtime
 LABEL org.opencontainers.image.source="https://github.com/ichwars/RailKeeper" \
   org.opencontainers.image.licenses="AGPL-3.0-only"
-RUN apk add --no-cache --upgrade \
-  'busybox>=1.37.0-r32' \
-  'busybox-binsh>=1.37.0-r32' \
-  'libcrypto3>=3.5.8-r0' \
-  'libssl3>=3.5.8-r0' \
-  'ssl_client>=1.37.0-r32' \
-  ca-certificates \
-  tzdata \
-  && adduser -D -H -u 10001 railkeeper \
+RUN apt-get update \
+  && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y \
+  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    ca-certificates \
+    tzdata \
+    wget \
+  && rm -rf /var/lib/apt/lists/* \
+  && groupadd --gid 10001 railkeeper \
+  && useradd --uid 10001 --gid railkeeper --no-create-home --shell /usr/sbin/nologin railkeeper \
   && mkdir -p /app/web /data \
   && chown -R railkeeper:railkeeper /app /data
 COPY --from=backend-build /out/railkeeper /usr/local/bin/railkeeper
