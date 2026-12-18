@@ -6,15 +6,16 @@ import (
 )
 
 type Service struct {
-	store Store
-	now   func() time.Time
+	store          Store
+	now            func() time.Time
+	verifyPassword func(context.Context, string, string) (bool, error)
 }
 
-func NewService(store Store, now func() time.Time) *Service {
+func NewService(store Store, now func() time.Time, verifyPassword func(context.Context, string, string) (bool, error)) *Service {
 	if now == nil {
 		now = time.Now
 	}
-	return &Service{store: store, now: now}
+	return &Service{store: store, now: now, verifyPassword: verifyPassword}
 }
 func (s *Service) ListUsers(ctx context.Context) ([]UserView, error) { return s.store.ListUsers(ctx) }
 func (s *Service) ListRoles(ctx context.Context) ([]RoleView, error) { return s.store.ListRoles(ctx) }

@@ -21,15 +21,15 @@ func TestTOTPCodeCannotBeReusedAcrossActivationLoginAndDisable(t *testing.T) {
 	}
 	now := time.Unix(1700000000, 0)
 	auth := application.NewAuthService(db, application.WithAuthClock(func() time.Time { return now }))
-	prepared, err := auth.PrepareTwoFactor(t.Context(), userID)
+	prepared, err := auth.PrepareTwoFactor(t.Context(), userID, application.TwoFactorSetupInput{CurrentPassword: "very-secure-password"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	code := testTOTPCode(t, prepared.Secret, now)
-	if _, err := auth.EnableTwoFactor(t.Context(), userID, application.TwoFactorEnableInput{Code: code}); err != nil {
+	if _, err := auth.EnableTwoFactor(t.Context(), userID, application.TwoFactorEnableInput{CurrentPassword: "very-secure-password", Code: code}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := auth.EnableTwoFactor(t.Context(), userID, application.TwoFactorEnableInput{Code: code}); !errors.Is(err, application.ErrInvalidLogin) {
+	if _, err := auth.EnableTwoFactor(t.Context(), userID, application.TwoFactorEnableInput{CurrentPassword: "very-secure-password", Code: code}); !errors.Is(err, application.ErrInvalidLogin) {
 		t.Fatalf("activation code reused: %v", err)
 	}
 	input := application.LoginInput{Username: "admin", Password: "very-secure-password", TwoFactorCode: code}
@@ -69,7 +69,7 @@ func TestTOTPActionAuditFailureRollsBackActivationAndDisable(t *testing.T) {
 	}
 	now := time.Unix(1700000000, 0)
 	auth := application.NewAuthService(db, application.WithAuthClock(func() time.Time { return now }))
-	prepared, err := auth.PrepareTwoFactor(t.Context(), userID)
+	prepared, err := auth.PrepareTwoFactor(t.Context(), userID, application.TwoFactorSetupInput{CurrentPassword: "very-secure-password"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ WHEN NEW.action='`+action+`' BEGIN SELECT RAISE(ABORT,'synthetic audit failure')
 			t.Fatal(err)
 		}
 		if action == "TwoFactorEnabled" {
-			if _, err := auth.EnableTwoFactor(t.Context(), userID, application.TwoFactorEnableInput{Code: code}); err == nil {
+			if _, err := auth.EnableTwoFactor(t.Context(), userID, application.TwoFactorEnableInput{CurrentPassword: "very-secure-password", Code: code}); err == nil {
 				t.Fatal("activation should fail when its audit cannot commit")
 			}
 		} else {
@@ -105,7 +105,7 @@ WHEN NEW.action='`+action+`' BEGIN SELECT RAISE(ABORT,'synthetic audit failure')
 			t.Fatal(err)
 		}
 		if action == "TwoFactorEnabled" {
-			if _, err := auth.EnableTwoFactor(t.Context(), userID, application.TwoFactorEnableInput{Code: code}); err != nil {
+			if _, err := auth.EnableTwoFactor(t.Context(), userID, application.TwoFactorEnableInput{CurrentPassword: "very-secure-password", Code: code}); err != nil {
 				t.Fatalf("rolled-back activation code must still work: %v", err)
 			}
 		} else if err := auth.DisableTwoFactor(t.Context(), userID, "current-session", application.TwoFactorDisableInput{

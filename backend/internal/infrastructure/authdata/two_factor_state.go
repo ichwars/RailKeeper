@@ -10,24 +10,27 @@ import (
 	"railkeeper/backend/internal/authentication/management"
 )
 
-func (s *Store) PrepareTwoFactor(ctx context.Context, userID string, generateSecret func() (string, error)) (management.TwoFactorState, error) {
+func (s *Store) PrepareTwoFactor(ctx context.Context, userID, expectedPasswordHash string, generateSecret func() (string, error)) (management.TwoFactorState, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return management.TwoFactorState{}, fmt.Errorf("begin two factor preparation: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	var username, existingSecret, enabledAt string
+	var username, existingSecret, enabledAt, passwordHash string
 	var enabled bool
 	if err := tx.QueryRowContext(
 		ctx,
 		`SELECT username, COALESCE(two_factor_secret, ''), two_factor_enabled,
-COALESCE(two_factor_enabled_at,'') FROM users WHERE id=?`,
+COALESCE(two_factor_enabled_at,''), password_hash FROM users WHERE id=?`,
 		userID,
-	).Scan(&username, &existingSecret, &enabled, &enabledAt); err != nil {
+	).Scan(&username, &existingSecret, &enabled, &enabledAt, &passwordHash); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return management.TwoFactorState{}, authentication.ErrUserNotFound
 		}
 		return management.TwoFactorState{}, fmt.Errorf("read two factor user: %w", err)
+	}
+	if passwordHash != expectedPasswordHash {
+		return management.TwoFactorState{}, authentication.ErrInvalidLogin
 	}
 	if enabled {
 		return management.TwoFactorState{Enabled: true, Secret: existingSecret, EnabledAt: enabledAt, Username: username}, nil
@@ -40,13 +43,14 @@ COALESCE(two_factor_enabled_at,'') FROM users WHERE id=?`,
 		if err != nil {
 			return management.TwoFactorState{}, fmt.Errorf("generate two factor secret: %w", err)
 		}
-		if _, err := tx.ExecContext(
+		if err := requireOne(tx.ExecContext(
 			ctx,
 			`UPDATE users SET two_factor_secret=?, two_factor_enabled=0, two_factor_enabled_at=NULL,
-two_factor_last_step=NULL WHERE id=? AND two_factor_enabled=0 AND COALESCE(two_factor_secret,'')=''`,
+two_factor_last_step=NULL WHERE id=? AND password_hash=? AND two_factor_enabled=0 AND COALESCE(two_factor_secret,'')=''`,
 			secret,
 			userID,
-		); err != nil {
+			expectedPasswordHash,
+		)); err != nil {
 			return management.TwoFactorState{}, fmt.Errorf("store two factor secret: %w", err)
 		}
 		if err := s.auditTx(ctx, tx, userID, "TwoFactorPrepared", "user", userID, "{}"); err != nil {

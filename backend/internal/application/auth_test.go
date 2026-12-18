@@ -112,7 +112,7 @@ func TestTwoFactorProtectsLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 	userID := users[0].ID
-	prepared, err := auth.PrepareTwoFactor(ctx, userID)
+	prepared, err := auth.PrepareTwoFactor(ctx, userID, application.TwoFactorSetupInput{CurrentPassword: "very-secure-password"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,7 +120,7 @@ func TestTwoFactorProtectsLogin(t *testing.T) {
 		t.Fatalf("expected setup secret and provisioning url, got %#v", prepared)
 	}
 	code := testTOTPCode(t, prepared.Secret, now)
-	status, err := auth.EnableTwoFactor(ctx, userID, application.TwoFactorEnableInput{Code: code})
+	status, err := auth.EnableTwoFactor(ctx, userID, application.TwoFactorEnableInput{CurrentPassword: "very-secure-password", Code: code})
 	if err != nil {
 		t.Fatal(err)
 	}

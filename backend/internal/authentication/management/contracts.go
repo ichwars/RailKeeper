@@ -33,8 +33,12 @@ type TwoFactorStatus struct {
 	Secret     string `json:"secret,omitempty"`
 }
 
+type TwoFactorSetupInput struct {
+	CurrentPassword string `json:"currentPassword"`
+}
 type TwoFactorEnableInput struct {
-	Code string `json:"code"`
+	CurrentPassword string `json:"currentPassword"`
+	Code            string `json:"code"`
 }
 
 type TwoFactorDisableInput struct {
@@ -149,7 +153,7 @@ type Store interface {
 	SessionUser(context.Context, string) (string, string, error)
 	RevokeOwnSession(context.Context, string, string) error
 	ReadTwoFactor(context.Context, string) (TwoFactorState, error)
-	PrepareTwoFactor(context.Context, string, func() (string, error)) (TwoFactorState, error)
-	CommitTwoFactorEnable(context.Context, string, string, int64) error
+	PrepareTwoFactor(context.Context, string, string, func() (string, error)) (TwoFactorState, error)
+	CommitTwoFactorEnable(context.Context, string, string, string, int64) error
 	CommitTwoFactorDisable(context.Context, string, string, string, string, bool, int64) error
 }

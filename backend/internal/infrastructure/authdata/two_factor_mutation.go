@@ -6,16 +6,16 @@ import (
 	"time"
 )
 
-func (s *Store) CommitTwoFactorEnable(ctx context.Context, userID, secret string, step int64) error {
+func (s *Store) CommitTwoFactorEnable(ctx context.Context, userID, expectedPasswordHash, secret string, step int64) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin two factor enable: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
 	if err := requireOne(tx.ExecContext(ctx, `UPDATE users SET two_factor_enabled=1,
-two_factor_enabled_at=?,two_factor_last_step=? WHERE id=? AND two_factor_secret=? AND two_factor_enabled=0
+two_factor_enabled_at=?,two_factor_last_step=? WHERE id=? AND password_hash=? AND two_factor_secret=? AND two_factor_enabled=0
 AND (two_factor_last_step IS NULL OR two_factor_last_step<?)`,
-		s.now().UTC().Format(time.RFC3339), step, userID, secret, step)); err != nil {
+		s.now().UTC().Format(time.RFC3339), step, userID, expectedPasswordHash, secret, step)); err != nil {
 		return fmt.Errorf("enable two factor: %w", err)
 	}
 	if err := s.auditTx(ctx, tx, userID, "TwoFactorEnabled", "user", userID, "{}"); err != nil {

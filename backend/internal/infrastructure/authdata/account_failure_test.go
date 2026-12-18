@@ -53,10 +53,10 @@ func TestUnavailableAccountStorageNeverAcknowledgesReadsOrWrites(t *testing.T) {
 		"revoke": func(ctx context.Context) error { return store.RevokeSession(ctx, id, "session") },
 		"logout": func(ctx context.Context) error { return store.RevokeOwnSession(ctx, id, "hash") },
 		"prepare": func(ctx context.Context) error {
-			_, err := store.PrepareTwoFactor(ctx, id, func() (string, error) { t.Fatal("unavailable storage generated a secret"); return "", nil })
+			_, err := store.PrepareTwoFactor(ctx, id, "hash", func() (string, error) { t.Fatal("unavailable storage generated a secret"); return "", nil })
 			return err
 		},
-		"enable": func(ctx context.Context) error { return store.CommitTwoFactorEnable(ctx, id, "secret", 1) },
+		"enable": func(ctx context.Context) error { return store.CommitTwoFactorEnable(ctx, id, "hash", "secret", 1) },
 		"disable": func(ctx context.Context) error {
 			return store.CommitTwoFactorDisable(ctx, id, "hash", "password-hash", "secret", true, 1)
 		},

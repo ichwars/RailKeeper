@@ -36,7 +36,7 @@ type workWaiter struct {
 	known   bool
 }
 
-// WorkLimiter bounds whole login attempts, including any password hash upgrade.
+// WorkLimiter bounds login attempts and password verification for sensitive actions.
 type WorkLimiter struct {
 	mu           sync.Mutex
 	limits       WorkLimits
@@ -63,6 +63,14 @@ func WithWorkLimiter(limiter *WorkLimiter) Option {
 
 func (limiter *WorkLimiter) acquire(ctx context.Context) error {
 	return limiter.acquireOrigin(ctx, false)
+}
+
+func (s *Service) VerifyPassword(ctx context.Context, password, hash string) (bool, error) {
+	if err := s.work.acquire(ctx); err != nil {
+		return false, err
+	}
+	defer s.work.release()
+	return s.passwords.Verify(password, hash), nil
 }
 
 func (limiter *WorkLimiter) beginOriginCheck() bool {

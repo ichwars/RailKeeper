@@ -120,15 +120,32 @@ describe("Authentication settings with the real controller", () => {
     expect(api.auditLog).toHaveBeenCalledTimes(2);
   });
 
-  it("prepares a second factor and activates only after an acknowledged fresh code", async () => {
-    vi.spyOn(api, "setupTwoFactor").mockResolvedValue({ enabled: false, prepared: true, secret: "SYNTHETIC", otpauthUrl: "otpauth://totp/RailKeeper?secret=JBSWY3DPEHPK3PXP" });
+  it("requires the current password to reveal the secret and again to activate", async () => {
+    const setup = vi.spyOn(api, "setupTwoFactor")
+      .mockRejectedValueOnce(new Error("Passwort ist nicht korrekt"))
+      .mockResolvedValue({ enabled: false, prepared: true, secret: "SYNTHETIC", otpauthUrl: "otpauth://totp/RailKeeper?secret=JBSWY3DPEHPK3PXP" });
     const enable = vi.spyOn(api, "enableTwoFactor").mockRejectedValueOnce(new Error("Code bereits verwendet")).mockResolvedValue({ enabled: true, prepared: true });
     const user = await open();
     await user.click(screen.getByRole("checkbox", { name: /Zwei-Faktor-Auth vorbereiten/ }));
     const dialog = within(await screen.findByRole("dialog", { name: "Zwei-Faktor-Auth einrichten" }));
-    expect(dialog.getByRole("button", { name: "Aktivieren" })).toBeDisabled();
-    expect(dialog.getByLabelText("Authenticator-Secret")).toHaveValue("SYNTHETIC");
+    const password = dialog.getByLabelText("Aktuelles Passwort");
+    expect(setup).not.toHaveBeenCalled();
+    expect(dialog.getByRole("button", { name: "Secret erzeugen" })).toBeDisabled();
+    expect(dialog.queryByLabelText("Authenticator-Secret")).not.toBeInTheDocument();
+    await user.type(password, "wrong-password");
+    await user.click(dialog.getByRole("button", { name: "Secret erzeugen" }));
+    expect(await dialog.findByText("Passwort ist nicht korrekt")).toBeInTheDocument();
+    expect(dialog.queryByLabelText("Authenticator-Secret")).not.toBeInTheDocument();
+    await user.clear(password);
+    await user.type(password, "synthetic-password");
+    await user.click(dialog.getByRole("button", { name: "Secret erzeugen" }));
+    expect(await dialog.findByLabelText("Authenticator-Secret")).toHaveValue("SYNTHETIC");
+    expect(setup).toHaveBeenLastCalledWith({ currentPassword: "synthetic-password" });
+    expect(password).toHaveValue("");
     await user.type(dialog.getByLabelText("Bestätigungscode"), "123456");
+    expect(dialog.getByRole("button", { name: "Aktivieren" })).toBeDisabled();
+    expect(enable).not.toHaveBeenCalled();
+    await user.type(password, "synthetic-password");
     await user.click(dialog.getByRole("button", { name: "Aktivieren" }));
     expect(await dialog.findByText("Code bereits verwendet")).toBeInTheDocument();
     expect(dialog.getByLabelText("Bestätigungscode")).toHaveValue("123456");
@@ -137,7 +154,7 @@ describe("Authentication settings with the real controller", () => {
     vi.mocked(api.twoFactorStatus).mockResolvedValue({ enabled: true, prepared: true });
     await user.click(dialog.getByRole("button", { name: "Aktivieren" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(enable).toHaveBeenLastCalledWith({ code: "654321" });
+    expect(enable).toHaveBeenLastCalledWith({ currentPassword: "synthetic-password", code: "654321" });
   });
 
   it("requires password and code to disable a configured second factor", async () => {

@@ -38,13 +38,14 @@ An earlier Planner description is not part of the current four-role model.
 ## 2. Prepare personal two-factor authentication
 
 Sign in with the intended account and open **Settings > Authentication**.
-Use **Prepare two-factor auth**, then scan the QR code with your authenticator app or enter the
-secret there. Keep the authenticator app's recovery information protected.
+Use **Prepare two-factor auth**, enter your current password and select **Generate secret**.
+Scan the QR code with your authenticator app or enter the secret there. Keep the authenticator
+app's recovery information protected.
 
 <GuideFigure name="account-two-factor-setup" alt="Two-factor setup with QR code and secret masked and confirmation code empty." caption="Actual demo-account setup. QR and secret are masked during capture; no usable authentication keys are published." />
 
-Enter its current six-digit code under **Confirmation code**, then select **Enable**.
-Only a valid code enables two-factor enforcement; opening preparation alone does not.
+Enter its current six-digit code under **Confirmation code** and re-enter your current password.
+Select **Enable** to activate two-factor sign-in.
 
 ## 3. Verify a fresh sign-in
 

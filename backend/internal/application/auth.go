@@ -44,6 +44,8 @@ type ChangePasswordInput = management.ChangePasswordInput
 
 type TwoFactorStatus = management.TwoFactorStatus
 
+type TwoFactorSetupInput = management.TwoFactorSetupInput
+
 type TwoFactorEnableInput = management.TwoFactorEnableInput
 
 type TwoFactorDisableInput = management.TwoFactorDisableInput
@@ -86,7 +88,7 @@ func NewAuthService(db *sql.DB, options ...AuthOption) *AuthService {
 		// Compatibility for existing in-process callers. Production supplies the port at startup.
 		service.loginStore = authdata.NewStore(db)
 	}
-	service.Service = management.NewService(authdata.NewStoreWithClock(db, service.now), service.now)
 	service.login = authentication.NewService(service.loginStore, authentication.WithClock(service.now), authentication.WithWorkLimiter(service.loginWork))
+	service.Service = management.NewService(authdata.NewStoreWithClock(db, service.now), service.now, service.login.VerifyPassword)
 	return service
 }

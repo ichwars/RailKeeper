@@ -825,10 +825,20 @@ components:
           type: string
         secret:
           type: string
+    TwoFactorSetupRequest:
+      type: object
+      required: [currentPassword]
+      properties:
+        currentPassword:
+          type: string
+          format: password
     TwoFactorEnableRequest:
       type: object
-      required: [code]
+      required: [currentPassword, code]
       properties:
+        currentPassword:
+          type: string
+          format: password
         code:
           type: string
           description: A current unused TOTP code. Successful activation consumes this code.
@@ -5587,6 +5597,12 @@ paths:
   /auth/two-factor/setup:
     post:
       tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwoFactorSetupRequest"
       responses:
         "200":
           description: Two-factor setup secret generated
@@ -5595,7 +5611,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/TwoFactorStatus"
         "401":
-          description: Not authenticated
+          description: Incorrect current password or not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: Enrollment attempt limit reached or password verification busy
           content:
             application/json:
               schema:
@@ -5617,7 +5639,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/TwoFactorStatus"
         "401":
-          description: Invalid two-factor code or not authenticated
+          description: Incorrect current password, invalid two-factor code, or not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: Enrollment attempt limit reached or password verification busy
           content:
             application/json:
               schema:
