@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api, ApiError } from "../../shared/api";
@@ -20,18 +21,22 @@ describe("first administrator authorization", () => {
     fireEvent.change(screen.getByLabelText("Passwort wiederholen"), { target: { value: "a secure password" } });
   }
 
-  it("submits the locally supplied code and retains it when setup is rejected", async () => {
+  it("masks a pasted setup code and retains it when setup is rejected", async () => {
+    const user = userEvent.setup();
     const submit = vi.spyOn(api, "createAdmin").mockRejectedValue(new Error("Invalid setup code"));
     const complete = vi.fn();
     const { container } = render(<SetupView status={status} onComplete={complete} />);
-    fireEvent.change(screen.getByLabelText("Einrichtungscode"), { target: { value: " local-one-use-code " } });
+    const code = screen.getByLabelText("Einrichtungscode");
+    expect(code).toHaveAttribute("type", "password");
+    await user.click(code);
+    await user.paste(" local-one-use-code ");
     fillSetup();
     fireEvent.submit(container.querySelector("form")!);
     expect(await screen.findByText("Invalid setup code")).toBeInTheDocument();
     expect(submit).toHaveBeenCalledExactlyOnceWith({
       username: "owner", email: "owner@example.test", password: "a secure password", setupCode: "local-one-use-code"
     });
-    expect(screen.getByLabelText("Einrichtungscode")).toHaveValue(" local-one-use-code ");
+    expect(code).toHaveValue(" local-one-use-code ");
     expect(complete).not.toHaveBeenCalled();
   });
 
@@ -39,6 +44,7 @@ describe("first administrator authorization", () => {
     vi.spyOn(api, "createAdmin").mockResolvedValue({ status: "created" });
     const complete = vi.fn();
     const { container } = render(<SetupView status={{ ...status, setupCodeRequired: true }} onComplete={complete} />);
+    fireEvent.change(screen.getByLabelText("Einrichtungscode"), { target: { value: "local-one-use-code" } });
     fillSetup();
     fireEvent.submit(container.querySelector("form")!);
     await waitFor(() => expect(complete).toHaveBeenCalledExactlyOnceWith("owner"));
