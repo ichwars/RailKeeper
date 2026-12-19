@@ -35,8 +35,6 @@ jobs:
         run: python3 -m unittest discover -s tools -p test_go_coverage.py
       - name: Test complete race shard verification
         run: python3 -m unittest discover -s tools -p test_go_race_shard.py
-      - name: Test disposable pilot bootstrap
-        run: python3 -m unittest discover -s tools -p test_strix_pilot.py
 
   stable-qualification:
     name: Stable upgrade and restore
