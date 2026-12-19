@@ -7,10 +7,10 @@ import { LoginView } from "./LoginView";
 
 const session: Session = { username: "tester", roles: ["Editor"], csrfToken: "synthetic", twoFactorEnabled: true };
 
-async function enterCredentials() {
+async function enterCredentials(password = "synthetic-password") {
   const user = userEvent.setup();
   await user.type(screen.getByLabelText("Benutzername"), "tester");
-  await user.type(screen.getByLabelText("Passwort"), "synthetic-password");
+  await user.type(screen.getByLabelText("Passwort"), password);
   return user;
 }
 
@@ -29,6 +29,17 @@ describe("LoginView authentication and recovery", () => {
     acknowledge(session);
     await waitFor(() => expect(onLogin).toHaveBeenCalledWith(session));
     expect(api.login).toHaveBeenCalledWith({ username: "tester", password: "synthetic-password", twoFactorCode: undefined });
+  });
+
+  it("submits a stored password that predates the new length check", async () => {
+    const login = vi.spyOn(api, "login").mockResolvedValue(session);
+    const onLogin = vi.fn();
+    const password = "😀".repeat(11);
+    render(<LoginView onLogin={onLogin} />);
+    const user = await enterCredentials(password);
+    await user.click(screen.getByRole("button", { name: "Anmelden" }));
+    expect(login).toHaveBeenCalledExactlyOnceWith({ username: "tester", password, twoFactorCode: undefined });
+    expect(onLogin).toHaveBeenCalledWith(session);
   });
 
   it("requests a fresh second factor and resets its challenge when the password changes", async () => {
@@ -110,6 +121,28 @@ describe("LoginView authentication and recovery", () => {
     expect(screen.getByText(/Passwort wurde geändert/)).toBeInTheDocument();
     expect(window.location.pathname).toBe("/");
     expect(reset).toHaveBeenLastCalledWith({ token: "synthetic-reset-token", newPassword: "new-synthetic-password" });
+  });
+
+  it("requires twelve Unicode code points when confirming a reset", async () => {
+    const token = "synthetic";
+    window.history.replaceState(null, "", "/password-reset?token=" + token);
+    const reset = vi.spyOn(api, "confirmPasswordReset").mockResolvedValue(undefined);
+    render(<LoginView onLogin={vi.fn()} />);
+    const user = userEvent.setup();
+    const password = screen.getByLabelText("Neues Passwort", { exact: true });
+    const repeat = screen.getByLabelText("Neues Passwort wiederholen");
+    const button = screen.getByRole("button", { name: "Passwort setzen" });
+    const shortPassword = "😀".repeat(11);
+    await user.type(password, shortPassword);
+    await user.type(repeat, shortPassword);
+    await user.click(button);
+    expect(screen.getByText(/mindestens 12 Zeichen/)).toBeInTheDocument();
+    expect(reset).not.toHaveBeenCalled();
+
+    await user.type(password, "é");
+    await user.type(repeat, "é");
+    await user.click(button);
+    expect(reset).toHaveBeenCalledExactlyOnceWith({ token, newPassword: shortPassword + "é" });
   });
 
   it("can leave an unused reset link without submitting it", async () => {

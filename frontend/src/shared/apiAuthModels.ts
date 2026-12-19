@@ -47,10 +47,7 @@ export type PasswordResetResult = {
   message: string;
 };
 
-export type PasswordResetConfirmRequest = {
-  token: string;
-  newPassword: string;
-};
+export type PasswordResetConfirmRequest = components["schemas"]["PasswordResetConfirmRequest"];
 
 export type ChangePasswordInput = {
   currentPassword: string;

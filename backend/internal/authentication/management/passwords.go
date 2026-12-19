@@ -23,7 +23,7 @@ func (input PasswordResetRequestInput) NormalizedEmail() (string, error) {
 }
 
 func (s *Service) ChangeOwnPassword(ctx context.Context, id, sessionToken string, input ChangePasswordInput) error {
-	if len(input.NewPassword) < 12 {
+	if !credentials.ValidNewPassword(input.NewPassword) {
 		return ErrUserValidation
 	}
 	account, err := s.store.ReadCredential(ctx, id)
@@ -69,7 +69,7 @@ func (s *Service) RequestPasswordReset(ctx context.Context, input PasswordResetR
 }
 func (s *Service) ResetPassword(ctx context.Context, input PasswordResetConfirmInput) error {
 	token := strings.TrimSpace(input.Token)
-	if token == "" || len(input.NewPassword) < 12 {
+	if token == "" || !credentials.ValidNewPassword(input.NewPassword) {
 		return ErrUserValidation
 	}
 	proof, err := s.store.ReadResetRequest(ctx, credentials.HashToken(token))

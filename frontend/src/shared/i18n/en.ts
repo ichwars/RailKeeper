@@ -96,6 +96,7 @@ export const enTranslations: Record<string, string> = {
     "auth.reset.title": "Reset password",
     "auth.reset.subtitle": "Set a new password. The email link is time-limited and can only be used once.",
     "auth.reset.token": "Reset token",
+    "auth.passwordTooShort": "The new password must be at least 12 characters.",
     "auth.reset.newPassword": "New password",
     "auth.reset.confirmPassword": "Repeat new password",
     "auth.reset.submit": "Set password",

@@ -14,11 +14,11 @@ describe("first administrator authorization", () => {
 
   const status = { setupRequired: true, cookieSecure: false };
 
-  function fillSetup() {
+  function fillSetup(password = "a secure password") {
     fireEvent.change(screen.getByLabelText("Benutzername"), { target: { value: "owner" } });
     fireEvent.change(screen.getByLabelText("E-Mail-Adresse"), { target: { value: "owner@example.test" } });
-    fireEvent.change(screen.getByLabelText("Passwort", { exact: true }), { target: { value: "a secure password" } });
-    fireEvent.change(screen.getByLabelText("Passwort wiederholen"), { target: { value: "a secure password" } });
+    fireEvent.change(screen.getByLabelText("Passwort", { exact: true }), { target: { value: password } });
+    fireEvent.change(screen.getByLabelText("Passwort wiederholen"), { target: { value: password } });
   }
 
   it("masks a pasted setup code and retains it when setup is rejected", async () => {
@@ -48,6 +48,23 @@ describe("first administrator authorization", () => {
     fillSetup();
     fireEvent.submit(container.querySelector("form")!);
     await waitFor(() => expect(complete).toHaveBeenCalledExactlyOnceWith("owner"));
+  });
+
+  it("requires twelve Unicode code points during setup", async () => {
+    const submit = vi.spyOn(api, "createAdmin").mockResolvedValue({ status: "created" });
+    const shortPassword = "😀".repeat(11);
+    render(<SetupView status={{ ...status, setupCodeRequired: false }} onComplete={vi.fn()} />);
+    const user = userEvent.setup();
+    const button = screen.getByRole("button", { name: "Admin erstellen" });
+    fillSetup(shortPassword);
+    await user.click(button);
+    expect(screen.getByText(/mindestens 12 Zeichen/)).toBeInTheDocument();
+    expect(submit).not.toHaveBeenCalled();
+
+    const password = shortPassword + "é";
+    fillSetup(password);
+    await user.click(button);
+    expect(submit).toHaveBeenCalledExactlyOnceWith({ username: "owner", email: "owner@example.test", password });
   });
 
   it("explains a cookie setting that would prevent this HTTP session", async () => {

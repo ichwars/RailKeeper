@@ -766,6 +766,7 @@ components:
         password:
           type: string
           minLength: 12
+          description: Minimum length counted in Unicode code points.
         email:
           type: string
           format: email
@@ -794,6 +795,17 @@ components:
         newPassword:
           type: string
           minLength: 12
+          description: Minimum length counted in Unicode code points.
+    PasswordResetConfirmRequest:
+      type: object
+      required: [token, newPassword]
+      properties:
+        token:
+          type: string
+        newPassword:
+          type: string
+          minLength: 12
+          description: Minimum length counted in Unicode code points.
     Session:
       type: object
       required: [username, roles, csrfToken, twoFactorEnabled]
@@ -905,8 +917,10 @@ components:
           minLength: 3
         password:
           type: string
-          minLength: 12
-          description: Required when creating a user. Omit or leave empty on update to keep the current password.
+          anyOf:
+            - minLength: 12
+            - const: ""
+          description: At least 12 Unicode code points for a new password. Omit or leave empty on update to keep the current password.
         roles:
           type: array
           minItems: 1
@@ -10851,6 +10865,12 @@ paths:
     post:
       tags: [Auth]
       summary: Confirm a password reset with a token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetConfirmRequest"
       responses:
         "204":
           description: Password changed

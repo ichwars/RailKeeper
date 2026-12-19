@@ -1,5 +1,6 @@
 import type { SettingsAuthController } from "./useSettingsAuth";
 import type { useI18n } from "../../shared/i18n";
+import { validNewPassword } from "../../shared/passwordValidation";
 
 export function userAccountValidation(
   userForm: SettingsAuthController["userForm"],
@@ -9,7 +10,7 @@ export function userAccountValidation(
 ) {
   const passwordTouched = userForm.password.length > 0 || userForm.confirmPassword.length > 0;
   const passwordRequired = !editingUser;
-  const userPasswordTooShort = (passwordRequired || passwordTouched) && userForm.password.length < 12;
+  const userPasswordTooShort = (passwordRequired || passwordTouched) && !validNewPassword(userForm.password);
   const userPasswordMismatch = passwordTouched && userForm.password !== userForm.confirmPassword;
   const userPasswordMessage = passwordTouched && userPasswordTooShort
     ? t("settings.users.passwordTooShort")
@@ -22,5 +23,5 @@ export function userAccountValidation(
     userForm.roles.length > 0 &&
     !userPasswordTooShort &&
     !userPasswordMismatch;
-  return { canSaveUser, userPasswordMessage, passwordRequired, passwordTouched };
+  return { canSaveUser, userPasswordMessage };
 }

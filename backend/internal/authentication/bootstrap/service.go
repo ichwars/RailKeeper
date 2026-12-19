@@ -25,7 +25,7 @@ func (s *Service) CreateAdmin(ctx context.Context, input CreateAdminInput) error
 func (s *Service) createAdmin(ctx context.Context, input CreateAdminInput, proof *setupCodeProof) error {
 	username := strings.TrimSpace(input.Username)
 	email := strings.TrimSpace(input.Email)
-	if len(username) < 3 || len(input.Password) < 12 || !management.ValidEmail(email) {
+	if len(username) < 3 || !credentials.ValidNewPassword(input.Password) || !management.ValidEmail(email) {
 		return ErrWeakSetup
 	}
 
