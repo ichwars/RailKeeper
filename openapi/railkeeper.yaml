@@ -10840,7 +10840,7 @@ paths:
       summary: Request a password reset email for a local account
       responses:
         "202":
-          description: Password reset request accepted. The reset link is not returned in the browser response.
+          description: Neutral acknowledgement for valid input. Account lookup, link issuance and delivery run in a bounded background queue.
         "400":
           description: Invalid request
           content:

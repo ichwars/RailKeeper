@@ -19,6 +19,9 @@ RailKeeper is intended for local-first and small self-hosted installations. This
   requests keep that link and send no further email. New requests remove expired and orphaned records,
   and unknown addresses create no reset record. The audit log retains the latest 1,000 password reset
   request events. Successful resets and other audit actions are outside that limit.
+- Password reset requests acknowledge valid input before waiting for account lookup, link issuance or
+  SMTP. One worker handles up to 32 queued requests with a 15-second deadline per job. Requests that
+  overflow the in-memory queue receive the same acknowledgement. Pending jobs are discarded on shutdown.
 - optional secure cookies via `RAILKEEPER_COOKIE_SECURE=true`
 - CSRF validation for API write requests
 - role enforcement with Admin, Editor, Viewer and Messe roles

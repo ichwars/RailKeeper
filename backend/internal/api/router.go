@@ -89,6 +89,7 @@ type App struct {
 	dataTransferService         *application.DataTransferService
 	settingsService             *application.SettingsService
 	passwordResetMailer         application.PasswordResetMailer
+	passwordResets              *passwordResetQueue
 	smtpSettingsService         *application.SMTPSettingsService
 	publicURL                   string
 	cookieSecure                bool
@@ -104,7 +105,17 @@ type App struct {
 	versionCheckCache           map[bool]cachedUpdateCheck
 }
 
-func NewRouter(config Config) http.Handler {
+type Router struct {
+	http.Handler
+	passwordResets *passwordResetQueue
+}
+
+// StopPasswordResets cancels delivery and joins the worker before storage is closed.
+func (r *Router) StopPasswordResets() {
+	r.passwordResets.stop()
+}
+
+func NewRouter(config Config) *Router {
 	info := buildinfo.Current()
 	if config.BuildInfo != nil {
 		info = *config.BuildInfo
@@ -187,11 +198,12 @@ func NewRouter(config Config) http.Handler {
 	if app.vehicleService != nil {
 		app.vehicleService.SetImageLocalizer(app.localizeVehicleImages)
 	}
+	app.passwordResets = newPasswordResetQueue(app.deliverPasswordReset)
 
 	mux := http.NewServeMux()
 
 	app.registerRoutes(mux)
 	mux.Handle("/", staticHandler(app.staticDir))
 
-	return securityHeaders(app.csrf(mux))
+	return &Router{Handler: securityHeaders(app.csrf(mux)), passwordResets: app.passwordResets}
 }
