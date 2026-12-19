@@ -28,12 +28,11 @@ func TestPasswordResetRequestStorageKeepsOneProofPerAccount(t *testing.T) {
 
 	original := request("admin@example.test")
 	other := request("viewer@example.test")
-	current := request("admin@example.test")
-	if original == "" || other == "" || current == "" || original == current {
+	if original == "" || other == "" {
 		t.Fatal("expected independently issued reset links")
 	}
-	if _, err := store.ReadResetRequest(t.Context(), credentials.HashToken(original)); !errors.Is(err, application.ErrPasswordResetInvalid) {
-		t.Fatalf("replaced proof was still readable: %v", err)
+	if duplicate := request("admin@example.test"); duplicate != "" {
+		t.Fatal("another proof was issued while the original was valid")
 	}
 
 	if _, err := db.ExecContext(t.Context(), `UPDATE password_reset_requests SET expires_at='2000-01-01T00:00:00Z' WHERE token_hash=?`, credentials.HashToken(other)); err != nil {
@@ -56,9 +55,12 @@ func TestPasswordResetRequestStorageKeepsOneProofPerAccount(t *testing.T) {
 		t.Fatalf("expired proof was retained: %v", err)
 	}
 	if err := auth.ResetPassword(t.Context(), application.PasswordResetConfirmInput{
-		Token: current, NewPassword: "replacement-password",
+		Token: original, NewPassword: "replacement-password",
 	}); err != nil {
-		t.Fatalf("latest valid reset link could not be used: %v", err)
+		t.Fatalf("original valid reset link could not be used: %v", err)
+	}
+	if next := request("admin@example.test"); next == "" || next == original {
+		t.Fatal("a consumed link prevented a new request")
 	}
 }
 

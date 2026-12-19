@@ -25,41 +25,49 @@ func (s *Store) FindResetUser(ctx context.Context, email string) (string, error)
 // Keep the newest request events while retaining completed resets and other audit actions.
 const passwordResetRequestAuditLimit = 1000
 
-func (s *Store) CreateResetRequest(ctx context.Context, request management.ResetRequest) error {
+func (s *Store) CreateResetRequest(ctx context.Context, request management.ResetRequest) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("begin password reset request: %w", err)
+		return false, fmt.Errorf("begin password reset request: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
 	now := s.now().UTC().Format(time.RFC3339)
 	if _, err := tx.ExecContext(ctx, `DELETE FROM password_reset_requests WHERE expires_at<=? OR user_id IS NULL`, now); err != nil {
-		return fmt.Errorf("remove expired or orphaned password reset requests: %w", err)
+		return false, fmt.Errorf("remove expired or orphaned password reset requests: %w", err)
 	}
+	issued := false
 	target := request.Email
 	if request.UserID != "" {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM password_reset_requests WHERE user_id=?`, request.UserID); err != nil {
-			return fmt.Errorf("replace previous password reset request: %w", err)
+		// The unique user_id index makes issuance conditional on there being no usable link.
+		result, err := tx.ExecContext(ctx, `INSERT INTO password_reset_requests
+ (id,user_id,email,token_hash,created_at,expires_at) VALUES(?,?,?,?,?,?)
+ ON CONFLICT(user_id) DO UPDATE SET id=excluded.id,email=excluded.email,token_hash=excluded.token_hash,
+ created_at=excluded.created_at,expires_at=excluded.expires_at,used_at=NULL,handled_at=NULL
+ WHERE used_at IS NOT NULL OR handled_at IS NOT NULL OR expires_at IS NULL OR COALESCE(token_hash,'')=''`,
+			randomID(), request.UserID, request.Email, nullableString(request.TokenHash), now, nullableString(request.ExpiresAt))
+		if err != nil {
+			return false, fmt.Errorf("create password reset request: %w", err)
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO password_reset_requests
- (id,user_id,email,token_hash,created_at,expires_at) VALUES(?,?,?,?,?,?)`,
-			randomID(), request.UserID, request.Email, nullableString(request.TokenHash), now, nullableString(request.ExpiresAt)); err != nil {
-			return fmt.Errorf("create password reset request: %w", err)
+		count, err := result.RowsAffected()
+		if err != nil {
+			return false, fmt.Errorf("read password reset issuance: %w", err)
 		}
+		issued = count == 1
 		target = request.UserID
 	}
 	if err := s.auditTx(ctx, tx, "", "PasswordResetRequested", "user", target, "{}"); err != nil {
-		return err
+		return false, err
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM audit_logs WHERE rowid IN (
  SELECT rowid FROM audit_logs WHERE action='PasswordResetRequested'
  ORDER BY rowid DESC LIMIT -1 OFFSET ?
 )`, passwordResetRequestAuditLimit); err != nil {
-		return fmt.Errorf("limit password reset request audit log: %w", err)
+		return false, fmt.Errorf("limit password reset request audit log: %w", err)
 	}
 	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("commit password reset request: %w", err)
+		return false, fmt.Errorf("commit password reset request: %w", err)
 	}
-	return nil
+	return issued, nil
 }
 func (s *Store) ReadResetRequest(ctx context.Context, hash string) (management.ResetProof, error) {
 	var proof management.ResetProof

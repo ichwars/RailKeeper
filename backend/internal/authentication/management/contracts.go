@@ -147,7 +147,7 @@ type Store interface {
 	ReadCredential(context.Context, string) (authentication.Account, error)
 	ChangePassword(context.Context, PasswordChange) error
 	FindResetUser(context.Context, string) (string, error)
-	CreateResetRequest(context.Context, ResetRequest) error
+	CreateResetRequest(context.Context, ResetRequest) (issued bool, err error)
 	ReadResetRequest(context.Context, string) (ResetProof, error)
 	CommitPasswordReset(context.Context, ResetCommit) error
 	SessionUser(context.Context, string) (string, string, error)

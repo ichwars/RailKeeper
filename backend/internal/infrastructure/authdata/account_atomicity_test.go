@@ -153,8 +153,8 @@ func TestStalePasswordProofCannotOverwriteConcurrentPasswordChange(t *testing.T)
 	}
 }
 
-func TestResetCommitRechecksExpiryTokenAndAdministrativeReplacement(t *testing.T) {
-	for _, mode := range []string{"expired", "replaced", "wrong-token"} {
+func TestResetCommitRechecksExpiryTokenAndReplacementAfterUse(t *testing.T) {
+	for _, mode := range []string{"expired", "reissued-after-use", "wrong-token"} {
 		t.Run(mode, func(t *testing.T) {
 			db, _, id := originDatabase(t)
 			now := time.Now().UTC()
@@ -170,12 +170,20 @@ func TestResetCommitRechecksExpiryTokenAndAdministrativeReplacement(t *testing.T
 			if err != nil {
 				t.Fatal(err)
 			}
+			expectedPassword := "very-secure-password"
 			switch mode {
 			case "expired":
 				now = now.Add(31 * time.Minute)
-			case "replaced":
-				if _, err := auth.RequestPasswordReset(t.Context(), application.PasswordResetRequestInput{Email: "admin@example.test"}); err != nil {
+			case "reissued-after-use":
+				expectedPassword = "synthetic-replacement-password"
+				if err := auth.ResetPassword(t.Context(), application.PasswordResetConfirmInput{
+					Token: request.ResetToken, NewPassword: expectedPassword,
+				}); err != nil {
 					t.Fatal(err)
+				}
+				next, err := auth.RequestPasswordReset(t.Context(), application.PasswordResetRequestInput{Email: "admin@example.test"})
+				if err != nil || next.ResetToken == "" || next.ResetToken == request.ResetToken {
+					t.Fatal("expected a new link after the original was used", err)
 				}
 			case "wrong-token":
 				hash = "incorrect-hash"
@@ -184,7 +192,7 @@ func TestResetCommitRechecksExpiryTokenAndAdministrativeReplacement(t *testing.T
 				t.Fatal("stale reset proof accepted", err)
 			}
 			account, err := store.ReadCredential(t.Context(), id)
-			if err != nil || !credentials.Verify("very-secure-password", account.PasswordHash) {
+			if err != nil || !credentials.Verify(expectedPassword, account.PasswordHash) {
 				t.Fatal("invalid reset changed password", err)
 			}
 		})

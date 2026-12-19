@@ -56,7 +56,8 @@ delivery for the production installation.
 4. Open the current link, choose a personal new password and verify sign-in afterwards.
 
 The request confirmation deliberately does not reveal whether an account exists.
-Only the newest open request remains valid; links expire after 30 minutes and are single-use.
+Links expire after 30 minutes and are single-use. While a link is valid, further requests for the
+same account keep the existing link and send no further email.
 Password reset does not remove an active two-factor requirement.
 
 ## 4. Narrow down errors
