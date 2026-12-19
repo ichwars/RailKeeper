@@ -45,7 +45,8 @@ func TestUnavailableAccountStorageNeverAcknowledgesReadsOrWrites(t *testing.T) {
 			return store.ChangePassword(ctx, management.PasswordChange{UserID: id})
 		},
 		"reset-request": func(ctx context.Context) error {
-			return store.CreateResetRequest(ctx, management.ResetRequest{UserID: id})
+			_, err := store.CreateResetRequest(ctx, management.ResetRequest{UserID: id})
+			return err
 		},
 		"reset-commit": func(ctx context.Context) error {
 			return store.CommitPasswordReset(ctx, management.ResetCommit{UserID: id})

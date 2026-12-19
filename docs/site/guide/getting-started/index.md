@@ -93,9 +93,9 @@ When SMTP is configured, RailKeeper sends the link by email. Without SMTP, reset
 returned to the browser nor written to server logs. Contact an administrator or operator if no
 message arrives.
 
-Only the newest open reset request remains valid. A reset link expires after 30 minutes and can be
-used once. Completing the reset revokes every existing session for that user, including sessions in
-other browsers.
+A reset link expires after 30 minutes and can be used once. While the link is valid, repeat requests
+keep it active and send no further email. Completing the reset revokes every existing session for
+that user, including sessions in other browsers.
 
 RailKeeper limits reset requests to five per client address within ten minutes and reset
 confirmations to ten within ten minutes.
@@ -109,7 +109,7 @@ confirmations to ten within ten minutes.
 | Sign-in reports invalid credentials | Check the username and password. RailKeeper deliberately uses the same error for an unknown account and a wrong password. |
 | RailKeeper asks for a two-factor code | The account has two-factor authentication enabled. Enter the current code from its authenticator. A wrong or expired code is reported as invalid credentials. |
 | No password-reset email arrives | Check the address and spam folder, then contact an administrator. SMTP may not be configured, and the confirmation displayed by the form does not confirm that the account exists. |
-| A reset link is invalid or expired | Request a new link. Earlier links become invalid when a newer request is created, after 30 minutes, or after first use. |
+| A reset link is invalid or expired | Use the current link if it is still valid. After it expires or has been used, request a new link. |
 | RailKeeper reports too many attempts | Stop submitting the form and wait for the applicable five-minute or ten-minute rate-limit window. |
 
 ## Security notes

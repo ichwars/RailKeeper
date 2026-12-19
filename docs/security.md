@@ -15,9 +15,10 @@ RailKeeper is intended for local-first and small self-hosted installations. This
 - SameSite cookies
 - current-user password change with automatic revocation of other sessions
 - admin password resets revoke the affected user's active sessions
-- public password reset keeps one reset record per account. New requests remove expired and orphaned
-  records, and unknown addresses create no reset record. The audit log retains the latest 1,000
-  password reset request events. Successful resets and other audit actions are outside that limit.
+- public password reset keeps one reset record per account. While an unused link is valid, repeat
+  requests keep that link and send no further email. New requests remove expired and orphaned records,
+  and unknown addresses create no reset record. The audit log retains the latest 1,000 password reset
+  request events. Successful resets and other audit actions are outside that limit.
 - optional secure cookies via `RAILKEEPER_COOKIE_SECURE=true`
 - CSRF validation for API write requests
 - role enforcement with Admin, Editor, Viewer and Messe roles

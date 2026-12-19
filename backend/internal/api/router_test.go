@@ -17,6 +17,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -92,6 +93,8 @@ func pngHeader(width, height uint32) []byte {
 }
 
 type capturePasswordResetMailer struct {
+	mu        sync.Mutex
+	calls     int
 	sent      bool
 	to        string
 	resetURL  string
@@ -99,6 +102,9 @@ type capturePasswordResetMailer struct {
 }
 
 func (m *capturePasswordResetMailer) SendPasswordReset(_ context.Context, toEmail, resetURL, expiresAt string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.calls++
 	m.sent = true
 	m.to = toEmail
 	m.resetURL = resetURL
@@ -470,6 +476,17 @@ func TestPasswordResetEndpointCompletesPasswordChange(t *testing.T) {
 		t.Fatalf("expected reset token URL, got %#v", resetResult)
 	}
 
+	repeat := httptest.NewRequest(http.MethodPost, "/api/v1/auth/password-reset", strings.NewReader(`{"email":" ADMIN@example.test "}`))
+	repeat.RemoteAddr = "192.0.2.3:12345"
+	repeatResponse := httptest.NewRecorder()
+	router.ServeHTTP(repeatResponse, repeat)
+	if repeatResponse.Code != http.StatusAccepted || !bytes.Equal(unknownResponse.Body.Bytes(), repeatResponse.Body.Bytes()) {
+		t.Fatal("public reset response changed when a link was already active")
+	}
+	if mailer.calls != 1 {
+		t.Fatal("repeat request attempted to send another email")
+	}
+
 	confirmBody := bytes.NewBufferString(`{"token":"` + token + `","newPassword":"new-secure-password"}`)
 	confirmRequest := httptest.NewRequest(http.MethodPost, "/api/v1/auth/password-reset/confirm", confirmBody)
 	confirmResponse := httptest.NewRecorder()
@@ -491,17 +508,6 @@ func TestPasswordResetEndpointCompletesPasswordChange(t *testing.T) {
 }
 
 func TestPasswordResetEmailRequiresHTTPSPublicURL(t *testing.T) {
-	db := testRouterDB(t)
-	setup := application.NewSetupService(db)
-	auth := application.NewAuthService(db)
-	if err := setup.CreateAdmin(t.Context(), application.CreateAdminInput{
-		Username: "admin",
-		Email:    "admin@example.test",
-		Password: "very-secure-password",
-	}); err != nil {
-		t.Fatal(err)
-	}
-
 	for _, tc := range []struct {
 		name, publicURL string
 	}{
@@ -510,9 +516,18 @@ func TestPasswordResetEmailRequiresHTTPSPublicURL(t *testing.T) {
 		{name: "local HTTP", publicURL: "http://localhost:8080"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			db := testRouterDB(t)
+			setup := application.NewSetupService(db)
+			if err := setup.CreateAdmin(t.Context(), application.CreateAdminInput{
+				Username: "admin",
+				Email:    "admin@example.test",
+				Password: "very-secure-password",
+			}); err != nil {
+				t.Fatal(err)
+			}
 			mailer := &capturePasswordResetMailer{}
 			router := NewRouter(Config{
-				SetupService: setup, AuthService: auth, PasswordResetMailer: mailer, PublicURL: tc.publicURL,
+				SetupService: setup, AuthService: application.NewAuthService(db), PasswordResetMailer: mailer, PublicURL: tc.publicURL,
 			})
 			request := httptest.NewRequest(
 				http.MethodPost,

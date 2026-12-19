@@ -46,10 +46,16 @@ func (s *Service) RequestPasswordReset(ctx context.Context, input PasswordResetR
 		record.TokenHash = credentials.HashToken(token)
 		record.ExpiresAt = s.now().UTC().Add(passwordResetTTL).Format(time.RFC3339)
 	}
-	if err := s.store.CreateResetRequest(ctx, record); err != nil {
+	issued, err := s.store.CreateResetRequest(ctx, record)
+	if err != nil {
 		return nil, err
 	}
-	return &PasswordResetRequestResult{Status: "ready", Message: "Wenn die E-Mail-Adresse bekannt ist, wurde ein Passwort-Reset-Link versendet.", ResetToken: token, ExpiresAt: record.ExpiresAt}, nil
+	result := &PasswordResetRequestResult{Status: "ready", Message: "Wenn die E-Mail-Adresse bekannt ist, wurde ein Passwort-Reset-Link versendet."}
+	if issued {
+		result.ResetToken = token
+		result.ExpiresAt = record.ExpiresAt
+	}
+	return result, nil
 }
 func (s *Service) ResetPassword(ctx context.Context, input PasswordResetConfirmInput) error {
 	token := strings.TrimSpace(input.Token)

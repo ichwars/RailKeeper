@@ -97,9 +97,9 @@ Bei eingerichtetem SMTP-Versand sendet RailKeeper den Link per E-Mail. Ohne SMTP
 weder an den Browser zurückgegeben noch ins Serverprotokoll geschrieben. Wende dich an einen
 Administrator oder Betreiber, wenn keine Nachricht ankommt.
 
-Nur die neueste offene Reset-Anfrage bleibt gültig. Ein Wiederherstellungslink läuft nach 30
-Minuten ab und kann einmal verwendet werden. Der erfolgreiche Reset widerruft alle bestehenden
-Sitzungen dieses Benutzers, auch in anderen Browsern.
+Ein Wiederherstellungslink läuft nach 30 Minuten ab und kann einmal verwendet werden. Solange er
+gültig ist, bleibt er bei weiteren Anfragen aktiv und RailKeeper verschickt keine weitere E-Mail.
+Der erfolgreiche Reset widerruft alle bestehenden Sitzungen dieses Benutzers, auch in anderen Browsern.
 
 RailKeeper begrenzt Reset-Anfragen auf fünf pro Client-Adresse innerhalb von zehn Minuten und
 Reset-Bestätigungen auf zehn innerhalb von zehn Minuten.
@@ -113,7 +113,7 @@ Reset-Bestätigungen auf zehn innerhalb von zehn Minuten.
 | Die Anmeldung meldet ungültige Zugangsdaten | Prüfe Benutzername und Passwort. RailKeeper verwendet für ein unbekanntes Konto und ein falsches Passwort absichtlich dieselbe Meldung. |
 | RailKeeper verlangt einen Zwei-Faktor-Code | Für das Konto ist Zwei-Faktor-Authentifizierung aktiviert. Gib den aktuellen Code aus der Authenticator-App ein. Ein falscher oder abgelaufener Code wird als ungültige Zugangsdaten gemeldet. |
 | Es kommt keine E-Mail zur Passwort-Wiederherstellung an | Prüfe Adresse und Spam-Ordner und wende dich danach an einen Administrator. SMTP ist möglicherweise nicht eingerichtet, und die im Formular angezeigte Bestätigung bestätigt nicht, dass das Konto existiert. |
-| Ein Reset-Link ist ungültig oder abgelaufen | Fordere einen neuen Link an. Frühere Links werden durch eine neuere Anfrage, nach 30 Minuten oder nach der ersten Verwendung ungültig. |
+| Ein Reset-Link ist ungültig oder abgelaufen | Verwende den aktuellen Link, solange er gültig ist. Nach Ablauf oder Verwendung kannst du einen neuen Link anfordern. |
 | RailKeeper meldet zu viele Versuche | Sende das Formular nicht weiter ab und warte das zutreffende fünf- oder zehnminütige Begrenzungsfenster ab. |
 
 ## Sicherheitshinweise

@@ -60,10 +60,10 @@ func (p *memoryPort) RecordAudit(_ context.Context, _, action, _, _, _ string) e
 func (p *memoryPort) FindResetUser(context.Context, string) (string, error) {
 	return p.account.ID, p.err
 }
-func (p *memoryPort) CreateResetRequest(_ context.Context, r ResetRequest) error {
+func (p *memoryPort) CreateResetRequest(_ context.Context, r ResetRequest) (bool, error) {
 	p.calls++
 	p.request = r
-	return p.err
+	return r.UserID != "" && p.err == nil, p.err
 }
 func (p *memoryPort) ReadResetRequest(context.Context, string) (ResetProof, error) {
 	return p.proof, p.err

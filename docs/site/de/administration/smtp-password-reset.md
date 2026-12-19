@@ -56,7 +56,8 @@ Produktivbetrieb sind Verschlüsselung, Anmeldung und die Zustellung beim eigene
 4. Öffne den aktuellen Link, wähle ein eigenes neues Passwort und prüfe danach die Anmeldung.
 
 Die Anforderungsbestätigung verrät absichtlich nicht, ob ein Konto zu der Adresse existiert.
-Nur die neueste offene Anforderung gilt; Links laufen nach 30 Minuten ab und sind nur einmal verwendbar.
+Links laufen nach 30 Minuten ab und sind nur einmal verwendbar. Solange ein Link gültig ist, bleibt er
+bei weiteren Anfragen für dasselbe Konto gültig und RailKeeper verschickt keine weitere E-Mail.
 Ein Passwort-Reset hebt eine aktive Zwei-Faktor-Pflicht nicht auf.
 
 ## 4. Fehler eingrenzen
