@@ -41,6 +41,7 @@ func TestPasswordResetLimitsConcurrentEmailByAccountUntilExpiry(t *testing.T) {
 	}
 	unknown := send(1, `{"email":"unknown@example.test"}`)
 	assertStatus(t, unknown, http.StatusAccepted)
+	waitForPasswordResetIdle(t, router)
 	if mailer.calls != 0 {
 		t.Fatal("an unknown account triggered reset email")
 	}
@@ -64,6 +65,7 @@ func TestPasswordResetLimitsConcurrentEmailByAccountUntilExpiry(t *testing.T) {
 			t.Fatal("account state changed the public reset response")
 		}
 	}
+	waitForPasswordResetIdle(t, router)
 	if mailer.calls != 1 {
 		t.Fatalf("concurrent requests sent %d reset emails, want 1", mailer.calls)
 	}
@@ -74,11 +76,13 @@ func TestPasswordResetLimitsConcurrentEmailByAccountUntilExpiry(t *testing.T) {
 	}
 	now = expires.Add(-time.Second)
 	assertStatus(t, send(20, body), http.StatusAccepted)
+	waitForPasswordResetIdle(t, router)
 	if mailer.calls != 1 {
 		t.Fatal("request just before expiry sent another reset email")
 	}
 	now = expires
 	assertStatus(t, send(21, body), http.StatusAccepted)
+	waitForPasswordResetIdle(t, router)
 	if mailer.calls != 2 || mailer.resetURL == firstURL {
 		t.Fatal("request at expiry did not send a new reset link")
 	}

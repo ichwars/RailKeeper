@@ -12,6 +12,16 @@ import (
 
 const passwordResetTTL = 30 * time.Minute
 
+const PasswordResetAcknowledgement = "Die Anfrage wurde entgegengenommen. Falls ein Rücksetzlink ausgestellt wird, erhältst du ihn per E-Mail."
+
+func (input PasswordResetRequestInput) NormalizedEmail() (string, error) {
+	email := strings.TrimSpace(strings.ToLower(input.Email))
+	if !ValidEmail(email) {
+		return "", ErrUserValidation
+	}
+	return email, nil
+}
+
 func (s *Service) ChangeOwnPassword(ctx context.Context, id, sessionToken string, input ChangePasswordInput) error {
 	if len(input.NewPassword) < 12 {
 		return ErrUserValidation
@@ -31,9 +41,9 @@ func (s *Service) ChangeOwnPassword(ctx context.Context, id, sessionToken string
 	return s.store.ChangePassword(ctx, PasswordChange{UserID: id, SessionTokenHash: credentials.HashToken(sessionToken), ExpectedHash: account.PasswordHash, NextHash: hash})
 }
 func (s *Service) RequestPasswordReset(ctx context.Context, input PasswordResetRequestInput) (*PasswordResetRequestResult, error) {
-	email := strings.TrimSpace(strings.ToLower(input.Email))
-	if !ValidEmail(email) {
-		return nil, ErrUserValidation
+	email, err := input.NormalizedEmail()
+	if err != nil {
+		return nil, err
 	}
 	id, err := s.store.FindResetUser(ctx, email)
 	if err != nil {
@@ -50,7 +60,7 @@ func (s *Service) RequestPasswordReset(ctx context.Context, input PasswordResetR
 	if err != nil {
 		return nil, err
 	}
-	result := &PasswordResetRequestResult{Status: "ready", Message: "Wenn die E-Mail-Adresse bekannt ist, wurde ein Passwort-Reset-Link versendet."}
+	result := &PasswordResetRequestResult{Status: "ready", Message: PasswordResetAcknowledgement}
 	if issued {
 		result.ResetToken = token
 		result.ExpiresAt = record.ExpiresAt

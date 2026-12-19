@@ -345,6 +345,7 @@ func buildApplicationHandler(
 		},
 	})
 	return handler, func() {
+		handler.StopPasswordResets()
 		stopExportCleanup()
 		ecosService.StopLiveAndWait()
 	}, nil

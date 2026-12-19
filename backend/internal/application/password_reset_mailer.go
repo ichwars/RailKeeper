@@ -139,14 +139,23 @@ func canonicalMailbox(value string) (string, error) {
 }
 
 func sendSMTP(ctx context.Context, config SMTPPasswordResetMailConfig, toEmail string, message []byte) error {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
 	addr := net.JoinHostPort(config.Host, config.Port)
 	dialer := &net.Dialer{Timeout: 10 * time.Second}
-	conn, err := dialer.DialContext(ctx, "tcp", addr)
+	rawConn, err := dialer.DialContext(ctx, "tcp", addr)
 	if err != nil {
 		return fmt.Errorf("dial smtp: %w", err)
 	}
-	defer func() { _ = conn.Close() }()
+	defer func() { _ = rawConn.Close() }()
+	deadline, _ := ctx.Deadline()
+	if err := rawConn.SetDeadline(deadline); err != nil {
+		return fmt.Errorf("set smtp deadline: %w", err)
+	}
+	stop := context.AfterFunc(ctx, func() { _ = rawConn.Close() })
+	defer stop()
 
+	conn := rawConn
 	tlsConfig := &tls.Config{ServerName: config.Host, MinVersion: tls.VersionTLS12}
 	if config.TLSMode == "implicit" {
 		conn = tls.Client(conn, tlsConfig)

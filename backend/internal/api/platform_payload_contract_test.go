@@ -66,11 +66,13 @@ func TestAuthenticationHTTPFailuresRemainRecoverableWithoutAcknowledgingWrites(t
 	}{
 		{"POST", "/api/v1/auth/login", map[string]string{"username": "Admin", "password": "synthetic-contract-password"}, "login_failed"},
 		{"GET", "/api/v1/auth/session", nil, "session_failed"},
-		{"POST", "/api/v1/auth/password-reset", map[string]string{"email": "Admin@example.test"}, "password_reset_failed"},
 		{"POST", "/api/v1/auth/password-reset/confirm", map[string]string{"token": strings.Repeat("a", 64), "newPassword": "long-enough-synthetic-password"}, "password_reset_failed"},
 	} {
 		assertProblem(t, f.call(t, c.method, c.path, c.body), 500, c.code)
 	}
+	response := f.call(t, "POST", "/api/v1/auth/password-reset", map[string]string{"email": "Admin@example.test"})
+	assertStatus(t, response, http.StatusAccepted)
+	waitForPasswordResetIdle(t, f.router.(*Router))
 }
 
 func TestRemoteAccessoryImagePayloadContractsAreBoundedAndKeepBytes(t *testing.T) {

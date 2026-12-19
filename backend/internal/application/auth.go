@@ -70,6 +70,8 @@ type PasswordResetRequestResult = management.PasswordResetRequestResult
 
 type PasswordResetConfirmInput = management.PasswordResetConfirmInput
 
+const PasswordResetAcknowledgement = management.PasswordResetAcknowledgement
+
 type LoginResult struct {
 	SessionToken    string
 	CSRFToken       string

@@ -66,6 +66,7 @@ func TestPasswordResetDoesNotLogBearerToken(t *testing.T) {
 	if response.Code != http.StatusAccepted {
 		t.Fatalf("expected status 202, got %d: %s", response.Code, response.Body.String())
 	}
+	waitForPasswordResetIdle(t, router)
 	if strings.Contains(logs.String(), "reset_url") || strings.Contains(logs.String(), "token=") {
 		t.Fatalf("password reset bearer token leaked to logs: %s", logs.String())
 	}
@@ -442,12 +443,14 @@ func TestPasswordResetEndpointCompletesPasswordChange(t *testing.T) {
 		bytes.NewBufferString(`{"email":"unknown@example.test"}`))
 	unknownResponse := httptest.NewRecorder()
 	router.ServeHTTP(unknownResponse, unknownRequest)
+	waitForPasswordResetIdle(t, router)
 	if unknownResponse.Code != http.StatusAccepted || mailer.to != "" {
 		t.Fatal("unknown address did not receive a neutral acknowledgement or attempted delivery")
 	}
 
 	resetResponse := httptest.NewRecorder()
 	router.ServeHTTP(resetResponse, resetRequest)
+	waitForPasswordResetIdle(t, router)
 	if resetResponse.Code != http.StatusAccepted {
 		t.Fatalf("expected reset request success, got %d: %s", resetResponse.Code, resetResponse.Body.String())
 	}
@@ -480,6 +483,7 @@ func TestPasswordResetEndpointCompletesPasswordChange(t *testing.T) {
 	repeat.RemoteAddr = "192.0.2.3:12345"
 	repeatResponse := httptest.NewRecorder()
 	router.ServeHTTP(repeatResponse, repeat)
+	waitForPasswordResetIdle(t, router)
 	if repeatResponse.Code != http.StatusAccepted || !bytes.Equal(unknownResponse.Body.Bytes(), repeatResponse.Body.Bytes()) {
 		t.Fatal("public reset response changed when a link was already active")
 	}
@@ -538,6 +542,7 @@ func TestPasswordResetEmailRequiresHTTPSPublicURL(t *testing.T) {
 			request.Header.Set("X-Forwarded-Proto", "https")
 			response := httptest.NewRecorder()
 			router.ServeHTTP(response, request)
+			waitForPasswordResetIdle(t, router)
 
 			if response.Code != http.StatusAccepted {
 				t.Fatalf("expected generic reset response, got %d: %s", response.Code, response.Body.String())

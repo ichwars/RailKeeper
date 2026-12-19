@@ -137,42 +137,14 @@ func (a *App) requestPasswordReset(w http.ResponseWriter, r *http.Request) {
 	if !decodeBoundedJSON(w, r, &input) {
 		return
 	}
-	result, err := a.authService.RequestPasswordReset(r.Context(), input)
-	if err != nil {
-		if errors.Is(err, application.ErrUserValidation) {
-			respondProblem(w, http.StatusBadRequest, "invalid_email", "Bitte eine g?ltige E-Mail-Adresse angeben.")
-			return
-		}
-		a.logger.Error("password reset request failed", "error", err)
-		respondProblem(w, http.StatusInternalServerError, "password_reset_failed", "Passwort-Zurücksetzung konnte nicht vorbereitet werden.")
+	if _, err := input.NormalizedEmail(); err != nil {
+		respondProblem(w, http.StatusBadRequest, "invalid_email", "Bitte eine gültige E-Mail-Adresse angeben.")
 		return
 	}
-	if result.ResetToken != "" {
-		mailer := a.passwordResetMailer
-		mailerBaseURL := a.publicURL
-		if a.smtpSettingsService != nil {
-			settingsMailer, publicURL, err := a.smtpSettingsService.EffectiveMailer(r.Context())
-			if err != nil {
-				a.logger.Error("smtp settings invalid", "error", err)
-			} else if settingsMailer != nil {
-				mailer = settingsMailer
-				mailerBaseURL = publicURL
-			}
-		}
-		if mailer != nil {
-			resetURL, err := application.PasswordResetURL(result.ResetToken, mailerBaseURL)
-			if err != nil {
-				a.logger.Error("password reset email disabled because public URL is invalid", "error", err)
-			} else if err := mailer.SendPasswordReset(r.Context(), input.Email, resetURL, result.ExpiresAt); err != nil {
-				a.logger.Error("password reset email failed", "error", err)
-			}
-		} else {
-			a.logger.Warn("password reset email disabled; reset request was not delivered")
-		}
-	}
-	result.ResetToken = ""
-	result.ResetURL = ""
-	respondJSON(w, http.StatusAccepted, result)
+	a.passwordResets.enqueue(input)
+	respondJSON(w, http.StatusAccepted, application.PasswordResetRequestResult{
+		Status: "ready", Message: application.PasswordResetAcknowledgement,
+	})
 }
 
 func (a *App) confirmPasswordReset(w http.ResponseWriter, r *http.Request) {
