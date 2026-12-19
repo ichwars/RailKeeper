@@ -90,6 +90,6 @@ pnpm-debug.log*
 *.pem
 *.key
 
-# Private Strix pilot findings, credentials and disposable source snapshots
+# Private artifacts from past security tests
 /strix_runs/
 /.strix-pilot/
