@@ -9,6 +9,7 @@ RailKeeper is intended for local-first and small self-hosted installations. This
 - no default credentials
 - first-run setup gate
 - Argon2id password hashing
+- new passwords require at least 12 Unicode code points. Existing passwords are verified as stored.
 - random session and CSRF tokens
 - session token hashes stored in SQLite
 - HTTP-only session cookie

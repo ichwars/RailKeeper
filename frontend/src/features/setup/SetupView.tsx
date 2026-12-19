@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import { api, ApiError } from "../../shared/api";
 import type { SetupStatus } from "../../shared/apiAuthModels";
 import { useI18n } from "../../shared/i18n";
+import { validNewPassword } from "../../shared/passwordValidation";
 
 export function SetupView({ status, onComplete }: { status: SetupStatus; onComplete: (username: string) => void }) {
   const [username, setUsername] = useState("");
@@ -19,6 +20,10 @@ export function SetupView({ status, onComplete }: { status: SetupStatus; onCompl
     event.preventDefault();
     setMessage("");
 
+    if (!validNewPassword(password)) {
+      setMessage(t("auth.passwordTooShort"));
+      return;
+    }
     if (password !== passwordRepeat) {
       setMessage(t("setup.passwordMismatch"));
       return;
@@ -89,7 +94,6 @@ export function SetupView({ status, onComplete }: { status: SetupStatus; onCompl
             <input
               type="password"
               value={password}
-              minLength={12}
               autoComplete="new-password"
               onChange={(event) => setPassword(event.target.value)}
               required
@@ -101,7 +105,6 @@ export function SetupView({ status, onComplete }: { status: SetupStatus; onCompl
             <input
               type="password"
               value={passwordRepeat}
-              minLength={12}
               autoComplete="new-password"
               onChange={(event) => setPasswordRepeat(event.target.value)}
               required

@@ -11,7 +11,7 @@ import (
 func prepareUser(username, email, password string, roles []string, create bool) (UserMutation, error) {
 	mutation := UserMutation{Username: strings.TrimSpace(username), Email: strings.TrimSpace(email), Roles: CleanRoleNames(roles)}
 	if len(mutation.Username) < 3 || len(mutation.Roles) == 0 || (mutation.Email != "" && !ValidEmail(mutation.Email)) ||
-		((create || password != "") && len(password) < 12) {
+		((create || password != "") && !credentials.ValidNewPassword(password)) {
 		return UserMutation{}, ErrUserValidation
 	}
 	if password != "" {

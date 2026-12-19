@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api, ApiError, Session } from "../../shared/api";
 import { useI18n } from "../../shared/i18n";
+import { validNewPassword } from "../../shared/passwordValidation";
 
 const initialResetToken = () => {
   if (typeof window === "undefined") {
@@ -74,6 +75,11 @@ export function LoginView({ onLogin }: { onLogin: (session: Session) => void }) 
       setSaving(false);
       return;
     }
+    if (!validNewPassword(resetPassword)) {
+      setMessage(t("auth.passwordTooShort"));
+      setSaving(false);
+      return;
+    }
     if (resetPassword !== resetPasswordRepeat) {
       setMessage(t("auth.reset.mismatch"));
       setSaving(false);
@@ -109,7 +115,6 @@ export function LoginView({ onLogin }: { onLogin: (session: Session) => void }) 
                 value={resetPassword}
                 autoComplete="new-password"
                 onChange={(event) => setResetPassword(event.target.value)}
-                minLength={12}
                 required
               />
             </label>
@@ -121,7 +126,6 @@ export function LoginView({ onLogin }: { onLogin: (session: Session) => void }) 
                 value={resetPasswordRepeat}
                 autoComplete="new-password"
                 onChange={(event) => setResetPasswordRepeat(event.target.value)}
-                minLength={12}
                 required
               />
             </label>

@@ -3,6 +3,7 @@ import {
   api, type AuditLogEntry, type Role, type Session, type SessionRecord, type UserAccount
 } from "../../shared/api";
 import { useI18n } from "../../shared/i18n";
+import { validNewPassword } from "../../shared/passwordValidation";
 import {
   emptyPasswordForm, emptyUserForm, type PasswordFormState, type UserFormState,
   type SettingsTab, type SettingsConfirmDialog
@@ -100,7 +101,7 @@ export function useSettingsAuth({ username, activeSettingsTab, requestConfirmati
   const changePassword = (event: FormEvent) => {
     event.preventDefault();
     setPasswordMessage("");
-    if (passwordForm.newPassword.length < 12) {
+    if (!validNewPassword(passwordForm.newPassword)) {
       setPasswordMessage(t("settings.password.error.tooShort"));
       return;
     }
@@ -157,7 +158,7 @@ export function useSettingsAuth({ username, activeSettingsTab, requestConfirmati
     setAuthMessage("");
 
     const passwordTouched = userForm.password.length > 0 || userForm.confirmPassword.length > 0;
-    if ((!editingUser || passwordTouched) && userForm.password.length < 12) {
+    if ((!editingUser || passwordTouched) && !validNewPassword(userForm.password)) {
       setUserSaving(false);
       setAuthMessage(t("settings.users.passwordTooShort"));
       return;

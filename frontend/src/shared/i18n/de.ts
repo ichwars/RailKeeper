@@ -96,6 +96,7 @@ export const deTranslations: Record<string, string> = {
     "auth.reset.title": "Passwort zurücksetzen",
     "auth.reset.subtitle": "Lege ein neues Passwort fest. Der Link aus der E-Mail ist zeitlich begrenzt und nur einmal nutzbar.",
     "auth.reset.token": "Reset-Token",
+    "auth.passwordTooShort": "Das neue Passwort muss mindestens 12 Zeichen lang sein.",
     "auth.reset.newPassword": "Neues Passwort",
     "auth.reset.confirmPassword": "Neues Passwort wiederholen",
     "auth.reset.submit": "Passwort setzen",

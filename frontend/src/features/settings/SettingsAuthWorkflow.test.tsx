@@ -56,15 +56,44 @@ describe("Authentication settings with the real controller", () => {
     const dialog = within(screen.getByRole("dialog", { name: "Benutzer anlegen" }));
     await user.type(dialog.getByLabelText("Benutzername"), "new-user");
     await user.type(dialog.getByLabelText("E-Mail-Adresse"), "new@example.invalid");
-    await user.type(dialog.getByLabelText("Passwort", { exact: true }), "synthetic-password");
+    const shortPassword = "😀".repeat(11);
+    const password = dialog.getByLabelText("Passwort", { exact: true });
+    const repeat = dialog.getByLabelText("Passwort wiederholen");
+    await user.type(password, shortPassword);
     expect(dialog.getByRole("button", { name: "Speichern" })).toBeDisabled();
-    await user.type(dialog.getByLabelText("Passwort wiederholen"), "synthetic-password");
+    await user.type(repeat, shortPassword);
     await user.click(dialog.getByRole("checkbox", { name: "Viewer" }));
     expect(dialog.getByRole("button", { name: "Speichern" })).toBeDisabled();
     await user.click(dialog.getByRole("checkbox", { name: "Messe" }));
+    expect(dialog.getByRole("button", { name: "Speichern" })).toBeDisabled();
+    expect(dialog.getByText(/mindestens 12 Zeichen/)).toBeInTheDocument();
     expect(create).not.toHaveBeenCalled();
+    await user.type(password, "é");
+    await user.type(repeat, "é");
     await user.click(dialog.getByRole("button", { name: "Speichern" }));
-    await waitFor(() => expect(create).toHaveBeenCalledWith({ username: "new-user", email: "new@example.invalid", password: "synthetic-password", roles: ["Messe"] }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith({ username: "new-user", email: "new@example.invalid", password: shortPassword + "é", roles: ["Messe"] }));
+  });
+
+  it("requires twelve Unicode code points for password changes", async () => {
+    const change = vi.spyOn(api, "changePassword").mockResolvedValue(undefined);
+    vi.mocked(api.session).mockResolvedValue({ username: "operator", roles: ["Viewer"], csrfToken: "synthetic", twoFactorEnabled: false });
+    render(<Workspace />);
+    const user = userEvent.setup();
+    const currentPassword = "😀".repeat(11);
+    const password = await screen.findByLabelText("Neues Passwort", { exact: true });
+    const repeat = screen.getByLabelText("Neues Passwort wiederholen");
+    const button = screen.getByRole("button", { name: "Passwort speichern" });
+    await user.type(screen.getByLabelText("Aktuelles Passwort"), currentPassword);
+    await user.type(password, currentPassword);
+    await user.type(repeat, currentPassword);
+    await user.click(button);
+    expect(screen.getByText(/mindestens 12 Zeichen/)).toBeInTheDocument();
+    expect(change).not.toHaveBeenCalled();
+
+    await user.type(password, "é");
+    await user.type(repeat, "é");
+    await user.click(button);
+    expect(change).toHaveBeenCalledExactlyOnceWith({ currentPassword, newPassword: currentPassword + "é" });
   });
 
   it("clears a cancelled account draft before another create dialog", async () => {

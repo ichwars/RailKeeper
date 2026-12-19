@@ -80,7 +80,7 @@ export function SettingsAuthTab({ controller }: { controller: SettingsAuthContro
   const currentRoles = currentSession?.roles || [];
   const userCountLabel = t("settings.users.count", { count: users.length });
   const twoFactorEnabled = Boolean(twoFactorStatus?.enabled || currentSession?.twoFactorEnabled);
-  const { canSaveUser, userPasswordMessage, passwordRequired, passwordTouched } =
+  const { canSaveUser, userPasswordMessage } =
     userAccountValidation(userForm, editingUser, userSaving, t);
 
   const openUserCreateDialog = () => {
@@ -264,7 +264,6 @@ export function SettingsAuthTab({ controller }: { controller: SettingsAuthContro
                       value={passwordForm.newPassword}
                       onChange={(event) => setPasswordForm((current) => ({ ...current, newPassword: event.target.value }))}
                       autoComplete="new-password"
-                      minLength={12}
                     />
                   </label>
                   <label>
@@ -274,7 +273,6 @@ export function SettingsAuthTab({ controller }: { controller: SettingsAuthContro
                       value={passwordForm.confirmPassword}
                       onChange={(event) => setPasswordForm((current) => ({ ...current, confirmPassword: event.target.value }))}
                       autoComplete="new-password"
-                      minLength={12}
                     />
                   </label>
                 </div>
@@ -339,7 +337,6 @@ export function SettingsAuthTab({ controller }: { controller: SettingsAuthContro
                       onChange={(event) => setUserForm((current) => ({ ...current, password: event.target.value }))}
                       placeholder={editingUser ? t("settings.users.passwordPlaceholderEdit") : t("settings.users.passwordPlaceholderNew")}
                       autoComplete="new-password"
-                      minLength={passwordRequired || passwordTouched ? 12 : undefined}
                     />
                   </label>
                   <label>
@@ -350,7 +347,6 @@ export function SettingsAuthTab({ controller }: { controller: SettingsAuthContro
                       onChange={(event) => setUserForm((current) => ({ ...current, confirmPassword: event.target.value }))}
                       placeholder={editingUser ? t("settings.users.passwordPlaceholderEdit") : t("settings.users.passwordPlaceholderNew")}
                       autoComplete="new-password"
-                      minLength={passwordRequired || passwordTouched ? 12 : undefined}
                     />
                   </label>
                   <div className="role-select-grid" aria-label={t("settings.users.roles")}>

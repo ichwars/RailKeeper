@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -33,6 +34,11 @@ var dummy = derive("RailKeeper-unknown-user", []byte("RailKeeper-dummy!"), polic
 
 // DummyHash has the current verification cost, but is never stored as an account credential.
 func DummyHash() string { return dummy }
+
+// ValidNewPassword checks the length of a new password in Unicode code points.
+func ValidNewPassword(password string) bool {
+	return utf8.ValidString(password) && utf8.RuneCountInString(password) >= 12
+}
 
 func Hash(password string) (string, error) { return generate(password, policy, 32) }
 
