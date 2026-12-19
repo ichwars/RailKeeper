@@ -108,6 +108,25 @@ describe("Exhibition reference workspace", () => {
     expect(html).not.toContain('src="data:image/png;base64,YWN0aXZl"');
   });
 
+  it("lets a Messe account select an active catalog symbol in the exhibition entry picker", async () => {
+    const user = userEvent.setup();
+    const catalogSymbol = { ...lightSymbol, id: "custom-signal", key: "custom-signal", label: "Katalogsignal" };
+    vi.spyOn(api, "exhibitionLists").mockResolvedValue([list]);
+    vi.spyOn(api, "exhibitionWorkspace").mockResolvedValue(workspace);
+    const masterData = vi.spyOn(api, "masterData").mockResolvedValue([catalogSymbol]);
+    render(<ExhibitionView roles={["Messe"]} />);
+
+    await user.click(await screen.findByRole("button", { name: "BR 103 113-7 bearbeiten" }));
+    const dialog = within(screen.getByRole("dialog", { name: "Eintrag bearbeiten" }));
+    await user.click(dialog.getByRole("tab", { name: /Funktionstasten/ }));
+    const picker = dialog.getByLabelText("F0 Symbol");
+    await user.click(picker);
+    await user.click(dialog.getByRole("button", { name: "Katalogsignal" }));
+
+    expect(picker).toHaveTextContent("Katalogsignal");
+    expect(masterData).toHaveBeenCalledWith("symbols");
+  });
+
   it("prints all saved entries in the selected event despite screen filters", async () => {
     const user = userEvent.setup();
     vi.spyOn(api, "exhibitionLists").mockResolvedValue([list]);

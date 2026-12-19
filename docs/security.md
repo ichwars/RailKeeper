@@ -22,7 +22,8 @@ RailKeeper is intended for local-first and small self-hosted installations. This
 - optional secure cookies via `RAILKEEPER_COOKIE_SECURE=true`
 - CSRF validation for API write requests
 - role enforcement with Admin, Editor, Viewer and Messe roles
-- Messe users are isolated from Viewer inventory routes and only receive the symbol read access needed by the exhibition function picker
+- Accounts with only the Messe role can read active symbols for the exhibition function picker. The server
+  enforces that limit and denies access to the master-data management view and general inventory routes.
 - admin-only user management for local accounts and role assignment
 - admin-only session review and targeted local session revocation
 - persistent rate limiting for login and setup attempts

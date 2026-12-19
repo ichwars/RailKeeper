@@ -11,7 +11,13 @@ import (
 const masterDataProtectedMessage = "Standard article type keys cannot be created, changed, or deleted."
 
 func (a *App) listMasterData(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Query().Get("management") == "true" {
+	messeSymbols, _ := r.Context().Value(messeSymbolReadKey{}).(bool)
+	query := r.URL.Query()
+	if query.Get("management") == "true" {
+		if messeSymbols {
+			authorizationError(a, w, application.ErrForbidden)
+			return
+		}
 		items, err := a.masterDataService.ListForManagement(r.Context(), r.PathValue("type"))
 		if err != nil {
 			if errors.Is(err, application.ErrMasterDataValidation) {
@@ -25,7 +31,7 @@ func (a *App) listMasterData(w http.ResponseWriter, r *http.Request) {
 		respondJSON(w, http.StatusOK, items)
 		return
 	}
-	activeOnly := r.URL.Query().Get("active") == "true"
+	activeOnly := messeSymbols || query.Get("active") == "true"
 	items, err := a.masterDataService.List(r.Context(), r.PathValue("type"), activeOnly)
 	if err != nil {
 		if errors.Is(err, application.ErrMasterDataValidation) {
