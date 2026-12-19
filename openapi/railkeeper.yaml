@@ -9658,6 +9658,7 @@ paths:
   /master-data/{type}:
     get:
       tags: [MasterData]
+      description: Accounts with only the Messe role can read active symbols for the exhibition function picker.
       parameters:
         - name: type
           in: path
@@ -9670,7 +9671,7 @@ paths:
             type: boolean
         - name: management
           in: query
-          description: Include server-calculated lifecycle capabilities.
+          description: Include server-calculated lifecycle capabilities. Requires inventory read access.
           schema:
             type: boolean
       responses:
@@ -9682,6 +9683,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/MasterDataEntry"
+        "403":
+          description: The account lacks the role required for the requested view.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
     post:
       tags: [MasterData]
       parameters:

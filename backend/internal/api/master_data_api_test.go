@@ -4,12 +4,79 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"railkeeper/backend/internal/application"
 	"railkeeper/backend/internal/domain"
 	"railkeeper/backend/internal/infrastructure"
 )
+
+func TestMasterDataSymbolVisibilityForMesse(t *testing.T) {
+	f := newContractFixture(t)
+	const path = "/api/v1/master-data/symbols"
+	assertStatus(t, f.call(t, http.MethodPost, path, map[string]any{
+		"key": "active-test-symbol", "label": "Active test symbol", "active": true,
+	}), http.StatusCreated)
+	assertStatus(t, f.call(t, http.MethodPost, path, map[string]any{
+		"key": "inactive-test-symbol", "label": "Inactive test symbol", "active": false,
+	}), http.StatusCreated)
+
+	for _, account := range []struct {
+		name  string
+		roles []string
+	}{
+		{"messe", []string{"Messe"}},
+		{"messe-viewer", []string{"Messe", "Viewer"}},
+		{"messe-editor", []string{"Messe", "Editor"}},
+		{"messe-admin", []string{"Messe", "Admin"}},
+	} {
+		t.Run(account.name, func(t *testing.T) {
+			const password = "synthetic-symbol-test-password"
+			if _, err := f.auth.CreateUser(t.Context(), f.adminID, application.CreateUserInput{
+				Username: account.name, Password: password, Roles: account.roles,
+			}); err != nil {
+				t.Fatal(err)
+			}
+			session := loginRouteTestUser(t, f.auth, account.name, password)
+			get := func(target string) *httptest.ResponseRecorder {
+				return authedJSONRequest(t, f.router, session, http.MethodGet, target, nil, false)
+			}
+			if account.name == "messe" {
+				for _, query := range []string{"", "?active=true", "?active=false"} {
+					response := get(path + query)
+					assertStatus(t, response, http.StatusOK)
+					var entries []application.MasterDataEntry
+					decodeResponse(t, response, &entries)
+					found := false
+					for _, entry := range entries {
+						if !entry.Active || entry.Capabilities != nil {
+							t.Fatalf("restricted symbol response contains an inactive or management entry: %q", entry.Key)
+						}
+						found = found || entry.Key == "active-test-symbol"
+					}
+					if !found {
+						t.Fatal("active symbol missing from the picker response")
+					}
+				}
+				assertProblem(t, get(path+"?active=true&management=true"), http.StatusForbidden, "forbidden")
+				assertProblem(t, get("/api/v1/master-data/manufacturer"), http.StatusForbidden, "forbidden")
+				return
+			}
+
+			response := get(path + "?management=true")
+			assertStatus(t, response, http.StatusOK)
+			var entries []application.MasterDataEntry
+			decodeResponse(t, response, &entries)
+			for _, entry := range entries {
+				if entry.Key == "inactive-test-symbol" && !entry.Active && entry.Capabilities != nil {
+					return
+				}
+			}
+			t.Fatal("inventory-read role lost its symbol management view")
+		})
+	}
+}
 
 func TestMasterDataAPILifecycleManagement(t *testing.T) {
 	db := testRouterDB(t)

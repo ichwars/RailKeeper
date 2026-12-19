@@ -265,13 +265,29 @@ func (a *App) require(role string, next http.HandlerFunc) http.HandlerFunc {
 	return a.requireAny([]string{role}, next)
 }
 
+type messeSymbolReadKey struct{}
+
 func (a *App) requireMasterDataRead(next http.HandlerFunc) http.HandlerFunc {
+	viewer := a.require("Viewer", next)
+	messeSymbols := a.require("Messe", func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), messeSymbolReadKey{}, true)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
 	return func(w http.ResponseWriter, r *http.Request) {
-		roles := []string{"Viewer"}
-		if r.PathValue("type") == "symbols" {
-			roles = append(roles, "Messe")
+		if r.PathValue("type") != "symbols" {
+			viewer.ServeHTTP(w, r)
+			return
 		}
-		a.requireAny(roles, next)(w, r)
+		userID, err := a.authService.RequireRole(r.Context(), cookieValue(r, "rk_session"), "Viewer")
+		if errors.Is(err, application.ErrForbidden) {
+			messeSymbols.ServeHTTP(w, r)
+			return
+		}
+		if err != nil {
+			authorizationError(a, w, err)
+			return
+		}
+		next.ServeHTTP(w, withActorUserID(r, userID))
 	}
 }
 
