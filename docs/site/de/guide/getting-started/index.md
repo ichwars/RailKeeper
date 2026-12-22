@@ -3,8 +3,8 @@ title: Ersteinrichtung und Anmeldung
 description: Ersten Administrator anlegen, sicher anmelden und den Zugang zu RailKeeper wiederherstellen.
 audience: user
 status: stable
-reviewedVersion: 0.3.2
-lastReviewed: 2026-12-13
+reviewedVersion: 0.3.3
+lastReviewed: 2026-12-22
 ---
 
 # Ersteinrichtung und Anmeldung
@@ -15,7 +15,7 @@ lastReviewed: 2026-12-13
 
 Dieses Kapitel erklärt das erste Administratorkonto, die normale Anmeldung und Anmeldung mit
 Zwei-Faktor-Code, die Abmeldung sowie die Passwort-Wiederherstellung. Es beschreibt den stabilen
-RailKeeper-Stand **v0.3.2**.
+RailKeeper-Stand **v0.3.3**.
 
 ## Voraussetzungen
 
@@ -38,7 +38,7 @@ Für die einmalige Ersteinrichtung ist kein vorhandenes Konto und keine Rolle er
    | Einrichtungscode | Falls angezeigt, Einmalcode aus `setup-code.txt` im Datenverzeichnis des Servers | Bestätigt den Zugriff auf diese Installation |
    | Benutzername | Erforderlich, nach Entfernen äußerer Leerzeichen mindestens 3 Zeichen | Identifiziert das Konto bei der Anmeldung |
    | E-Mail-Adresse | Erforderlich, gültige E-Mail-Adresse | Empfängt Wiederherstellungslinks, wenn der E-Mail-Versand eingerichtet ist |
-   | Passwort | Erforderlich, mindestens 12 Zeichen | Schützt das erste Konto |
+   | Passwort | Erforderlich, mindestens 12 Unicode-Codepunkte | Schützt das erste Konto |
    | Passwort wiederholen | Erforderlich und identisch mit **Passwort** | Verhindert einen unbemerkten Tippfehler |
 
 3. Wähle **Admin erstellen**.
@@ -87,13 +87,13 @@ Die Passwort-Wiederherstellung verwendet die für das Konto gespeicherte E-Mail-
 2. Gib die E-Mail-Adresse des Kontos ein.
 3. Wähle **Reset anfordern**.
 4. Öffne den neuesten empfangenen Wiederherstellungslink.
-5. Gib ein neues Passwort mit mindestens 12 Zeichen ein und wiederhole es.
+5. Gib ein neues Passwort mit mindestens 12 Unicode-Codepunkte ein und wiederhole es.
 6. Setze das Passwort, kehre zur Anmeldung zurück und verwende die neuen Zugangsdaten.
 
 Die im Anmeldeformular angezeigte Bestätigung und die HTTP-Antwort sind für bekannte und unbekannte
 Adressen absichtlich identisch. Der Reset-Ablauf legt dadurch nicht offen, ob ein Konto existiert.
 
-Bei eingerichtetem SMTP-Versand sendet RailKeeper den Link per E-Mail. Ohne SMTP werden Reset-Token
+Bei eingerichtetem SMTP-Versand verschickt RailKeeper den HTTPS-Link im Hintergrund per E-Mail. Ohne SMTP werden Reset-Token
 weder an den Browser zurückgegeben noch ins Serverprotokoll geschrieben. Wende dich an einen
 Administrator oder Betreiber, wenn keine Nachricht ankommt.
 
@@ -109,7 +109,7 @@ Reset-Bestätigungen auf zehn innerhalb von zehn Minuten.
 | Problem | Ursache und Maßnahme |
 | --- | --- |
 | Das Formular zur Ersteinrichtung erscheint nicht | Es existiert bereits mindestens ein Benutzer. Verwende die Anmeldung oder wende dich an den Betreiber. |
-| Die Ersteinrichtung wird abgelehnt | Prüfe die Mindestlänge von 3 Zeichen für den Benutzernamen, das E-Mail-Format, die Mindestlänge von 12 Zeichen für das Passwort und beide Passworteingaben. Warte nach wiederholten Versuchen das zehnminütige Begrenzungsfenster ab. |
+| Die Ersteinrichtung wird abgelehnt | Prüfe die Mindestlänge von 3 Zeichen für den Benutzernamen, das E-Mail-Format, die Mindestlänge von 12 Unicode-Codepunkten für das Passwort und beide Passworteingaben. Warte nach wiederholten Versuchen das zehnminütige Begrenzungsfenster ab. |
 | Die Anmeldung meldet ungültige Zugangsdaten | Prüfe Benutzername und Passwort. RailKeeper verwendet für ein unbekanntes Konto und ein falsches Passwort absichtlich dieselbe Meldung. |
 | RailKeeper verlangt einen Zwei-Faktor-Code | Für das Konto ist Zwei-Faktor-Authentifizierung aktiviert. Gib den aktuellen Code aus der Authenticator-App ein. Ein falscher oder abgelaufener Code wird als ungültige Zugangsdaten gemeldet. |
 | Es kommt keine E-Mail zur Passwort-Wiederherstellung an | Prüfe Adresse und Spam-Ordner und wende dich danach an einen Administrator. SMTP ist möglicherweise nicht eingerichtet, und die im Formular angezeigte Bestätigung bestätigt nicht, dass das Konto existiert. |

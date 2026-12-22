@@ -4,8 +4,8 @@ title: Modellbahnsammlung lokal verwalten
 description: Fahrzeuge, Bilder, Unterlagen, Wartung und Decoderdaten an einem Ort. RailKeeper für Windows und Docker, mit deutschem und englischem Handbuch.
 audience: reference
 status: stable
-reviewedVersion: 0.3.2
-lastReviewed: 2026-12-13
+reviewedVersion: 0.3.3
+lastReviewed: 2026-12-22
 hero:
   name: RailKeeper
   text: Deine Modellbahnsammlung an einem Ort
@@ -74,8 +74,8 @@ Das [Handbuch](guide/) hilft bei den nächsten Schritten, die
 [Code signing policy für Windows](reference/code-signing-policy)
 
 Die Abbildungen zeigen **v0.3.0** mit künstlichen Demodaten. Die Änderungen des aktuellen Stable-Releases findest du in den
-[Release-Notizen](https://github.com/ichwars/RailKeeper/releases/tag/v0.3.2) und im
-[Änderungsprotokoll](https://github.com/ichwars/RailKeeper/blob/main/CHANGELOG.de.md#032---2026-12-13).
+[Release-Notizen](https://github.com/ichwars/RailKeeper/releases/tag/v0.3.3) und im
+[Änderungsprotokoll](https://github.com/ichwars/RailKeeper/blob/main/CHANGELOG.de.md#033---2026-12-22).
 
 ## Wie wird RailKeeper geprüft?
 

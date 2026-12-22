@@ -3,8 +3,8 @@ title: First setup and sign-in
 description: Create the first administrator, sign in securely, and recover access to RailKeeper.
 audience: user
 status: stable
-reviewedVersion: 0.3.2
-lastReviewed: 2026-12-13
+reviewedVersion: 0.3.3
+lastReviewed: 2026-12-22
 ---
 
 # First setup and sign-in
@@ -14,7 +14,7 @@ Open your installation address. On first setup, create your administrator; other
 <GuideFigure name="login" alt="Sign-in to an installation that has already been set up." caption="Sign-in to an installation that has already been set up. Synthetic demo data, not factory settings. Click for full size." />
 
 This chapter covers the first administrator account, normal and two-factor sign-in, sign-out, and
-password recovery. It describes stable RailKeeper **v0.3.2**.
+password recovery. It describes stable RailKeeper **v0.3.3**.
 
 ## Before you start
 
@@ -37,7 +37,7 @@ No existing account or role is required for the one-time setup.
    | Setup code | If shown, use the one-use code from `setup-code.txt` in the server's data directory | Confirms access to this installation |
    | Username | Required, at least 3 characters after surrounding spaces are removed | Identifies the account at sign-in |
    | Email address | Required, valid email address | Receives password-recovery links when email delivery is configured |
-   | Password | Required, at least 12 characters | Protects the first account |
+   | Password | Required, at least 12 Unicode code points | Protects the first account |
    | Repeat password | Required and identical to **Password** | Prevents an unnoticed typing error |
 
 3. Select **Create admin**.
@@ -83,13 +83,13 @@ Password recovery depends on the email address stored for the account.
 2. Enter the account email address.
 3. Select **Request reset**.
 4. Open the newest reset link you receive.
-5. Enter and repeat a new password with at least 12 characters.
+5. Enter and repeat a new password with at least 12 Unicode code points.
 6. Set the password, return to sign-in, and use the new credentials.
 
 The confirmation shown in the sign-in form and the HTTP response is deliberately identical for
 known and unknown addresses so the reset flow does not disclose whether an account exists.
 
-When SMTP is configured, RailKeeper sends the link by email. Without SMTP, reset tokens are neither
+When SMTP is configured, RailKeeper sends the HTTPS link by email in the background. Without SMTP, reset tokens are neither
 returned to the browser nor written to server logs. Contact an administrator or operator if no
 message arrives.
 
@@ -105,7 +105,7 @@ confirmations to ten within ten minutes.
 | Problem | Cause and action |
 | --- | --- |
 | The first-setup form does not appear | At least one user already exists. Use the sign-in form or contact the operator. |
-| Setup is rejected | Check the 3-character username minimum, the email format, the 12-character password minimum, and both password entries. If attempts were repeated, wait for the ten-minute rate-limit window. |
+| Setup is rejected | Check the 3-character username minimum, the email format, the password minimum of 12 Unicode code points, and both password entries. If attempts were repeated, wait for the ten-minute rate-limit window. |
 | Sign-in reports invalid credentials | Check the username and password. RailKeeper deliberately uses the same error for an unknown account and a wrong password. |
 | RailKeeper asks for a two-factor code | The account has two-factor authentication enabled. Enter the current code from its authenticator. A wrong or expired code is reported as invalid credentials. |
 | No password-reset email arrives | Check the address and spam folder, then contact an administrator. SMTP may not be configured, and the confirmation displayed by the form does not confirm that the account exists. |
