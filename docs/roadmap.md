@@ -1,10 +1,10 @@
 # Roadmap
 
-Stable baseline: v0.3.2
+Stable baseline: v0.3.3
 
-Reviewed on 2026-12-13. The [v0.3.2 release notes](releases/v0.3.2.md) describe the
-first stable release with the Windows installer. The handbook retains the independently
-recorded v0.3.0 screenshot baseline.
+Reviewed on 2026-12-22. The [v0.3.3 release notes](releases/v0.3.3.md) cover the maintenance
+and security changes since v0.3.2. The handbook retains the independently recorded
+v0.3.0 screenshot baseline.
 
 ## Completed Foundation
 
@@ -117,6 +117,14 @@ recorded v0.3.0 screenshot baseline.
   and updated security dependencies.
 - Verified Windows installer downloads and Docker build provenance. Windows code signing
   remains on hold.
+
+## Included in v0.3.3
+
+- Same-origin JSON sign-in, password-confirmed TOTP enrollment and a masked setup code.
+- HTTPS reset links, background delivery, account-level link reuse and Unicode-aware password length.
+- Bounded exports and safer backup, migration, media and symbol processing.
+- Private command-station targets, an optional destination allowlist and bounded protocol replies.
+- A minimal Docker runtime and updated build, validation and security tooling.
 
 ## Current Development
 

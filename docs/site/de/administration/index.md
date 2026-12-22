@@ -3,8 +3,8 @@ title: Installation und Administration
 description: RailKeeper installieren, konfigurieren, absichern und betreiben.
 audience: admin
 status: stable
-reviewedVersion: 0.3.2
-lastReviewed: 2026-12-13
+reviewedVersion: 0.3.3
+lastReviewed: 2026-12-22
 ---
 
 # Installation und Administration
@@ -13,7 +13,7 @@ Dieser Bereich behandelt Windows Standalone, Docker, Laufzeitkonfiguration, Benu
 SMTP, Sicherung und Wiederherstellung, Updates, TLS, Uploads, OCR, Drucker,
 Betriebsprüfungen und konservative Fehlerbehebung.
 
-Die Administrationsanleitungen beschreiben **v0.3.2** und erhalten das lokale,
+Die Administrationsanleitungen beschreiben **v0.3.3** und erhalten das lokale,
 selbst gehostete Sicherheitsmodell von RailKeeper.
 
 ## Administrative Abläufe

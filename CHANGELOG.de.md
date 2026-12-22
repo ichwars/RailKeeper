@@ -4,6 +4,86 @@
 
 Diese Datei dokumentiert alle wesentlichen Änderungen an RailKeeper.
 
+## [0.3.3] - 2026-12-22
+
+### Anmeldung, Konten und Ersteinrichtung
+
+- Anmeldungen verlangen JSON und weisen fremde Browser-Ursprünge ab. Lokaler Betrieb und Betrieb
+  hinter einem vertrauenswürdigen Reverse Proxy bleiben möglich. [#489]
+- Die TOTP-Einrichtung prüft das aktuelle Passwort vor der Ausgabe des Schlüssels und erneut vor der
+  Aktivierung. Versuche werden begrenzt. Der Einrichtungscode für den ersten Admin erscheint als
+  maskierte Eingabe. Die direkte lokale Windows-Ersteinrichtung bleibt ohne Code möglich. [#490],
+  [#491]
+- Neue Passwörter benötigen bei Ersteinrichtung, Kontoverwaltung, Änderung und Rücksetzung
+  mindestens zwölf Unicode-Codepunkte. Bereits gespeicherte Passwörter funktionieren weiterhin.
+  [#495]
+- Per E-Mail verschickte Rücksetzlinks verwenden HTTPS. Die öffentliche Bestätigung bleibt
+  einheitlich. Kontosuche, Link-Erstellung und Versand laufen in einer begrenzten
+  Hintergrundwarteschlange mit Zeitlimit. Lokaler HTTP-Betrieb bleibt möglich. [#475], [#494]
+- Je Konto bleibt ein gültiger, unbenutzter Rücksetzlink bis zur Nutzung oder zum Ablauf bestehen.
+  Weitere Anfragen lösen in dieser Zeit keine zusätzliche E-Mail aus. SQLite behält höchstens einen
+  Reset-Datensatz pro Konto und die jüngsten 1.000 Audit-Einträge zu Reset-Anfragen. [#478], [#492]
+
+### Bestand, Messe und Dateiverarbeitung
+
+- Reine Messe-Konten sehen im Funktionspicker nur aktive Symbole. Die Verwaltungsansicht ist für
+  diese Konten gesperrt. [#493]
+- Der Generator prüft Funktionssymbol-SVGs vor dem Parsen auf maximal 64 KiB und weist DTD-
+  Deklarationen ab. [#477]
+- QR-Vorschau und Druckansicht zeigen den Code als Bild. PNG- und SVG-Downloads bleiben verfügbar.
+  [#488]
+- Fahrzeugbilder, Set-Bilder und Anhänge aus wiederhergestellten Sicherungen werden mit serverseitig
+  bestimmtem Dateityp ausgeliefert. Unsichere Formate werden als Downloads behandelt. Vorschauen
+  bleiben auf geeignete Dateitypen begrenzt. HTML-Anhänge öffnen sich in einer isolierten Vorschau.
+  [#486]
+- Zubehörimporte sowie Schreibzugriffe für Fahrzeuganhänge, Stammdaten und Digitalzentralen prüfen
+  die JSON-Größe vor dem Dekodieren. Für die meisten Anfragen gelten 64 KiB, für Funktionssymbol-
+  Einträge 5 MiB. [#479]
+
+### Backup, Export und Windows-Migration
+
+- Der Backup-Export beschränkt Dateizugriffe auf das Upload-Verzeichnis und weist symbolische Links
+  ab. [#474]
+- SQLite-Migrationen und die Übernahme älterer Windows-Daten bleiben in ihren vorgesehenen
+  Verzeichnissen. Verlinkte Skripte und umgeleitete Datei- oder Verzeichniszugriffe werden
+  abgewiesen. Das gilt auch für das Staging und den Migrationsbeleg. [#476]
+- Exportjobs haben Größen-, Bestands- und Parallelitätsgrenzen pro Konto und pro Installation. Ein
+  Export umfasst bis zu 20.000 Datensätze und 25 MiB. RailKeeper prüft auf unterstützten Systemen
+  den freien Speicherplatz und löscht abgelaufene Aufträge und Dateien nach 30 Tagen. [#480]
+- Für das Anlegen und Ausführen von Exportjobs gelten zusätzlich persistente Limits pro Konto und
+  Installation je rollierendem 60-Sekunden-Fenster. [#482]
+
+### Digitalzentralen und externe Abrufe
+
+- ECoS-TCP-Antworten und Live-Daten haben Grenzen für Zeilen, Anzahl und Gesamtgröße. RailKeeper
+  schließt Verbindungen, die die Protokollgrenzen überschreiten. [#481]
+- Artikel- und Medienabrufe prüfen das tatsächlich verwendete öffentliche HTTP(S)-Ziel. Umgebungs-
+  Proxys bleiben für diese Abrufe deaktiviert und gemeinsam genutzte Adressbereiche sind gesperrt.
+  Digitalzentralen verwenden validierte private Zieladressen und die zum jeweiligen Protokoll
+  passenden Ports. [#483], [#484]
+- Mit `RAILKEEPER_DIGITAL_CENTER_TARGETS` lassen sich Z21, Intellibox 3, ECoS und CS3 zusätzlich auf
+  ausdrücklich freigegebene IP-Adressen und Ports begrenzen. Docker Compose reicht die Einstellung
+  weiter. [#485]
+
+### Laufzeit, Abhängigkeiten und CI
+
+- Die Docker-Laufzeit verwendet ein minimales Image ohne Shell und einen unprivilegierten Benutzer.
+  Das zwischenzeitlich aktualisierte Basisimage liefert in einer Buildstufe Zertifikate und
+  Zeitzonendaten. Die native Prüfung deckt Linux AMD64 und ARM64 ab. [#469], [#487]
+- Die Dokumentations-Build-Abhängigkeiten wurden aktualisiert. Repository-Checkouts in CI speichern
+  Git-Anmeldedaten standardmäßig nicht weiter. [#474]
+- Die Go-Abhängigkeiten für Kryptografie, Bildverarbeitung und Systemaufrufe wurden aktualisiert.
+  Die Laufzeit-Kryptografiebibliothek erhielt ein weiteres Update. [#470], [#497]
+- Frontend-Abhängigkeiten für Symbole, Typen, Compiler, Bundler und Browser-Simulation wurden
+  aktualisiert. Die Größenänderungstests simulieren Pointer Capture, um Browser-Verhalten
+  abzudecken. [#471], [#498]
+- Die isolierten Frontend-Lint-Abhängigkeiten wurden in zwei Schritten aktualisiert. [#473], [#500]
+- Die fest gepinnten Aktionen für Codeanalyse, Upload von Scan-Berichten und Veröffentlichung der
+  Doku-Artefakte wurden aktualisiert. [#472], [#499]
+- Der ungenutzte manuelle Sicherheitstest-Pilot einschließlich Workflow, Testumgebung, Skripten und
+  Dokumentation wurde entfernt. Frühere lokale Testartefakte bleiben von Git und Docker-Builds
+  ausgeschlossen. [#496]
+
 ## [0.3.2] - 2026-12-13
 
 ### Windows-Setup, Updates und Umstieg
@@ -662,3 +742,37 @@ Diese Datei dokumentiert alle wesentlichen Änderungen an RailKeeper.
 [#461]: https://github.com/ichwars/RailKeeper/pull/461
 [#466]: https://github.com/ichwars/RailKeeper/pull/466
 [#467]: https://github.com/ichwars/RailKeeper/pull/467
+
+[0.3.3]: https://github.com/ichwars/RailKeeper/compare/v0.3.2...v0.3.3
+[#469]: https://github.com/ichwars/RailKeeper/pull/469
+[#470]: https://github.com/ichwars/RailKeeper/pull/470
+[#471]: https://github.com/ichwars/RailKeeper/pull/471
+[#472]: https://github.com/ichwars/RailKeeper/pull/472
+[#473]: https://github.com/ichwars/RailKeeper/pull/473
+[#474]: https://github.com/ichwars/RailKeeper/pull/474
+[#475]: https://github.com/ichwars/RailKeeper/pull/475
+[#476]: https://github.com/ichwars/RailKeeper/pull/476
+[#477]: https://github.com/ichwars/RailKeeper/pull/477
+[#478]: https://github.com/ichwars/RailKeeper/pull/478
+[#479]: https://github.com/ichwars/RailKeeper/pull/479
+[#480]: https://github.com/ichwars/RailKeeper/pull/480
+[#481]: https://github.com/ichwars/RailKeeper/pull/481
+[#482]: https://github.com/ichwars/RailKeeper/pull/482
+[#483]: https://github.com/ichwars/RailKeeper/pull/483
+[#484]: https://github.com/ichwars/RailKeeper/pull/484
+[#485]: https://github.com/ichwars/RailKeeper/pull/485
+[#486]: https://github.com/ichwars/RailKeeper/pull/486
+[#487]: https://github.com/ichwars/RailKeeper/pull/487
+[#488]: https://github.com/ichwars/RailKeeper/pull/488
+[#489]: https://github.com/ichwars/RailKeeper/pull/489
+[#490]: https://github.com/ichwars/RailKeeper/pull/490
+[#491]: https://github.com/ichwars/RailKeeper/pull/491
+[#492]: https://github.com/ichwars/RailKeeper/pull/492
+[#493]: https://github.com/ichwars/RailKeeper/pull/493
+[#494]: https://github.com/ichwars/RailKeeper/pull/494
+[#495]: https://github.com/ichwars/RailKeeper/pull/495
+[#496]: https://github.com/ichwars/RailKeeper/pull/496
+[#497]: https://github.com/ichwars/RailKeeper/pull/497
+[#498]: https://github.com/ichwars/RailKeeper/pull/498
+[#499]: https://github.com/ichwars/RailKeeper/pull/499
+[#500]: https://github.com/ichwars/RailKeeper/pull/500
