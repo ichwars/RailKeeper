@@ -6,7 +6,7 @@ require (
 	filippo.io/age v1.4.0
 	github.com/ProtonMail/go-crypto v1.5.2
 	github.com/wailsapp/wails/webview2 v1.0.28
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/image v0.49.0
 	golang.org/x/sys v0.51.0
 	modernc.org/sqlite v1.64.0
