@@ -91,11 +91,16 @@ der Browseradresse. Der Ergebniszähler bezieht sich immer auf alle aktiven Filt
 ## Ansicht wählen und sortieren
 
 Auf dem Desktop stehen **Tabelle**, **Schnelle Tabelle** und **Karten** zur Auswahl. Die schnelle
-Tabelle rendert bei großen Beständen nur die Zeilen in der Nähe des sichtbaren Bereichs. Markierung,
-Sets, Sortierung und **Bestand durchsuchen** verwenden weiterhin den gesamten gefilterten Bestand.
-Wähle **Tabelle**, wenn du den vollständigen Inhalt mit der Seitensuche des Browsers durchsuchen willst.
+Tabelle rendert auf der aktuellen Seite nur die Zeilen in der Nähe des sichtbaren Bereichs.
+**Bestand durchsuchen** und die Sortierung verwenden den gesamten gefilterten Bestand.
 RailKeeper speichert die Ansicht im aktuellen Browser. Auf schmalen Bildschirmen erscheinen kompakte,
 aufklappbare Fahrzeugkarten.
+
+Mit **Einträge pro Seite** wählst du 15, 30, 50 oder 100 Einträge. Daneben zeigt RailKeeper den
+angezeigten Bereich und die aktuelle Seite an. Über die Pfeile wechselst du zur ersten,
+vorherigen, nächsten oder letzten Seite. RailKeeper speichert die Seitengröße in deinem Konto.
+Ein Set zählt als ein Eintrag. In der normalen **Tabelle** durchsucht die Seitensuche des Browsers
+die geladene Seite.
 
 Über **Tabellenspalten auswählen** bestimmst du sichtbare Spalten und deren Reihenfolge. Die
 Standardauswahl umfasst Bild, Inventarnummer, Hersteller, Artikelnummer, Bezeichnung, Spurweite,
@@ -121,7 +126,8 @@ dem Aufklappen in der festgelegten Reihenfolge.
 ## Fahrzeuge markieren
 
 Die Kontrollkästchen der Tabelle markieren Fahrzeuge für Reports. Das Kästchen in der Kopfzeile
-markiert oder entfernt alle nach Suche und Filtern aktuell sichtbaren Fahrzeuge. Eine Markierung kann
+markiert alle Fahrzeuge im gefilterten Bestand oder hebt ihre Markierung auf. **Diese Seite auswählen**
+begrenzt die Aktion auf die aktuelle Seite. Eine Markierung kann
 im Speicher bleiben, wenn ein späterer Filter die Zeile ausblendet. Der Reportumfang **Markierung**
 verwendet jedoch nur markierte Fahrzeuge, die weiterhin sichtbar sind.
 

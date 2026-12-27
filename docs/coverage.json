@@ -338,6 +338,7 @@
       "settings.users": "users-sessions-security",
       "settings": "settings-general",
       "setup": "setup-auth",
+      "table.pagination": "vehicles-core",
       "vehicle": "vehicles-core",
       "vehicles.articleSearch": "vehicle-search-spares",
       "vehicles.barcode": "vehicle-search-spares",
