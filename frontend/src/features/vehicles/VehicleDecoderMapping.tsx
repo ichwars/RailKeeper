@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { ChevronRight, Info, TriangleAlert } from "lucide-react";
 import { useI18n } from "../../shared/i18n";
 import { railComPlusSource, railComPlusSymbolsSource } from "../../shared/railComPlus";
@@ -22,7 +23,7 @@ export function VehicleDecoderMapping({ state }: { state: ReturnType<typeof useD
       <p className="decoder-hint">{t(mappingHelp)}</p>
       {!mappings.length ? <p className="empty-state compact">{t(state.analysis.piko || state.analysis.roco || state.analysis.uhlenbrock || state.analysis.esu5 || state.analysis.esuV4 || state.analysis.esuStandard || state.analysis.lenz || state.analysis.kuehn
         ? "vehicles.decoder.mappingEmpty" : "vehicles.decoder.unsupportedMapping")}</p>
-        : <div className="table-wrap decoder-mapping-table"><table><thead><tr>
+        : <OperationalTableScroll className="decoder-mapping-table" label={t("vehicles.functions.key")}><table><thead><tr>
           <th>{t("vehicles.functions.title")}</th><th>{t("vehicles.decoder.condition")}</th>
           <th>{t("vehicles.decoder.action")}</th>
         </tr></thead><tbody>{mappings.map(row => <tr key={row.row}>
@@ -30,7 +31,7 @@ export function VehicleDecoderMapping({ state }: { state: ReturnType<typeof useD
           <td><strong>{row.actions.join(" · ")}</strong><small>{row.source}</small>
             {row.warning && <span className="decoder-mapping-warning"><TriangleAlert size={14} aria-hidden="true" />
               {t("vehicles.decoder.review")}</span>}</td>
-        </tr>)}</tbody></table></div>}
+        </tr>)}</tbody></table></OperationalTableScroll>}
       <p className="decoder-notice"><Info size={15} aria-hidden="true" />{t(state.analysis.piko || state.analysis.roco || state.analysis.uhlenbrock || state.analysis.kuehn || state.analysis.lenz
         ? mappingHelp : esuVariant ? "vehicles.decoder.esu.mappingLimits" : "vehicles.decoder.mappingLimits")}</p>
       {state.analysis.railComPlus && <>

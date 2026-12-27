@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, TriangleAlert, X } from "lucide-react";
 
@@ -161,11 +162,11 @@ type ComparisonRow = {
 };
 
 function ComparisonTable({ rows, t }: { rows: ComparisonRow[]; t: Translate }) {
-  return <table><thead><tr><th>{t("digitalCenters.dialog.field")}</th>
+  return <OperationalTableScroll label={t("digitalCenters.dialog.field")}><table><thead><tr><th>{t("digitalCenters.dialog.field")}</th>
     <th>{t("digitalCenters.dialog.station")}</th><th>RailKeeper</th></tr></thead>
     <tbody>{rows.map((row) => <tr key={row.field}><th>{row.label}</th>
       <td title={String(row.current)}>{row.current}</td>
-      <td title={String(row.desired)}>{row.desired}</td></tr>)}</tbody></table>;
+      <td title={String(row.desired)}>{row.desired}</td></tr>)}</tbody></table></OperationalTableScroll>;
 }
 
 function WritePreview({ preview, t, language }: {
@@ -174,11 +175,11 @@ function WritePreview({ preview, t, language }: {
   return <section className="digital-write-preview" aria-label={t("digitalCenters.write.preview")}>
     <p><strong>{t("digitalCenters.write.direction")}</strong>
       <span>{t("digitalCenters.write.directionValue")}</span></p>
-    <table><thead><tr><th>{t("digitalCenters.dialog.field")}</th>
+    <OperationalTableScroll label={t("digitalCenters.dialog.field")}><table><thead><tr><th>{t("digitalCenters.dialog.field")}</th>
       <th>{t("digitalCenters.write.current")}</th><th>{t("digitalCenters.write.desired")}</th></tr></thead>
       <tbody>{preview.changes.map((change) => <tr key={change.field}>
         <th>{fieldLabel(change.field, t)}</th><td>{change.current || "–"}</td><td>{change.desired}</td>
-      </tr>)}</tbody></table>
+      </tr>)}</tbody></table></OperationalTableScroll>
     <small>{t("digitalCenters.write.grantUntil", { value: formatDateTime(preview.expiresAt, language) })}</small>
   </section>;
 }

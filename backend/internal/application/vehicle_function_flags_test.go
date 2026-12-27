@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"railkeeper/backend/internal/application"
+	backuppkg "railkeeper/backend/internal/backup"
 )
 
 func TestFunctionFlagsUnknownIndependentAndLegacyClients(t *testing.T) {
@@ -83,7 +84,7 @@ func TestFunctionFlagBackupCurrentAndLegacyRestore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if doc.Version != 29 {
+	if doc.Version != backuppkg.Version {
 		t.Fatal(doc.Version)
 	}
 	if _, err = backup.Import(ctx, doc); err != nil {

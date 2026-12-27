@@ -1,30 +1,27 @@
 import {
   AlertTriangle,
   Archive,
-  Copy,
-  Eye,
   Gauge,
   Grid2X2,
   Image,
-  Layers3,
   PackageSearch,
-  Pencil,
   Plus,
   Printer,
   RefreshCw,
   Rows3,
   Search,
   Table2,
-  Trash2,
   Wrench
 } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { useId, useMemo, type ReactNode } from "react";
 import { Vehicle, VehicleMaintenance } from "../../shared/api";
 import { useI18n } from "../../shared/i18n";
 import type { TableColumnWidths } from "../../shared/tableColumnLayout";
 import { useCompactInventory } from "../../shared/useCompactInventory";
+import { TablePagination, useTablePagination } from "../../shared/ui/TablePagination";
 import { VehicleColumnPicker } from "./VehicleColumnPicker";
 import { VehicleInventoryFilters, type VehicleInventoryFilterProps } from "./VehicleInventoryFilters";
+import { VehicleInventoryCards } from "./VehicleInventoryCards";
 import { VehicleInventoryMobileList } from "./VehicleInventoryMobileList";
 import { VehicleInventoryTable } from "./VehicleInventoryTable";
 import { formatDate } from "./vehicleFormat";
@@ -35,7 +32,6 @@ import type {
   VehicleColumnMove,
   VehicleTableColumn
 } from "./vehicleTableColumns";
-import { previewImageUrl, primaryImage } from "./vehicleTransforms";
 import type {
   InventoryViewMode,
   SortDirection,
@@ -171,9 +167,18 @@ export function VehicleInventoryPanel({
   const tableSetExpansion = useExpandedInventoryRows();
   const mobileSetExpansion = useExpandedInventoryRows();
   const mobileVehicleExpansion = useExpandedInventoryRows();
+  const groups = useMemo(() => groupVehicleInventory(sortedVehicles, sort), [sortedVehicles, sort]);
+  const { page, controls, scrollKey } = useTablePagination("vehicles", groups, JSON.stringify([
+    query, sort.key, sort.direction, inventoryFilter, maintenanceFilter, qualityFilter,
+    manufacturerFilter, categoryFilter, gattungFilter, railwayCompanyFilter, epochFilter,
+    adapterFilter, exhibitionReadyFilter
+  ]));
+  const pageVehicles = page.flatMap(group => group.kind === "set" ? group.members : [group.vehicle]);
+  const pageVehicleIDs = pageVehicles.map(vehicle => vehicle.id);
+
 
   return (
-    <>
+    <div className="vehicle-inventory-workspace">
       <section className="inventory-head">
         <div>
           <h1>{t("vehicles.title")}</h1>
@@ -340,7 +345,7 @@ export function VehicleInventoryPanel({
 
         {compact && !loading && sortedVehicles.length > 0 ? (
           <VehicleInventoryMobileList
-            vehicles={sortedVehicles}
+            vehicles={pageVehicles}
             columns={columns}
             sort={sort}
             setExpansion={mobileSetExpansion}
@@ -363,99 +368,15 @@ export function VehicleInventoryPanel({
         ) : !compact && (
           <div className="inventory-desktop-content">
             {inventoryView === "cards" ? (
-              <div className="inventory-card-grid">
-                {groupVehicleInventory(sortedVehicles, sort).map((group) => {
-                  if (group.kind === "set") {
-                    return (
-                      <article key={group.id} className="inventory-card inventory-set-card">
-                        <div className="inventory-set-card-head">
-                          <span className="vehicle-type-badge set"><Layers3 size={15} />{t("vehicles.set.type")}</span>
-                          <span className="inventory-card-gauge">{group.set.gauge || "-"}</span>
-                        </div>
-                        <div className="inventory-card-body">
-                          <div className="inventory-card-title">
-                            <div>
-                              <strong>{group.set.inventoryNumber}</strong>
-                              <span>{group.set.manufacturer || "-"}</span>
-                            </div>
-                          </div>
-                          <h3>{group.set.name}</h3>
-                          <dl>
-                            <div><dt>{t("importExport.review.article")}</dt>
-                              <dd>{group.set.articleNumber || "-"}</dd></div>
-                            <div><dt>{t("vehicles.set.members")}</dt>
-                              <dd>{t("vehicles.set.visibleOfTotal", {
-                                visible: group.visibleMemberCount,
-                                total: group.totalMemberCount
-                              })}</dd></div>
-                          </dl>
-                          <div className="inventory-card-actions">
-                            <button type="button" className="icon-button" onClick={() => onOpenSet(group.id)}
-                              aria-label={t("vehicles.set.viewTitle")}><Eye size={16} /></button>
-                            {onEditSet && <button type="button" className="icon-button" onClick={() => onEditSet(group.id)}
-                              aria-label={`${t("vehicles.set.type")} ${t("common.edit")}`}><Pencil size={16} /></button>}
-                            {onDuplicateSet && <button type="button" className="icon-button" onClick={() => onDuplicateSet(group.id)}
-                              aria-label={`${t("vehicles.set.type")} ${t("common.duplicate")}`}><Copy size={16} /></button>}
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  }
-                  const vehicle = group.vehicle;
-                  const image = primaryImage(vehicle.images);
-                  return (
-                    <article key={vehicle.id} className="inventory-card">
-                      <button type="button" className="inventory-card-media" onClick={() => onOpenDetail(vehicle)} aria-label={`${vehicle.inventoryNumber} ${t("vehicles.view")}`}>
-                        {image ? (
-                          <img loading="lazy" src={previewImageUrl(image)} alt="" />
-                        ) : (
-                          <div className="image-placeholder">{t("exhibition.noPreview")}</div>
-                        )}
-                      </button>
-                      <div className="inventory-card-body">
-                        <div className="inventory-card-title">
-                          <div>
-                            <strong>{vehicle.inventoryNumber}</strong>
-                            <span>{vehicle.manufacturer || "-"}</span>
-                          </div>
-                          <span className="inventory-card-gauge">{vehicle.gauge || "-"}</span>
-                        </div>
-                        <h3>{vehicle.name}</h3>
-                        <dl>
-                          <div>
-                            <dt>{t("importExport.review.article")}</dt>
-                            <dd>{vehicle.articleNumber || "-"}</dd>
-                          </div>
-                          <div>
-                            <dt>Epoche</dt>
-                            <dd>{vehicle.epoch || "-"}</dd>
-                          </div>
-                          <div>
-                            <dt>Kategorie</dt>
-                            <dd>{vehicle.category || "-"}</dd>
-                          </div>
-                        </dl>
-                        <div className="inventory-card-actions">
-                          <button type="button" className="icon-button" onClick={() => onOpenDetail(vehicle)} aria-label={t("exhibition.view")} title={t("exhibition.view")}>
-                            <Eye size={16} />
-                          </button>
-                          <button type="button" className="icon-button" onClick={() => onOpenEdit(vehicle)} aria-label={t("vehicles.edit")} title={t("vehicles.edit")}>
-                            <Pencil size={16} />
-                          </button>
-                          <button type="button" className="icon-button danger" onClick={() => onDelete(vehicle)} aria-label={t("vehicles.delete")} title={t("vehicles.delete")}>
-                            <Trash2 size={16} />
-                          </button>
-                          {renderQuickMenu(vehicle)}
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
+              <VehicleInventoryCards groups={page} onOpenDetail={onOpenDetail} onOpenEdit={onOpenEdit}
+                onDelete={onDelete} onOpenSet={onOpenSet} onEditSet={onEditSet}
+                onDuplicateSet={onDuplicateSet} renderQuickMenu={renderQuickMenu} />
             ) : (
               <VehicleInventoryTable
-                vehicles={sortedVehicles}
+                vehicles={pageVehicles}
                 virtualized={inventoryView === "virtualized"}
+                compactActions
+                scrollKey={scrollKey}
                 columns={columns}
                 columnWidths={columnWidths}
                 columnWidthsLoading={columnsLoading}
@@ -481,7 +402,13 @@ export function VehicleInventoryPanel({
             )}
           </div>
         )}
+
+        {groups.length > 0 && (
+          <TablePagination controls={controls}
+            pageSelected={pageVehicleIDs.every(id => selectedVehicleIDs.has(id))}
+            onTogglePage={compact ? undefined : () => onToggleSetSelection(pageVehicleIDs)} />
+        )}
       </section>
-    </>
+    </div>
   );
 }

@@ -1,3 +1,5 @@
+import { TablePagination, useTablePagination } from "../../shared/ui/TablePagination";
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { KeyRound, RefreshCw, X } from "lucide-react";
 import { formatDateTime } from "./settingsModel";
 import type { SettingsAuthController } from "./useSettingsAuth";
@@ -15,6 +17,7 @@ type SettingsSessionsCardProps = {
 export function SettingsSessionsCard({
   t, canManageUsers, loadSessions, sessionsLoading, sessions, revokeSession, sessionsMessage,
 }: SettingsSessionsCardProps) {
+  const { page, controls, scrollKey } = useTablePagination("sessions", sessions, "");
   return (
     <section className="panel settings-card settings-tool-card session-management-card">
       <div className="settings-section-head">
@@ -39,7 +42,8 @@ export function SettingsSessionsCard({
         </div>
       ) : (
         <>
-          <div className="table-wrap settings-inline-table session-table">
+          <div className="paginated-table">
+            <OperationalTableScroll className="settings-inline-table session-table" label={t("settings.sessions.title")} compactActions scrollKey={scrollKey}>
             <table>
               <thead>
                 <tr>
@@ -56,7 +60,7 @@ export function SettingsSessionsCard({
                 ) : sessions.length === 0 ? (
                   <tr><td colSpan={5} className="loading-cell">{t("settings.sessions.empty")}</td></tr>
                 ) : (
-                  sessions.map((session) => (
+                  page.map((session) => (
                     <tr key={session.id} className={session.active ? "" : "muted-row"}>
                       <td><strong>{session.username}</strong></td>
                       <td><span className={session.active ? "settings-pill active" : "settings-pill muted"}>{session.active ? t("common.active") : t("settings.sessions.ended")}</span></td>
@@ -72,6 +76,8 @@ export function SettingsSessionsCard({
                 )}
               </tbody>
             </table>
+          </OperationalTableScroll>
+            {!sessionsLoading && <TablePagination controls={controls} />}
           </div>
           {sessionsMessage && <p className="form-message">{sessionsMessage}</p>}
         </>

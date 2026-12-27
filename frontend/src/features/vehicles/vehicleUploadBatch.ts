@@ -38,7 +38,7 @@ export type VehicleUploadBatch = {
 let nextBatch = 0;
 
 export function createVehicleUploadBatch(
-  kind: VehicleUploadKind, vehicle: Vehicle, files: File[], metadata: VehicleUploadMetadata = {}
+  kind: VehicleUploadKind, vehicle: Pick<Vehicle, "id" | "inventoryNumber" | "name">, files: File[], metadata: VehicleUploadMetadata = {}
 ): VehicleUploadBatch {
   if (!files.length || files.length > maxVehicleUploadFiles) throw new RangeError("upload batch size");
   const id = `media-upload-${++nextBatch}`;

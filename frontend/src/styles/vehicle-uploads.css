@@ -287,7 +287,7 @@
 
 .attachment-upload-zone.active {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent-bright) 16%, #fff);
+  background: color-mix(in srgb, var(--accent-bright) 16%, var(--panel));
 }
 
 .attachment-upload-zone div:first-child {
@@ -383,7 +383,7 @@
   min-height: 460px;
   border: 1px solid var(--line);
   border-radius: 7px;
-  background: color-mix(in srgb, var(--panel) 92%, #fff);
+  background: var(--panel);
 }
 
 .attachment-preview iframe,

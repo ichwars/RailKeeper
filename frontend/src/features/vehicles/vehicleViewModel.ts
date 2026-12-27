@@ -301,7 +301,7 @@ export function compactValue(value: unknown) {
   return String(value ?? "").trim();
 }
 
-export function hasArticleSearchCriteria(searchForm: CreateVehicleRequest, searchInput?: ArticleSearchInput) {
+export function hasArticleSearchCriteria(searchForm: Pick<CreateVehicleRequest, "articleNumber" | "name" | "manufacturer" | "gauge">, searchInput?: ArticleSearchInput) {
   if (searchInput) {
     const fields = searchInput.fields || {};
     const ean = compactValue(fields.ean);
@@ -318,7 +318,7 @@ export function hasArticleSearchCriteria(searchForm: CreateVehicleRequest, searc
   return hasArticleIdentity(searchForm) && Boolean(compactValue(searchForm.manufacturer)) && Boolean(compactValue(searchForm.gauge));
 }
 
-export function hasArticleIdentity(form: CreateVehicleRequest) {
+export function hasArticleIdentity(form: Pick<CreateVehicleRequest, "articleNumber" | "name">) {
   return Boolean(compactValue(form.articleNumber) || compactValue(form.name));
 }
 
@@ -334,7 +334,7 @@ export function inventoryViewMode(): InventoryViewMode {
   return saved === "cards" || saved === "virtualized" ? saved : "table";
 }
 
-export function vehicleFieldsForSearch(form: CreateVehicleRequest) {
+export function vehicleFieldsForSearch(form: Partial<CreateVehicleRequest>) {
   return Object.fromEntries(
     searchableFieldKeys
       .map((key) => [key, String(form[key] || "").trim()])

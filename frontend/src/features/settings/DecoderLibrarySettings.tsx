@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { BookOpen, ChevronRight, FileCheck2, RefreshCw, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { decoderLibraryChanged } from "../../shared/DecoderLibraryProvider";
@@ -120,7 +121,7 @@ export function DecoderLibrarySettings({ roles }: { roles: string[] }) {
                 <option value="basic">{t("decoderLibrary.basicsOnlyShort")}</option></AppSelect></label>
             </div>
             <p className="decoder-directory-hint">{t("decoderLibrary.coverageHint")}</p>
-            {visible.length ? <div className="table-wrap decoder-directory-table"><table><thead><tr>
+            {visible.length ? <OperationalTableScroll className="decoder-directory-table" label={t("decoderLibrary.search")}><table><thead><tr>
               <th>{t("decoderLibrary.model")}</th><th>{t("decoderLibrary.interfaces")}</th><th>{t("decoderLibrary.articleNumbers")}</th><th>{t("decoderLibrary.coverageLabel")}</th>
             </tr></thead><tbody>{visible.map(model => {
               const { family: group, maker } = inventory ? modelContext(inventory, model) : {};
@@ -138,7 +139,7 @@ export function DecoderLibrarySettings({ roles }: { roles: string[] }) {
                   {hasReference && <small>{t("decoderLibrary.referencesAvailable")}</small>}
                   {referenceGap && <small>{t("decoderLibrary.referenceStatus.unavailable")}</small>}
                   {profile && !profile.active && <small>{t("decoderLibrary.inactive")}</small>}</td></tr>;
-            })}</tbody></table></div> : <div className="empty-state"><p>{t("decoderLibrary.noModels")}</p>
+            })}</tbody></table></OperationalTableScroll> : <div className="empty-state"><p>{t("decoderLibrary.noModels")}</p>
               <button type="button" className="secondary-button" onClick={() => { setSearch(""); setKind(""); setCoverage(""); selectScope(); }}>{t("decoderLibrary.resetFilters")}</button></div>}
           </>}
         </div>

@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { Save, Trash2 } from "lucide-react";
 import type { DecoderConfigurationContext, VehicleCVFile, VehicleCVValue, VehicleCVValueInput } from "../../shared/api";
 import { useI18n } from "../../shared/i18n";
@@ -26,7 +27,7 @@ export function VehicleCVDraftReview({ draft, stored, files, context, disabled, 
     <h3>{t("vehicles.cv.draft.title", { count: draft.changes.length })}</h3>
     <p>{t("vehicles.cv.draft.help")}</p>
     {conflicts.size > 0 && <p className="cv-draft-conflict" role="alert">{t(draft.bindingChanged ? "cvScope.draftBindingChanged" : "vehicles.cv.draft.conflict")}</p>}
-    <div className="table-wrap cv-draft-table" tabIndex={0} aria-label={t("vehicles.cv.draft.review")}>
+    <OperationalTableScroll className="cv-draft-table" label={t("vehicles.cv.draft.review")}>
       <table><thead><tr><th>{t("vehicles.saveState.stored")}</th><th>{t("vehicles.saveState.local")}</th>
         <th>{t("vehicles.actions")}</th></tr></thead>
         <tbody>{draft.changes.map(change => {
@@ -57,7 +58,7 @@ export function VehicleCVDraftReview({ draft, stored, files, context, disabled, 
           </tr>;
         })}</tbody>
       </table>
-    </div>
+    </OperationalTableScroll>
     <div className="cv-draft-actions">
       <button type="button" className="primary-button" disabled={disabled || conflicts.size > 0} onClick={save}>
         <Save size={15} aria-hidden="true" />{t("vehicles.cv.draft.save")}</button>

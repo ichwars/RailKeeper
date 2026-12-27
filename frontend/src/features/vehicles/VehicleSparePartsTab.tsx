@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { Fragment, useSyncExternalStore } from "react";
 import { ArrowUpDown, ExternalLink, PackageSearch, Pencil, Save, Search, Trash2 } from "lucide-react";
 import type {
@@ -235,7 +236,7 @@ export function VehicleSparePartsTab({
         </p>}
         {selected && storedParts.length === 0 && <p className="empty-state compact">{t("vehicles.spareParts.empty")}</p>}
         {storedParts.length > 0 && (
-          <div className="compact-table">
+          <OperationalTableScroll className="compact-table" label={t("vehicles.spareParts.kind")} pinActions>
             <table>
               <thead>
                 <tr>
@@ -330,7 +331,7 @@ export function VehicleSparePartsTab({
                 })}
               </tbody>
             </table>
-          </div>
+          </OperationalTableScroll>
         )}
       </section>
 

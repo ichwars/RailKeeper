@@ -1,3 +1,4 @@
+import { editInventoryRow } from "./inventory-actions.mjs";
 import assert from "node:assert/strict";
 
 export async function assertCVWorkingGroups(page, input, de, { actor, csrfToken }) {
@@ -15,8 +16,10 @@ export async function assertCVWorkingGroups(page, input, de, { actor, csrfToken 
   const groupA = initial.workspaces.find(group => group.profile === profileA);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(input.base + "/vehicles", { waitUntil: "domcontentloaded" });
-  await page.getByRole("row").filter({ has: page.getByRole("cell", { name: vehicle.name, exact: true }) })
-    .getByRole("button", { name: de ? "Bearbeiten" : "Edit", exact: true }).click();
+  await page.getByRole("textbox", { name: de ? "Bestand durchsuchen" : "Search inventory", exact: true })
+    .fill(vehicle.inventoryNumber);
+  const row = page.getByRole("row").filter({ has: page.getByRole("cell", { name: vehicle.name, exact: true }) });
+  await editInventoryRow(page, row, de);
   const editor = page.locator(".vehicle-edit-modal");
   await page.route(input.base + endpoint, route => route.fulfill({ status: 503, contentType: "application/json",
     body: JSON.stringify({ error: "Synthetic context unavailable" }) }), { times: 1 });

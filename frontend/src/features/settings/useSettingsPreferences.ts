@@ -7,10 +7,6 @@ import { api, captureSessionGuard, type SystemPrinters } from "../../shared/api"
 import { notifyArticleSearchPreferences } from "../../shared/articleSearch/articleSearchPreferences";
 import { observeAction } from "../../shared/asyncAction";
 import {
-  applyStoredThemeOptions, applyThemePreference, readThemePreference, themePreferenceKey,
-  type ThemePreference
-} from "../../shared/theme";
-import {
   articleSearchSettingKey, articleSearchSourcesSettingKey, defaultSidebarOrder, localSettingKeys,
   normalizeSidebarPrefs, readArticleSearchSources, readLocalBool, readLocalSetting,
   readSidebarPrefs, sidebarOrderChangedEvent, sidebarPrefsKey
@@ -25,7 +21,6 @@ export function useSettingsPreferences(username: string) {
     () => window.localStorage.getItem(articleSearchSettingKey) !== "false"
   );
   const [articleSearchSources, setArticleSearchSources] = useState<string[]>(readArticleSearchSources);
-  const [design, setDesign] = useState<ThemePreference>(readThemePreference);
   const [defaultView, setDefaultView] = useState(() =>
     availableStartView(readLocalSetting(localSettingKeys.defaultView, "overview"))
   );
@@ -35,12 +30,6 @@ export function useSettingsPreferences(username: string) {
   const [timeFormat, setTimeFormat] = useState(() => readLocalSetting(localSettingKeys.timeFormat, "system"));
   const [defaultPrinter, setDefaultPrinter] = useState(() => readLocalSetting(localSettingKeys.defaultPrinter, "system-dialog"));
   const [betaUpdates, setBetaUpdates] = useState(() => readLocalBool(localSettingKeys.betaUpdates, false));
-  const [darkBackground, setDarkBackground] = useState(() => readLocalSetting(localSettingKeys.darkBackground, "neutral"));
-  const [darkAccent, setDarkAccent] = useState(() => readLocalSetting(localSettingKeys.darkAccent, "green"));
-  const [darkStyle, setDarkStyle] = useState(() => readLocalSetting(localSettingKeys.darkStyle, "classic"));
-  const [lightBackground, setLightBackground] = useState(() => readLocalSetting(localSettingKeys.lightBackground, "neutral"));
-  const [lightAccent, setLightAccent] = useState(() => readLocalSetting(localSettingKeys.lightAccent, "green"));
-  const [lightStyle, setLightStyle] = useState(() => readLocalSetting(localSettingKeys.lightStyle, "classic"));
   const [systemPrinters, setSystemPrinters] = useState<SystemPrinters | null>(null);
 
   useEffect(() => {
@@ -81,19 +70,6 @@ export function useSettingsPreferences(username: string) {
         store(localSettingKeys.timeFormat, setTimeFormat);
         store(localSettingKeys.defaultPrinter, setDefaultPrinter);
         store(localSettingKeys.betaUpdates, (value) => setBetaUpdates(value === "true"));
-        store(themePreferenceKey, (value) => {
-          if (value === "system" || value === "light" || value === "dark") {
-            setDesign(value);
-            applyThemePreference(value);
-          }
-        });
-        store(localSettingKeys.darkBackground, setDarkBackground);
-        store(localSettingKeys.darkAccent, setDarkAccent);
-        store(localSettingKeys.darkStyle, setDarkStyle);
-        store(localSettingKeys.lightBackground, setLightBackground);
-        store(localSettingKeys.lightAccent, setLightAccent);
-        store(localSettingKeys.lightStyle, setLightStyle);
-        applyStoredThemeOptions();
         store(articleSearchSettingKey, (value) => {
           setArticleSearchEnabled(value !== "false");
           notifyArticleSearchPreferences();
@@ -138,9 +114,6 @@ export function useSettingsPreferences(username: string) {
     setter(value);
     window.localStorage.setItem(key, value);
     saveProfileSetting(key, value);
-    if (key.startsWith("railkeeper.settings.dark") || key.startsWith("railkeeper.settings.light")) {
-      applyStoredThemeOptions();
-    }
   };
 
   const setLocalBool = (key: string, value: boolean, setter: (value: boolean) => void) => {
@@ -210,12 +183,6 @@ export function useSettingsPreferences(username: string) {
     });
   };
 
-  const updateDesign = (preference: ThemePreference) => {
-    setDesign(preference);
-    applyThemePreference(preference);
-    saveProfileSetting(themePreferenceKey, preference);
-  };
-
   const updateBetaUpdates = (enabled: boolean) => {
     setLocalBool(localSettingKeys.betaUpdates, enabled, setBetaUpdates);
   };
@@ -240,8 +207,6 @@ export function useSettingsPreferences(username: string) {
     setArticleSearchEnabled,
     articleSearchSources,
     setArticleSearchSources,
-    design,
-    setDesign,
     defaultView,
     setDefaultView,
     sidebarOrder,
@@ -258,18 +223,6 @@ export function useSettingsPreferences(username: string) {
     setDefaultPrinter,
     betaUpdates,
     setBetaUpdates,
-    darkBackground,
-    setDarkBackground,
-    darkAccent,
-    setDarkAccent,
-    darkStyle,
-    setDarkStyle,
-    lightBackground,
-    setLightBackground,
-    lightAccent,
-    setLightAccent,
-    lightStyle,
-    setLightStyle,
     systemPrinters,
     setSystemPrinters,
     saveProfileSetting,
@@ -283,7 +236,6 @@ export function useSettingsPreferences(username: string) {
     toggleSidebarVisibility,
     updateArticleSearchEnabled,
     updateArticleSearchSource,
-    updateDesign,
     updateBetaUpdates,
     loadSystemPrinters
   };

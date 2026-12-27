@@ -93,7 +93,7 @@
   border-radius: 8px;
   background: var(--panel);
   color: var(--text);
-  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.32);
+  box-shadow: var(--shadow);
 }
 
 .barcode-search-dialog .form-head {
@@ -316,7 +316,7 @@
   border-radius: 8px;
   background: var(--panel);
   color: var(--text);
-  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.32);
+  box-shadow: var(--shadow);
 }
 
 .article-search-dialog .form-head {
@@ -466,12 +466,12 @@
 }
 
 .article-result-card header .article-detail-trace.loaded {
-  border-color: rgba(120, 200, 80, 0.45);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
   color: var(--accent-strong);
 }
 
 .article-result-card header .article-detail-trace.failed {
-  border-color: rgba(240, 160, 70, 0.5);
+  border-color: color-mix(in srgb, var(--warm) 50%, transparent);
   color: var(--warning);
 }
 
@@ -707,7 +707,7 @@
   padding: 18px;
   border-radius: 8px;
   background: var(--panel);
-  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.32);
+  box-shadow: var(--shadow);
 }
 
 .qr-dialog .form-head {

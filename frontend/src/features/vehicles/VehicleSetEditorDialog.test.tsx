@@ -25,7 +25,7 @@ describe("VehicleSetEditorDialog", () => {
 		render(<VehicleSetEditorDialog setId="set-1" onClose={vi.fn()} onUpdated={vi.fn()} />);
 
 		const general = await screen.findByRole("tab", { name: "Allgemein" });
-		const upload = screen.getByRole("tab", { name: "Upload" });
+		const upload = screen.getByRole("tab", { name: "Uploads" });
 		expect(general).toHaveAttribute("aria-selected", "true");
 		expect(screen.getByLabelText(/bezeichnung/i)).toBeVisible();
 		expect(screen.queryByRole("heading", { name: "Hauptbild" })).not.toBeInTheDocument();
@@ -86,7 +86,7 @@ describe("VehicleSetEditorDialog", () => {
 		render(<VehicleSetEditorDialog setId="set-1" onClose={vi.fn()} onUpdated={onUpdated}
 			onImageChanged={onImageChanged} />);
 
-		await user.click(await screen.findByRole("tab", { name: "Upload" }));
+		await user.click(await screen.findByRole("tab", { name: "Uploads" }));
 		expect(screen.getByRole("heading", { name: /Hauptbild/ })).toBeVisible();
 		expect(screen.getByRole("img", { name: fixture.name }))
 			.toHaveClass("vehicle-set-main-image-preview");
@@ -121,7 +121,7 @@ describe("VehicleSetEditorDialog", () => {
 		});
 		render(<VehicleSetEditorDialog setId="set-1" onClose={vi.fn()} onUpdated={vi.fn()} />);
 
-		await user.click(await screen.findByRole("tab", { name: "Upload" }));
+		await user.click(await screen.findByRole("tab", { name: "Uploads" }));
 		await user.click(screen.getByRole("button", { name: "Eigenes Setbild verwenden" }));
 
 		expect(choose).toHaveBeenCalledWith("set-1", { mode: "dedicated" });

@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { BookOpen } from "lucide-react";
 import { ImportReviewContext, ImportReviewStatus } from "../../shared/ImportReview";
 import { observeAction } from "../../shared/asyncAction";
@@ -64,7 +65,7 @@ export function VehicleCatalogPanel({ targetName, ...options }: VehicleCatalogOp
         {stale && <p className="catalog-review-message" role="alert">{t("catalog.stale")}</p>}
         {alreadyStored && <p className="catalog-review-message" role="status">{t("catalog.alreadyStored")}</p>}
         <p className="catalog-scroll-hint">{t("catalog.scrollHint")}</p>
-        <div className="table-wrap catalog-review-table" tabIndex={0} aria-label={t("catalog.comparison")}>
+        <OperationalTableScroll className="catalog-review-table" label={t("catalog.comparison")}>
           <table>
             <thead><tr>{!options.readonly && <th className="catalog-selection">{t("catalog.selection")}</th>}
               <th className="catalog-field">{t("vehicles.saveState.field")}</th>
@@ -99,7 +100,7 @@ export function VehicleCatalogPanel({ targetName, ...options }: VehicleCatalogOp
               </tr>;
             })}</tbody>
           </table>
-        </div>
+        </OperationalTableScroll>
         {draft.creating && <p>{t("catalog.requiredHint")}</p>}
         {draft.creating && <div className="catalog-new-options">
           <label className="checkbox-field catalog-checkbox"><AppChoiceInput type="checkbox" checked={draft.independent} disabled={disabled}

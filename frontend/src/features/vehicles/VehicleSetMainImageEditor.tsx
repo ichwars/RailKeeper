@@ -57,17 +57,17 @@ export function VehicleSetMainImageEditor({ vehicleSet, onChange, onError }: Veh
 	};
 
 	return (
-		<section className="vehicle-set-main-image-section" aria-labelledby="vehicle-set-main-image-title">
-			<div className="vehicle-set-main-image-heading">
+		<section className="upload-section vehicle-set-main-image-section" aria-labelledby="vehicle-set-main-image-title">
+			<div className="upload-head">
 				<div>
 					<h3 id="vehicle-set-main-image-title">{t("vehicles.set.mainImage.title")}</h3>
 					<p>{t("vehicles.set.mainImage.description")}</p>
 				</div>
-				{vehicleSet.mainImage && (
-					<span className="vehicle-set-main-image-status">
-						<Check size={14} aria-hidden="true" />{t("vehicles.set.mainImage.active")}
-					</span>
-				)}
+				<AppFileButton buttonClassName="primary-button vehicle-set-image-upload-button"
+					aria-label={t("vehicles.set.mainImage.upload")}
+					accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={busy}>
+					<Upload size={16} />{t("vehicles.set.mainImage.upload")}
+				</AppFileButton>
 			</div>
 
 			<div className="vehicle-set-main-image-stage">
@@ -85,11 +85,6 @@ export function VehicleSetMainImageEditor({ vehicleSet, onChange, onError }: Veh
 					<span>{t(`vehicles.set.mainImage.source.${sourceKey}`)}</span>
 				</div>
 				<div className="vehicle-set-main-image-actions">
-					<AppFileButton buttonClassName="primary-button vehicle-set-image-upload-button"
-						aria-label={t("vehicles.set.mainImage.upload")}
-						accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={busy}>
-						<Upload size={16} />{t("vehicles.set.mainImage.upload")}
-					</AppFileButton>
 					<button type="button" className="secondary-button" disabled={busy}
 						onClick={() => observeAction(run(() => api.setVehicleSetMainImage(vehicleSet.id, { mode: "automatic" })))}>
 						{t("vehicles.set.mainImage.automatic")}

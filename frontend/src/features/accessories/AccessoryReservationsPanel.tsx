@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { CalendarClock } from "lucide-react";
@@ -100,7 +101,7 @@ export function AccessoryReservationsPanel({ article, reservations, assets, loca
         <h2 ref={headingRef} tabIndex={-1}>{t("accessories.reservations.title")}</h2>
       </div>
       <div className="accessory-work-grid">
-        <div className="table-wrap"><table><thead><tr>
+        <OperationalTableScroll label={t("accessories.reservations.title")} pinActions><table><thead><tr>
           <th>{t("accessories.field.target")}</th><th>{t("accessories.field.quantity")}</th>
           <th>{t("accessories.field.status")}</th><th><span className="sr-only">{t("accessories.field.actions")}</span></th>
         </tr></thead><tbody>{reservations.map((reservation) => <tr key={reservation.id}>
@@ -108,7 +109,7 @@ export function AccessoryReservationsPanel({ article, reservations, assets, loca
           <td>{reservation.quantity}</td><td>{t(`accessories.reservationStatus.${reservation.status}`)}</td>
           <td>{canReserve && reservation.status === "active" ? <button type="button" className="text-button"
             onClick={() => cancel(reservation)}>{t("accessories.reservations.cancel")}</button> : null}</td>
-        </tr>)}</tbody></table></div>
+        </tr>)}</tbody></table></OperationalTableScroll>
         {canReserve ? <form className="accessory-form accessory-allocation-form" onSubmit={submit}>
           <h3>{t("accessories.reservations.create")}</h3>
           <AccessoryTargetFields target={resolvedTarget} vehicles={vehicles}

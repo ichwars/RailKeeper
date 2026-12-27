@@ -47,15 +47,20 @@ WHERE id=?
 	return media.StoredBlob{Compression: compression, Data: compressed}, nil
 }
 func (s *Store) DeleteIfUnreferenced(ctx context.Context, id string) error {
-	if _, err := s.db.ExecContext(ctx, `
+	return DeleteIfUnreferenced(ctx, s.db, id)
+}
+
+func DeleteIfUnreferenced(ctx context.Context, writer Executor, id string) error {
+	if _, err := writer.ExecContext(ctx, `
 DELETE FROM file_blobs WHERE id=?
 AND NOT EXISTS (SELECT 1 FROM vehicle_images WHERE blob_id=? OR thumbnail_blob_id=?)
 AND NOT EXISTS (SELECT 1 FROM vehicle_attachments WHERE blob_id=?)
+AND NOT EXISTS (SELECT 1 FROM vehicle_set_attachments WHERE blob_id=?)
 AND NOT EXISTS (SELECT 1 FROM vehicle_cv_files WHERE blob_id=?)
 AND NOT EXISTS (SELECT 1 FROM accessory_documents WHERE file_blob_id=?)
 AND NOT EXISTS (SELECT 1 FROM vehicle_sets WHERE set_image_blob_id=? OR set_image_thumbnail_blob_id=?)
 AND NOT EXISTS (SELECT 1 FROM decoder_cv_snapshot_sources WHERE blob_id=?)
-`, id, id, id, id, id, id, id, id, id); err != nil {
+`, id, id, id, id, id, id, id, id, id, id); err != nil {
 		return fmt.Errorf("delete unreferenced file blob: %w", err)
 	}
 	return nil

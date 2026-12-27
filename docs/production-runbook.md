@@ -237,7 +237,12 @@ ungeprüft auf der aktuellen Datenbank. Ab Schema 80 und App-Backupformat 28 geh
 Decoderexemplare, Einbauzeiträume, unveränderliche CV-Teilstände und manuelle Bewertungsverläufe zum Bestand.
 Schema 81 ergänzt private Browserbelege zur fairen Anmeldebegrenzung. Diese bleiben wie die
 Anmeldeschutzdaten aus Schema 78/79 ausschließlich in der Installationssicherung. Ältere Modelle können diese
-Angaben nicht vollständig ausdrücken. Schema 86 und App-Backupformat 29 erhalten Stücklisten für Zubehörsets. Ältere Installer benötigen für den Rückweg eine Sicherung vor dem Update. Die Formatnummer einer Sicherung darf nicht herabgesetzt werden.
+Angaben nicht vollständig ausdrücken. Schema 86 und App-Backupformat 29 erhalten Stücklisten
+für Zubehörsets. Schema 89 und App-Backupformat 30 sichern die Dateien eines Fahrzeugsets
+einschließlich der Zuordnung zum Set. Eine Installation, die bis Format 29 unterstützt,
+weist Sicherungen im Format 30 zurück. Für den Rückweg die Installationssicherung von vor
+dem Update mit der dazu passenden Software verwenden. Die Formatnummer einer Sicherung darf
+nicht herabgesetzt werden.
 
 | Situation | Vorgehen |
 | --- | --- |

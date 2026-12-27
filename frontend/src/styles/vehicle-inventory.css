@@ -120,10 +120,6 @@
   white-space: nowrap;
 }
 
-.vehicle-inventory-table th:not(.select-cell):not(.actions-cell):not(.table-fill-cell) {
-  position: relative;
-}
-
 .vehicle-inventory-table .table-fill-cell {
   padding: 0;
   pointer-events: none;
@@ -136,10 +132,6 @@
 
 .vehicle-inventory-table tbody tr {
   position: relative;
-}
-
-.vehicle-inventory-table tbody tr:has(.quick-menu) {
-  z-index: 5;
 }
 
 .vehicle-inventory-table td.actions-cell {
@@ -247,7 +239,7 @@
   width: 12px;
   height: 12px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--text) 80%, #fff);
+  background: var(--text);
   transition:
     transform var(--duration-normal) var(--ease-standard),
     background var(--duration-normal) var(--ease-standard);
@@ -260,7 +252,7 @@
 
 .inventory-inline-switch input:checked + span::after {
   transform: translateX(16px);
-  background: #07110a;
+  background: var(--accent-action-text);
 }
 
 .inventory-inline-switch input:focus-visible + span {
@@ -459,46 +451,10 @@
   }
 }
 
-.vehicle-set-main-image-section {
-  display: grid;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--panel) 94%, var(--accent));
-}
-
-.vehicle-set-main-image-heading {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: flex-start;
-}
-
-.vehicle-set-main-image-heading h3,
-.vehicle-set-main-image-section h4,
-.vehicle-set-main-image-heading p {
-  margin: 0;
-}
-
-.vehicle-set-main-image-heading p {
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: var(--font-size-sm);
-}
-
-.vehicle-set-main-image-status {
-	display: inline-flex;
-	gap: 5px;
-  align-items: center;
-	padding: 4px 8px;
-	border-radius: 999px;
-	background: color-mix(in srgb, var(--accent) 18%, transparent);
-	color: var(--accent-strong);
-	font-size: var(--font-size-xs);
-	font-weight: var(--font-weight-extra-bold);
-	white-space: nowrap;
-}
+/* The set editor uses the same upload sections as the vehicle editor. */
+.set-uploads-tab { padding: 0; }
+.set-uploads-tab .vehicle-save-state { margin: 0; }
+.set-uploads-tab .vehicle-set-main-image-section h4 { margin: 0; }
 
 .vehicle-set-main-image-stage {
 	display: grid;
@@ -745,7 +701,6 @@
     gap: 4px;
   }
 
-  .vehicle-set-main-image-heading,
   .vehicle-set-main-image-meta {
     align-items: stretch;
     flex-direction: column;
@@ -898,20 +853,6 @@
   padding: 0;
 }
 
-.vehicle-mobile-item:has(.quick-menu) {
-  z-index: 5;
-}
-
-.quick-menu.quick-menu-floating {
-  position: fixed;
-  top: auto;
-  right: auto;
-  z-index: 130;
-  max-width: calc(100vw - 16px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
 .vehicle-mobile-toggle {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr) 24px;
@@ -949,7 +890,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 7px;
-  background: #fff;
+  background: var(--media-surface);
 }
 
 .vehicle-mobile-image img {

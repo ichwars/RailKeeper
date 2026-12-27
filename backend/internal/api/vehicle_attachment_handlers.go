@@ -63,7 +63,7 @@ func (a *App) uploadVehicleAttachment(w http.ResponseWriter, r *http.Request) {
 		respondProblem(w, http.StatusBadRequest, "attachment_type_blocked", "Erlaubt sind PDF, TXT, CSV, JSON, XML, ZIP sowie JPG, PNG und WebP.")
 		return
 	}
-	vehicleID := r.PathValue("id")
+	service, vehicleID := a.attachmentTarget(r)
 	storageName := fmt.Sprintf("%d-%s", time.Now().UTC().UnixNano(), safeAttachmentFileName(originalName))
 	blobID, err := a.storeFileBlob(r.Context(), data)
 	if err != nil {
@@ -71,7 +71,7 @@ func (a *App) uploadVehicleAttachment(w http.ResponseWriter, r *http.Request) {
 		respondProblem(w, http.StatusInternalServerError, "attachment_upload_failed", "Beilage konnte nicht gespeichert werden.")
 		return
 	}
-	attachment, err := a.vehicleService.CreateAttachment(r.Context(), vehicleID, application.VehicleAttachmentInput{
+	attachment, err := service.CreateAttachment(r.Context(), vehicleID, application.VehicleAttachmentInput{
 		FileName:      storageName,
 		OriginalName:  originalName,
 		Description:   r.FormValue("description"),
@@ -83,15 +83,23 @@ func (a *App) uploadVehicleAttachment(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		a.deleteFileBlobIfUnreferenced(r.Context(), blobID)
+		if errors.Is(err, application.ErrVehicleSetNotFound) {
+			respondProblem(w, http.StatusNotFound, "vehicle_set_not_found", "Vehicle set not found.")
+			return
+		}
 		if errors.Is(err, application.ErrVehicleNotFound) {
 			respondProblem(w, http.StatusNotFound, "vehicle_not_found", "Vehicle not found.")
+			return
+		}
+		if r.PathValue("setID") != "" && errors.Is(err, application.ErrVehicleValidation) {
+			respondProblem(w, http.StatusBadRequest, "attachment_invalid", "Invalid set attachment metadata.")
 			return
 		}
 		a.logger.Error("attachment metadata create failed", "error", err)
 		respondProblem(w, http.StatusInternalServerError, "attachment_upload_failed", "Beilage konnte nicht gespeichert werden.")
 		return
 	}
-	respondJSON(w, http.StatusCreated, attachment)
+	respondAttachment(w, r, http.StatusCreated, attachment)
 }
 
 func (a *App) importVehicleAttachmentFromURL(w http.ResponseWriter, r *http.Request) {
@@ -143,7 +151,7 @@ func (a *App) importVehicleAttachmentFromURL(w http.ResponseWriter, r *http.Requ
 		respondProblem(w, http.StatusBadRequest, "attachment_type_blocked", "Erlaubt sind PDF, TXT, CSV, JSON, XML, ZIP sowie JPG, PNG und WebP.")
 		return
 	}
-	vehicleID := r.PathValue("id")
+	service, vehicleID := a.attachmentTarget(r)
 	storageName := fmt.Sprintf("%d-%s", time.Now().UTC().UnixNano(), safeAttachmentFileName(originalName))
 	blobID, err := a.storeFileBlob(r.Context(), data)
 	if err != nil {
@@ -155,7 +163,7 @@ func (a *App) importVehicleAttachmentFromURL(w http.ResponseWriter, r *http.Requ
 	if category == "" {
 		category = attachmentCategoryForRemoteDocument(originalName, input.Title)
 	}
-	attachment, err := a.vehicleService.CreateAttachment(r.Context(), vehicleID, application.VehicleAttachmentInput{
+	attachment, err := service.CreateAttachment(r.Context(), vehicleID, application.VehicleAttachmentInput{
 		FileName:      storageName,
 		OriginalName:  originalName,
 		Description:   strings.TrimSpace(input.Description),
@@ -167,6 +175,10 @@ func (a *App) importVehicleAttachmentFromURL(w http.ResponseWriter, r *http.Requ
 	})
 	if err != nil {
 		a.deleteFileBlobIfUnreferenced(r.Context(), blobID)
+		if errors.Is(err, application.ErrVehicleSetNotFound) {
+			respondProblem(w, http.StatusNotFound, "vehicle_set_not_found", "Vehicle set not found.")
+			return
+		}
 		if errors.Is(err, application.ErrVehicleNotFound) {
 			respondProblem(w, http.StatusNotFound, "vehicle_not_found", "Vehicle not found.")
 			return
@@ -179,7 +191,7 @@ func (a *App) importVehicleAttachmentFromURL(w http.ResponseWriter, r *http.Requ
 		respondProblem(w, http.StatusInternalServerError, "attachment_import_failed", "Dokument konnte nicht gespeichert werden.")
 		return
 	}
-	respondJSON(w, http.StatusCreated, attachment)
+	respondAttachment(w, r, http.StatusCreated, attachment)
 }
 
 func (a *App) updateVehicleAttachment(w http.ResponseWriter, r *http.Request) {
@@ -187,7 +199,8 @@ func (a *App) updateVehicleAttachment(w http.ResponseWriter, r *http.Request) {
 	if !decodeBoundedJSON(w, r, &input) {
 		return
 	}
-	attachment, err := a.vehicleService.UpdateAttachment(r.Context(), r.PathValue("id"), r.PathValue("attachmentID"), input)
+	service, ownerID := a.attachmentTarget(r)
+	attachment, err := service.UpdateAttachment(r.Context(), ownerID, r.PathValue("attachmentID"), input)
 	if err != nil {
 		if errors.Is(err, application.ErrVehicleAttachmentConflict) {
 			respondProblem(w, http.StatusConflict, "attachment_conflict", "Attachment data changed. Compare the current attachment before saving the retained draft.")
@@ -206,7 +219,7 @@ func (a *App) updateVehicleAttachment(w http.ResponseWriter, r *http.Request) {
 		respondProblem(w, http.StatusInternalServerError, "attachment_update_failed", "Beilage konnte nicht aktualisiert werden.")
 		return
 	}
-	respondJSON(w, http.StatusOK, attachment)
+	respondAttachment(w, r, http.StatusOK, attachment)
 }
 
 func (a *App) deleteVehicleAttachment(w http.ResponseWriter, r *http.Request) {
@@ -214,7 +227,8 @@ func (a *App) deleteVehicleAttachment(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Has("expectedRevision") {
 		expected = []string{r.URL.Query().Get("expectedRevision")}
 	}
-	attachment, err := a.vehicleService.DeleteAttachment(r.Context(), r.PathValue("id"), r.PathValue("attachmentID"), expected...)
+	service, ownerID := a.attachmentTarget(r)
+	attachment, err := service.DeleteAttachment(r.Context(), ownerID, r.PathValue("attachmentID"), expected...)
 	if err != nil {
 		if errors.Is(err, application.ErrVehicleAttachmentConflict) {
 			respondProblem(w, http.StatusConflict, "attachment_conflict", "Media changed. Compare the current record before confirming deletion again.")
@@ -239,7 +253,8 @@ func (a *App) deleteVehicleAttachment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) downloadVehicleAttachment(w http.ResponseWriter, r *http.Request) {
-	attachment, err := a.vehicleService.GetAttachment(r.Context(), r.PathValue("id"), r.PathValue("attachmentID"))
+	service, ownerID := a.attachmentTarget(r)
+	attachment, err := service.GetAttachment(r.Context(), ownerID, r.PathValue("attachmentID"))
 	if err != nil {
 		if errors.Is(err, application.ErrVehicleNotFound) {
 			respondProblem(w, http.StatusNotFound, "attachment_not_found", "Attachment not found.")

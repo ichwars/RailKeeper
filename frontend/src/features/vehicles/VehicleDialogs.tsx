@@ -300,6 +300,8 @@ export function DeleteVehicleDialog({
   onConfirm: () => void;
 }) {
   const { t } = useI18n();
+  const isSetMember = Boolean(vehicle.vehicleSet?.id ?? vehicle.vehicleSetId);
+  const lastSetVehicle = isSetMember && (vehicle.vehicleSet?.memberCount ?? vehicle.vehicleSetSize) === 1;
   return (
     <div className="confirm-layer" role="dialog" aria-modal="true" aria-label={t("vehicles.delete.aria")}>
       <section className="confirm-card">
@@ -312,6 +314,9 @@ export function DeleteVehicleDialog({
         <p>
           {vehicle.inventoryNumber} - {vehicle.name}
         </p>
+        {lastSetVehicle && <p className="vehicle-media-action-warning" role="alert">
+          {t("vehicles.delete.lastSetVehicle", { set: vehicle.vehicleSet?.name || vehicle.vehicleSetName || "" })}
+        </p>}
         <div className="confirm-actions">
           <button type="button" className="secondary-button" onClick={onClose}>
             {t("vehicles.cancel")}

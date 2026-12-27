@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { observeAction } from "../../shared/asyncAction";
 
@@ -126,8 +127,7 @@ export function ECoSStoredCVPanel({ item, onChange, onBusy, externalReading = fa
     {Boolean(item.center.cvSources?.conflicts.length) && <details>
       <summary>{t("digitalCenters.cvs.sourceConflicts", { count: item.center.cvSources!.conflicts.length })}</summary>
       <p>{t("digitalCenters.cvs.sourceConflictsHint")}</p>
-      <div className="ecos-stored-cvs-table ecos-source-conflicts" tabIndex={0} role="region"
-        aria-label={t("digitalCenters.cvs.sourceConflicts", { count: item.center.cvSources!.conflicts.length })}>
+      <OperationalTableScroll className="ecos-stored-cvs-table ecos-source-conflicts" label={t("digitalCenters.cvs.sourceConflicts", { count: item.center.cvSources!.conflicts.length })}>
         <table><thead><tr><th>CV</th><th>CV31 / CV32</th>
           <th>{t("digitalCenters.cvs.databaseSource")}</th><th>{t("digitalCenters.cvs.backupSource")}</th></tr></thead>
           <tbody>{item.center.cvSources!.conflicts.map(value => <tr
@@ -140,19 +140,18 @@ export function ECoSStoredCVPanel({ item, onChange, onBusy, externalReading = fa
             </td>
           </tr>)}</tbody>
         </table>
-      </div>
+      </OperationalTableScroll>
     </details>}
     {Boolean(item.center.cvSources?.unverifiedValues?.length) && <details>
       <summary>{t("digitalCenters.cvs.unverifiedCount", { count: item.center.cvSources!.unverifiedValues!.length })}</summary>
       <p>{t("digitalCenters.cvs.unverifiedHint")}</p>
-      <div className="ecos-stored-cvs-table" tabIndex={0} role="region"
-        aria-label={t("digitalCenters.cvs.rawSource")}>
+      <OperationalTableScroll className="ecos-stored-cvs-table" label={t("digitalCenters.cvs.rawSource")}>
         <table><thead><tr><th>CV</th><th>{t("digitalCenters.cvs.value")}</th></tr></thead>
           <tbody>{item.center.cvSources!.unverifiedValues!.map(value => <tr key={value.number}>
             <th scope="row">{value.number}</th><td>{value.value}</td>
           </tr>)}</tbody>
         </table>
-      </div>
+      </OperationalTableScroll>
     </details>}
     <div role="status" aria-live="polite">
       <p>{comparedIncomplete ? t("digitalCenters.cvs.partialCount", { count: values.length })
@@ -171,15 +170,14 @@ export function ECoSStoredCVPanel({ item, onChange, onBusy, externalReading = fa
       <summary>{t("digitalCenters.cvs.showValues")}</summary>
       {state && <p>{state.sourceHost} · #{item.centerObjectId} · {backup
         ? t("digitalCenters.backup.checkedAt", { time: state.readAt }) : state.readAt}</p>}
-      <div className="ecos-stored-cvs-table" tabIndex={0} role="region"
-        aria-label={t("digitalCenters.cvs.showValues")}><table>
+      <OperationalTableScroll className="ecos-stored-cvs-table" label={t("digitalCenters.cvs.showValues")}><table>
         <thead><tr><th scope="col">CV</th><th scope="col">CV31 / CV32</th><th scope="col">{t("digitalCenters.cvs.value")}</th></tr></thead>
         <tbody>{values.map((value) => <tr key={`${value.number}:${value.indexCV31}:${value.indexCV32}`}>
           <th scope="row">{value.number}</th>
           <td>{value.indexCV31 == null ? (value.number > 256 ? "?" : "–") : `${value.indexCV31} / ${value.indexCV32}`}</td>
           <td>{value.value}</td>
         </tr>)}</tbody>
-      </table></div>
+      </table></OperationalTableScroll>
     </details>}
     {values.length > 0 && <p>{t(backup ? "digitalCenters.backup.preserveHint" : "digitalCenters.cvs.preserveHint")}</p>}
   </section>;

@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Wrench } from "lucide-react";
@@ -170,7 +171,7 @@ export function AccessoryInstallationsPanel({ article, reservations, installatio
         <h2 ref={headingRef} tabIndex={-1}>{t("accessories.installations.title")}</h2>
       </div>
       <div className="accessory-work-grid">
-        <div className="table-wrap"><table><thead><tr>
+        <OperationalTableScroll label={t("accessories.installations.title")} pinActions><table><thead><tr>
           <th>{t("accessories.field.target")}</th><th>{t("accessories.field.quantity")}</th>
           <th>{t("accessories.field.condition")}</th><th>{t("accessories.field.installedAt")}</th>
           <th><span className="sr-only">{t("accessories.field.actions")}</span></th>
@@ -192,7 +193,7 @@ export function AccessoryInstallationsPanel({ article, reservations, installatio
             <button type="button" className="text-button" onClick={() => setRemovalID(installation.id)}>
               {t("accessories.installations.remove")}</button>
           </div> : null}</td>
-        </tr>)}</tbody></table></div>
+        </tr>)}</tbody></table></OperationalTableScroll>
         {canInstall ? <div className="accessory-side-forms">
           <form className="accessory-form accessory-allocation-form" onSubmit={submitInstallation}>
             <h3>{t("accessories.installations.create")}</h3>

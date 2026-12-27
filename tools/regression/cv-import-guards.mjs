@@ -1,3 +1,4 @@
+import { editInventoryRow } from "./inventory-actions.mjs";
 import assert from "node:assert/strict";
 
 export async function assertCVImportGuards(page, input, de, reference) {
@@ -13,7 +14,7 @@ export async function assertCVImportGuards(page, input, de, reference) {
   await page.goto(input.base + "/vehicles", { waitUntil: "domcontentloaded" });
   const edit = async () => {
     const row = page.getByRole("row").filter({ has: page.getByRole("cell", { name: before.name, exact: true }) });
-    await row.getByRole("button", { name: de ? "Bearbeiten" : "Edit", exact: true }).click();
+    await editInventoryRow(page, row, de);
   };
   await edit();
   const editor = page.locator(".vehicle-edit-modal"), tab = name => editor.getByRole("button", { name, exact: true }).click();

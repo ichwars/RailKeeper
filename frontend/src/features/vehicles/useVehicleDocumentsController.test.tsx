@@ -83,6 +83,32 @@ describe("useVehicleDocumentsController", () => {
     expect(onMessage).toHaveBeenLastCalledWith("vehicles.uploads.webDocumentImported:1");
   });
 
+  it("imports a found manual into the set that supplied the search criteria", async () => {
+    const search = vi.spyOn(api, "articleSearch").mockResolvedValue(response);
+    const vehicleImport = vi.spyOn(api, "importVehicleAttachmentFromUrl");
+    const attachment = {
+      id: "set-attachment", vehicleSetId: "set-1", fileName: "manual.pdf", originalName: "manual.pdf",
+      sizeBytes: 100, createdAt: "2026-07-23T08:00:00Z", updatedAt: "2026-07-23T08:00:00Z"
+    };
+    const setImport = vi.spyOn(api, "importVehicleSetAttachmentFromUrl").mockResolvedValue(attachment);
+    const onAttached = vi.fn();
+    const { result } = renderHook(() => useVehicleDocumentsController({
+      selected: null,
+      set: {
+        id: "set-1", inventoryNumber: "SET-001", name: "Referenzset", manufacturer: "Piko",
+        articleNumber: "50600", gauge: "H0", category: "Wagen", gattung: "Reisezugwagen", members: [], createdAt: "", updatedAt: "", mainImageMode: "automatic"
+      },
+      importSetAttachment: onAttached,
+      setSaving: vi.fn(), onMessage: vi.fn(), t: key => key
+    }));
+    await act(() => result.current.commands.search());
+    expect(search).toHaveBeenCalledWith(expect.objectContaining({ name: "Referenzset", articleNumber: "50600" }));
+    act(() => result.current.commands.importOne(result.current.state.documents[0]));
+    await waitFor(() => expect(onAttached).toHaveBeenCalledWith(attachment));
+    expect(setImport).toHaveBeenCalledWith("set-1", expect.objectContaining({ category: "Ersatzteilliste" }));
+    expect(vehicleImport).not.toHaveBeenCalled();
+  });
+
   it("reports when web search is disabled", async () => {
     window.localStorage.setItem("railkeeper.articleSearchEnabled", "false");
     const { result } = renderController();

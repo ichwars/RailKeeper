@@ -2,7 +2,9 @@ import { Download, ExternalLink, FileText, X } from "lucide-react";
 import { VehicleAttachment, api } from "../../shared/api";
 import { useI18n } from "../../shared/i18n";
 
-export function attachmentPreviewKind(attachment: VehicleAttachment) {
+type AttachmentPreview = Pick<VehicleAttachment, "id" | "mimeType" | "originalName">;
+
+export function attachmentPreviewKind(attachment: AttachmentPreview) {
   const mimeType = (attachment.mimeType || "").toLowerCase();
   const name = (attachment.originalName || "").toLowerCase();
   if (mimeType.includes("pdf") || name.endsWith(".pdf")) return "pdf";
@@ -18,7 +20,7 @@ export function attachmentPreviewKind(attachment: VehicleAttachment) {
   return "unsupported";
 }
 
-export function AttachmentPreviewFrame({ attachment, downloadUrl }: { attachment: VehicleAttachment; downloadUrl: string }) {
+export function AttachmentPreviewFrame({ attachment, downloadUrl }: { attachment: AttachmentPreview; downloadUrl: string }) {
   const { t } = useI18n();
   const inlineUrl = `${downloadUrl}?inline=true`;
   const kind = attachmentPreviewKind(attachment);
@@ -52,17 +54,14 @@ export function AttachmentPreviewFrame({ attachment, downloadUrl }: { attachment
   );
 }
 
-export function AttachmentPreviewDialog({
-  vehicleId,
-  attachment,
-  onClose
-}: {
-  vehicleId: string;
-  attachment: VehicleAttachment;
+type AttachmentDialogProps = {
+  attachment: AttachmentPreview;
   onClose: () => void;
-}) {
+} & ({ vehicleId: string; downloadUrl?: never } | { vehicleId?: never; downloadUrl: string });
+
+export function AttachmentPreviewDialog({ vehicleId, attachment, onClose, downloadUrl: suppliedUrl }: AttachmentDialogProps) {
   const { t } = useI18n();
-  const downloadUrl = api.vehicleAttachmentDownloadUrl(vehicleId, attachment.id);
+  const downloadUrl = suppliedUrl ?? api.vehicleAttachmentDownloadUrl(vehicleId ?? "", attachment.id);
 
   return (
     <div className="confirm-layer attachment-preview-layer" role="dialog" aria-modal="true" aria-label={t("vehicles.uploads.previewTitle", { name: attachment.originalName })}>

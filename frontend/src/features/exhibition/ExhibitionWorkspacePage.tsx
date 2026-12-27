@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import {
   AlertTriangle,
   CalendarDays,
@@ -409,7 +410,7 @@ export function ExhibitionWorkspacePage({ roles }: { roles: string[] }) {
               <label className="exhibition-search"><Search size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={de ? "Suchen…" : "Search…"} aria-label={de ? "Einträge durchsuchen" : "Search entries"} /></label>
               <button type="button" className="secondary-button" onClick={() => setDialog("conflicts")}><AlertTriangle size={17} />{de ? "Konflikte prüfen" : "Check conflicts"}</button>
             </div>
-            <div className="exhibition-table-wrap">
+            <OperationalTableScroll className="exhibition-table-wrap" label={de ? "Veranstaltungseinträge" : "Event entries"} pinActions>
               <table className="exhibition-operations-table">
                 <thead><tr><th>{de ? "Fahrzeug" : "Vehicle"}</th><th>{de ? "Besitzer" : "Owner"}</th><th>{de ? "Adresse" : "Address"}</th><th>{de ? "Schnittstelle" : "Interface"}</th><th>{de ? "Tage" : "Days"}</th><th>Status</th><th>{de ? "Aktion" : "Action"}</th></tr></thead>
                 <tbody>
@@ -423,7 +424,7 @@ export function ExhibitionWorkspacePage({ roles }: { roles: string[] }) {
                   {filteredEntries.length === 0 && <tr><td colSpan={7} className="exhibition-empty-row">{de ? "Keine Einträge für diese Auswahl." : "No entries match this selection."}</td></tr>}
                 </tbody>
               </table>
-            </div>
+            </OperationalTableScroll>
           </section>
         </div>
 

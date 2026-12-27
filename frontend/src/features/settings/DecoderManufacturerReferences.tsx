@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { api } from "../../shared/api";
@@ -40,7 +41,7 @@ export function DecoderManufacturerReferences({ modelId }: { modelId: string }) 
           <p className="decoder-library-note">{reference.note[language]}</p>
           {reference.sources.map(source => <p key={source.url}><a href={source.url} target="_blank" rel="noreferrer">
             {source.title}<ExternalLink size={13} aria-hidden="true" /></a><small>{source.version} · {source.scope}</small></p>)}
-          {rows.length > 0 && <div className="table-wrap decoder-library-table"><table><thead><tr>
+          {rows.length > 0 && <OperationalTableScroll className="decoder-library-table" label={t("decoderLibrary.search")}><table><thead><tr>
             <th>CV</th><th>{t("vehicles.cv.index")}</th><th>{t("vehicles.cv.description")}</th>
             <th>{t("decoderLibrary.valueRange")}</th><th>{t("decoderLibrary.documentedDefault")}</th>
           </tr></thead><tbody>{rows.map((row, index) => {
@@ -55,7 +56,7 @@ export function DecoderManufacturerReferences({ modelId }: { modelId: string }) 
                   {row.page > 0 ? t("decoderLibrary.sourcePage", { page: row.page }) : t("decoderLibrary.tab.sources")}</a>}</td>
               <td>{row.valueRange || "—"}</td><td>{row.factoryValue || "—"}</td>
             </tr>;
-          })}</tbody></table></div>}
+          })}</tbody></table></OperationalTableScroll>}
           {reference.rows.length > 0 && !rows.length && <p>{t("decoderLibrary.noDefinitions")}</p>}
         </article>;
       })}

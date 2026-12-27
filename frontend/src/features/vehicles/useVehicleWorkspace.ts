@@ -37,7 +37,6 @@ export function useVehicleWorkspace({ username, roles = ["Editor"] }: { username
   const collection =
     useVehicleCollectionController();
   const [deleteCandidate, setDeleteCandidate] = useState<Vehicle | null>(null);
-  const [quickMenuVehicleID, setQuickMenuVehicleID] = useState("");
   const [quickFiles, setQuickFiles] = useState<{ id: string; kind: "image" | "attachment"; files: File[] } | null>(null);
   const [archiveOwner, setArchiveOwner] = useState<string | null>(null);
   const canReadDecoderArchive = roles.some(role => ["Admin", "Editor", "Viewer"].includes(role));
@@ -289,27 +288,6 @@ export function useVehicleWorkspace({ username, roles = ["Editor"] }: { username
     t
   });
 
-  useEffect(() => {
-    if (!quickMenuVehicleID) return;
-    const closeOnPointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Element && event.target.closest(".quick-menu-wrap, .quick-menu")) {
-        return;
-      }
-      setQuickMenuVehicleID("");
-    };
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setQuickMenuVehicleID("");
-      }
-    };
-    window.addEventListener("pointerdown", closeOnPointerDown);
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      window.removeEventListener("pointerdown", closeOnPointerDown);
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [quickMenuVehicleID]);
-
   const canRunArticleSearch = hasArticleSearchCriteria(editor.state.form);
   const canGenerateQr = hasQrPayloadData(editor.state.selected, editor.state.form);
   const missingRequiredModelFields = missingVehicleModelFieldLabels(editor.state.form, t);
@@ -376,8 +354,6 @@ export function useVehicleWorkspace({ username, roles = ["Editor"] }: { username
   });
   const renderers = createVehicleInventoryRenderers({
     sort: inventory.sort,
-    quickMenuVehicleID,
-    setQuickMenuVehicleID,
     toggleSort: inventory.toggleSort,
     openDetail: editor.commands.openDetail,
     openEdit: editor.commands.openEdit,

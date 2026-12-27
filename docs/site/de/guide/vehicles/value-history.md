@@ -70,4 +70,5 @@ Ansicht und Archivierung dieses Verlaufs.
 Für eine Wiederherstellung verwende die [Anwendungssicherung](../../administration/backup-restore.md).
 Ab Format 28 enthält die Sicherung die vollständige Bewertungstabelle. Sicherungen vor Format 28 erhalten beim Restore
 einen leeren Bewertungsverlauf. Flache Fahrzeug-CSV-Dateien ersetzen keine vollständige
-Anwendungssicherung. RailKeeper v0.3.0 schreibt Format 29. Verwende eine mit der Zielversion kompatible Sicherung.
+Anwendungssicherung. Verwende eine mit der Zielversion kompatible Sicherung. Format 30 enthält zusätzlich
+Beilagen von Fahrzeugsets und benötigt eine Version, die dieses Format unterstützt.

@@ -1,3 +1,4 @@
+import { editInventoryRow } from "./inventory-actions.mjs";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -73,7 +74,7 @@ export async function assertDecoderArchive(page, input, de, { actor, csrfToken }
 
     await page.setViewportSize({ width: 1440, height: 1000 });
     const row = page.getByRole("row").filter({ has: page.getByRole("cell", { name: before.name, exact: true }) });
-    await row.getByRole("button", { name: de ? "Bearbeiten" : "Edit", exact: true }).click();
+    await editInventoryRow(page, row, de);
     const editor = page.getByRole("dialog");
     await editor.getByRole("textbox", { name: de ? /^Bezeichnung/ : /^Designation/ }).fill("UNSAVED-ARCHIVE-CORE");
     await editor.getByRole("button", { name: "CV", exact: true }).click();

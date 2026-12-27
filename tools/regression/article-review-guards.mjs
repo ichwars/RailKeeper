@@ -1,3 +1,4 @@
+import { editInventoryRow } from "./inventory-actions.mjs";
 import assert from "node:assert/strict";
 
 export async function assertArticleReviewGuards(page, input, de, reference) {
@@ -12,7 +13,7 @@ export async function assertArticleReviewGuards(page, input, de, reference) {
   const open = async (vehicle, navigate = true) => {
     if (navigate) await page.goto(input.base + "/vehicles", { waitUntil: "domcontentloaded" });
     const row = page.getByRole("row").filter({ has: page.getByRole("cell", { name: vehicle.name, exact: true }) });
-    await row.getByRole("button", { name: de ? "Bearbeiten" : "Edit", exact: true }).click();
+    await editInventoryRow(page, row, de);
   };
   const editor = page.locator(".vehicle-edit-modal"), search = page.locator(".article-search-layer");
   const run = () => editor.getByRole("button", { name: de ? "Artikeldaten suchen" : "Search article data", exact: true }).click();

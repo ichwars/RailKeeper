@@ -1,3 +1,5 @@
+import { TablePagination, useTablePagination } from "../../shared/ui/TablePagination";
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { History, RefreshCw } from "lucide-react";
 import { auditActor, auditTarget, formatDateTime } from "./settingsModel";
 import type { SettingsAuthController } from "./useSettingsAuth";
@@ -15,6 +17,7 @@ type SettingsAuditCardProps = {
 export function SettingsAuditCard({
   t, canManageUsers, loadAuditLog, auditLogLoading, auditLog, auditLabel, auditLogMessage,
 }: SettingsAuditCardProps) {
+  const { page, controls, scrollKey } = useTablePagination("audit", auditLog, "");
   return (
     <section className="panel settings-card settings-tool-card audit-log-card">
       <div className="settings-section-head">
@@ -39,7 +42,8 @@ export function SettingsAuditCard({
         </div>
       ) : (
         <>
-          <div className="table-wrap settings-inline-table audit-log-table">
+          <div className="paginated-table">
+            <OperationalTableScroll className="settings-inline-table audit-log-table" label={t("settings.audit.title")} scrollKey={scrollKey}>
             <table>
               <thead>
                 <tr>
@@ -56,7 +60,7 @@ export function SettingsAuditCard({
                 ) : auditLog.length === 0 ? (
                   <tr><td colSpan={5} className="loading-cell">{t("settings.audit.empty")}</td></tr>
                 ) : (
-                  auditLog.slice(0, 10).map((entry) => (
+                  page.map((entry) => (
                     <tr key={entry.id}>
                       <td>{formatDateTime(entry.createdAt)}</td>
                       <td><span className="settings-pill">{auditLabel(entry.action)}</span></td>
@@ -68,6 +72,8 @@ export function SettingsAuditCard({
                 )}
               </tbody>
             </table>
+          </OperationalTableScroll>
+            {!auditLogLoading && <TablePagination controls={controls} />}
           </div>
           {auditLogMessage && <p className="form-message">{auditLogMessage}</p>}
         </>

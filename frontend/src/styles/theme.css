@@ -1,0 +1,149 @@
+:root {
+  --bg: #f5f5f5;
+  --panel: #fff;
+  --theme-depth: #e5e5e5;
+  --text: #1a1a1a;
+  --muted: #4a4a4a;
+  --line: #d4d4d4;
+  --panel-subtle: color-mix(in srgb, var(--panel) 70%, var(--bg));
+  --input-bg: color-mix(in srgb, var(--panel) 87%, var(--bg));
+  --solid-bg: color-mix(in srgb, var(--panel) 45%, var(--bg));
+  --line-strong: color-mix(in srgb, var(--line) 75%, var(--text));
+  --table-heading: color-mix(in srgb, var(--panel) 40%, var(--theme-depth));
+  --surface-hover: color-mix(in srgb, var(--panel) 68%, var(--theme-depth));
+  --dialog-backdrop: color-mix(in srgb, var(--text) 45%, transparent);
+  --theme-hue: #00ae42;
+  --theme-on-hue: #000;
+  --accent-action: var(--theme-hue);
+  --accent-action-hover: color-mix(in srgb, var(--theme-hue) 91%, var(--bg));
+  --accent-action-text: var(--theme-on-hue);
+  --accent: color-mix(in srgb, var(--theme-hue) 65%, var(--text));
+  --accent-strong: color-mix(in srgb, var(--theme-hue) 50%, var(--text));
+  --accent-bright: var(--theme-hue);
+  --accent-soft: color-mix(in srgb, var(--theme-hue) 13%, var(--panel));
+  --theme-black: #000;
+  --on-danger: #fff;
+  --success: #226519;
+  --warning-text: #8a5200;
+  --media-surface: color-mix(in srgb, var(--panel) 85%, var(--bg));
+  --function-symbol-accent: var(--accent);
+  --shadow: 0 2px 8px rgb(0 0 0 / 8%);
+  --card-shadow: var(--shadow);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1a1a1a;
+  --panel: #2d2d2d;
+  --theme-depth: #3d3d3d;
+  --text: #fff;
+  --muted: #a0a0a0;
+  --line: #3d3d3d;
+  --accent: color-mix(in srgb, var(--theme-hue) 60%, var(--text));
+  --accent-bright: color-mix(in srgb, var(--theme-hue) 76%, var(--text));
+  --accent-action: var(--accent-bright);
+  --accent-action-hover: color-mix(in srgb, var(--accent-bright) 91%, var(--text));
+  --accent-action-text: var(--theme-black);
+  --info: #9bd0ff;
+  --info-bg: rgb(103 183 255 / 14%);
+  --danger: #ff6b6b;
+  --on-danger: #120607;
+  --success: #a7e68d;
+  --warning-text: #ffcd80;
+  --dialog-backdrop: rgb(0 0 0 / 58%);
+  --function-symbol-bg: var(--solid-bg);
+  --function-symbol-border: var(--line-strong);
+  --function-symbol-accent: var(--accent);
+  --function-symbol-muted: var(--muted);
+  --shadow: 0 4px 16px rgb(0 0 0 / 40%);
+}
+
+:root[data-theme="light"][data-palette="warm"] {
+  --bg: #faf8f5;
+  --panel: #fffefa;
+  --theme-depth: #e8e4dd;
+  --text: #2d2a26;
+  --muted: #5c5750;
+  --line: #d8d4cc;
+}
+
+:root[data-theme="light"][data-palette="cool"] {
+  --bg: #f0f4f8;
+  --panel: #fff;
+  --theme-depth: #dce4ec;
+  --text: #1a2530;
+  --muted: #4a5568;
+  --line: #c8d4e0;
+}
+
+:root[data-theme="dark"][data-palette="warm"] {
+  --bg: #1c1a18;
+  --panel: #2e2a26;
+  --theme-depth: #3e3a36;
+  --text: #f5f0ea;
+  --muted: #b0a898;
+  --line: #3e3a36;
+}
+
+:root[data-theme="dark"][data-palette="cool"] {
+  --bg: #181c20;
+  --panel: #262c32;
+  --theme-depth: #363e46;
+  --text: #f0f4f8;
+  --muted: #98a8b8;
+  --line: #363e46;
+}
+
+:root[data-theme="dark"][data-palette="oled"] {
+  --bg: #000;
+  --panel: #141414;
+  --theme-depth: #1f1f1f;
+  --line: #2a2a2a;
+}
+
+:root[data-theme="dark"][data-palette="slate"] {
+  --bg: #0f172a;
+  --panel: #1e293b;
+  --theme-depth: #334155;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --line: #334155;
+}
+
+:root[data-theme="dark"][data-palette="forest"] {
+  --bg: #121a16;
+  --panel: #1c2a22;
+  --theme-depth: #2a3d30;
+  --text: #e8f5ec;
+  --muted: #8aa894;
+  --line: #2a3d30;
+}
+
+:root[data-accent="teal"] { --theme-hue: #14b8a6; }
+:root[data-accent="blue"] { --theme-hue: #3b82f6; }
+:root[data-accent="orange"] { --theme-hue: #f97316; }
+:root[data-accent="purple"] { --theme-hue: #8b5cf6; }
+:root[data-accent="red"] { --theme-hue: #ef4444; }
+:root[data-accent="gold"] { --theme-hue: #d39a23; }
+
+:root[data-style="glow"] {
+  --card-shadow: var(--shadow), 0 0 12px color-mix(in srgb, var(--theme-hue) 12%, transparent);
+}
+
+:root[data-style="vibrant"] {
+  --card-shadow: 0 6px 16px rgb(0 0 0 / 15%), 0 2px 8px rgb(0 0 0 / 10%);
+}
+
+:root[data-theme="dark"][data-style="vibrant"] {
+  --card-shadow: 0 8px 16px rgb(0 0 0 / 60%), 0 4px 12px rgb(0 0 0 / 40%);
+}
+
+:root[data-style="contrast"] {
+  --line: color-mix(in srgb, var(--text) 30%, var(--bg));
+  --line-strong: color-mix(in srgb, var(--text) 45%, var(--bg));
+  --muted: color-mix(in srgb, var(--text) 76%, var(--bg));
+}
+
+:root[data-style="compact"] .settings-card {
+  gap: var(--space-md);
+}

@@ -1,3 +1,4 @@
+import { TableRowActions, TableRowMenuItem } from "../../shared/ui/TableRowActions";
 import { AppChoiceInput } from "../../shared/ui/AppChoiceInput";
 import { useEffect, useRef } from "react";
 import { ChevronDown, ChevronUp, Copy, Eye, ImageOff, Pencil } from "lucide-react";
@@ -8,6 +9,7 @@ import type { VehicleTableColumn } from "./vehicleTableColumns";
 
 type VehicleSetInventoryRowProps = {
 	group: VehicleInventorySetGroup;
+	compactActions?: boolean;
 	windowRow?: { key: string; index: number };
 	columns: readonly VehicleTableColumn[];
 	collapsed: boolean;
@@ -27,6 +29,7 @@ const sharedSetColumns = new Set<VehicleTableColumn>([
 
 export function VehicleSetInventoryRow({
 	group,
+	compactActions = false,
 	windowRow,
 	columns,
 	collapsed,
@@ -90,6 +93,20 @@ export function VehicleSetInventoryRow({
 		return null;
 	};
 
+	const actions = [{ label: t("exhibition.view"), icon: Eye, run: () => onOpen(group.id) }];
+	if (onEdit) actions.push({ label: t("common.edit"), icon: Pencil, run: () => onEdit(group.id) });
+	if (onDuplicate) actions.push({ label: t("common.duplicate"), icon: Copy, run: () => onDuplicate(group.id) });
+
+	const controls = (
+		<div className="table-actions" role={compactActions ? "presentation" : undefined}>
+			{actions.map(({ label, icon: Icon, run }) => compactActions
+				? <TableRowMenuItem key={label} icon={Icon} onClick={run}>{label}</TableRowMenuItem>
+				: <button key={label} type="button" className="icon-button" onClick={run} aria-label={label}>
+					<Icon size={16} aria-hidden="true" />
+				</button>)}
+		</div>
+	);
+
 	return (
 		<tr className="vehicle-set-inventory-row" data-inventory-row={windowRow?.key} aria-rowindex={windowRow?.index}>
 			<td className="select-cell">
@@ -108,11 +125,7 @@ export function VehicleSetInventoryRow({
 			))}
 			<td className="table-fill-cell" aria-hidden="true" />
 			<td className="actions-cell">
-				<div className="table-actions">
-					<button type="button" className="icon-button" onClick={() => onOpen(group.id)} aria-label={t("exhibition.view")}><Eye size={16} /></button>
-					{onEdit && <button type="button" className="icon-button" onClick={() => onEdit(group.id)} aria-label={t("common.edit")}><Pencil size={16} /></button>}
-					{onDuplicate && <button type="button" className="icon-button" onClick={() => onDuplicate(group.id)} aria-label={t("common.duplicate")}><Copy size={16} /></button>}
-				</div>
+				{compactActions ? <TableRowActions label={t("vehicles.quickMenu")} menu>{controls}</TableRowActions> : controls}
 			</td>
 		</tr>
 	);

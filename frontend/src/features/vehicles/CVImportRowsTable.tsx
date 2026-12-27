@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { AppChoiceInput } from "../../shared/ui/AppChoiceInput";
 import { RailComPlusPreview } from "./RailComPlusPreview";
 import { useState } from "react";
@@ -36,7 +37,7 @@ export function CVImportRowsTable({ preview, saving, readonly, toggle }: {
     {profiles.slice(0, 3).map(profile => <DecoderLibraryNotice key={profile} profile={profile} values={groups.get(profile) || []} />)}
     <RailComPlusPreview values={preview.rows.map(row => row.input)} />
     <CVPageControls page={page} total={preview.rows.length} onChange={setPage} />
-    <div className="table-wrap compact-table cv-import-table">
+    <OperationalTableScroll className="compact-table cv-import-table" label={t("vehicles.cv.title")}>
       <table>
         <thead><tr>
           <th>{t("vehicles.articleSearch.apply")}</th><th>CV</th><th>{t("vehicles.cv.index")}</th>
@@ -60,6 +61,6 @@ export function CVImportRowsTable({ preview, saving, readonly, toggle }: {
           </td>
         </tr>)}</tbody>
       </table>
-    </div>
+    </OperationalTableScroll>
   </>;
 }

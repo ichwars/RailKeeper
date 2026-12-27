@@ -178,6 +178,7 @@ describe("ArticleManagementSettings", () => {
     await user.click(await screen.findByRole("tab", { name: "Artikelarten und Unterarten" }));
     expect(within(screen.getByRole("region", { name: "Artikelarten" }))
       .queryByRole("button", { name: "Eintrag anlegen" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Gleis · Aktionen" }));
     await user.click(screen.getByRole("button", { name: "Gleis bearbeiten" }));
 
     expect(screen.getAllByText("track")).toHaveLength(2);
@@ -200,6 +201,7 @@ describe("ArticleManagementSettings", () => {
     render(<ArticleManagementHarness roles={["Editor"]} />);
 
     await user.click(await screen.findByRole("tab", { name: "Artikelarten und Unterarten" }));
+    await user.click(screen.getByRole("button", { name: "Gleis · Aktionen" }));
     await user.click(screen.getByRole("button", { name: "Gleis bearbeiten" }));
     expect(screen.getByRole("textbox", { name: "Bezeichnung" })).toHaveValue("Gleis");
     await user.click(screen.getByRole("button", { name: "Änderungen speichern" }));
@@ -227,7 +229,9 @@ describe("ArticleManagementSettings", () => {
 
     await user.click(await screen.findByRole("tab", { name: "Artikelarten und Unterarten" }));
     await screen.findByText("Gleis");
+    await user.click(screen.getByRole("button", { name: "Gleis · Aktionen" }));
     await user.click(screen.getByRole("button", { name: "Gleis bearbeiten" }));
+    await user.click(screen.getByRole("button", { name: "Gleis · Aktionen" }));
     await user.click(screen.getByRole("button", { name: "Gleis deaktivieren" }));
     await waitFor(() => expect(api.setMasterDataActive).toHaveBeenCalledWith("article_type", "track", false));
 
@@ -302,6 +306,7 @@ describe("ArticleManagementSettings", () => {
     );
 
     expect(await screen.findByText("Eigener Eintrag")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Box · Aktionen" }));
     await user.click(screen.getByRole("button", { name: "Box endgültig löschen" }));
 
     expect(onConfirmAction).toHaveBeenCalledWith(expect.objectContaining({
@@ -348,6 +353,7 @@ describe("ArticleManagementSettings", () => {
       active: true,
       metadata: { kind: "single_select", options: ["Rot", "Grün"] }
     }));
+    await user.click(await screen.findByRole("button", { name: "Farbe · Aktionen" }));
     expect(await screen.findByRole("button", { name: "Farbe endgültig löschen" })).toBeInTheDocument();
   });
 });
@@ -391,11 +397,13 @@ describe("StorageLocationsSettings", () => {
     const onChanged = vi.fn().mockResolvedValue(undefined);
     render(<StorageLocationsSettings locations={locations} canEdit onChanged={onChanged} />);
 
+    await user.click(screen.getByRole("button", { name: "Werkstatt · Aktionen" }));
     await user.click(screen.getByRole("button", { name: "Werkstatt bearbeiten" }));
     await user.click(screen.getByRole("button", { name: "Übergeordneter Lagerort" }));
     expect(screen.queryByRole("option", { name: "Werkstatt / Schrank" })).not.toBeInTheDocument();
     await user.keyboard("{Escape}");
 
+    await user.click(screen.getByRole("button", { name: "Werkstatt · Aktionen" }));
     await user.click(screen.getByRole("button", { name: "Werkstatt archivieren" }));
     await waitFor(() => expect(api.updateStorageLocation).toHaveBeenCalledWith("workshop", {
       name: "Werkstatt",
@@ -404,6 +412,7 @@ describe("StorageLocationsSettings", () => {
       archived: true
     }));
 
+    await user.click(screen.getByRole("button", { name: "Altlager · Aktionen" }));
     await user.click(screen.getByRole("button", { name: "Altlager reaktivieren" }));
     await waitFor(() => expect(api.updateStorageLocation).toHaveBeenCalledWith("archive", {
       name: "Altlager",
@@ -425,8 +434,10 @@ describe("StorageLocationsSettings", () => {
     }));
     render(<StorageLocationsSettings locations={locations} canEdit onChanged={vi.fn()} />);
 
+    await user.click(screen.getByRole("button", { name: "Werkstatt · Aktionen" }));
     await user.click(screen.getByRole("button", { name: "Werkstatt bearbeiten" }));
     expect(screen.getByRole("heading", { name: "Lagerort bearbeiten" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Werkstatt · Aktionen" }));
     await user.click(screen.getByRole("button", { name: "Werkstatt archivieren" }));
 
     await waitFor(() => expect(screen.queryByRole("heading", { name: "Lagerort bearbeiten" }))
@@ -442,6 +453,7 @@ describe("StorageLocationsSettings", () => {
     vi.spyOn(api, "updateStorageLocation").mockRejectedValue(new Error(errorMessage));
     render(<StorageLocationsSettings locations={locations} canEdit onChanged={vi.fn()} />);
 
+    await user.click(screen.getByRole("button", { name: "Schrank · Aktionen" }));
     await user.click(screen.getByRole("button", { name: "Schrank archivieren" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(errorMessage);

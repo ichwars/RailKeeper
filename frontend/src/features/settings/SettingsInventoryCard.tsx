@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { AppNumberControl } from "../../shared/ui/AppNumberControl";
 import { useI18n } from "../../shared/i18n";
 import { Plus, RefreshCw } from "lucide-react";
@@ -34,7 +35,7 @@ export function SettingsInventoryCard({ general }: { general: SettingsGeneralCon
         </button>
       </div>
 
-      <div className="table-wrap settings-inline-table">
+      <OperationalTableScroll className="settings-inline-table" label={t("settings.inventoryNumbers.title")} pinActions>
         <table>
           <thead>
             <tr>
@@ -121,7 +122,7 @@ export function SettingsInventoryCard({ general }: { general: SettingsGeneralCon
             )}
           </tbody>
         </table>
-      </div>
+      </OperationalTableScroll>
       {inventorySchemesMessage && <p className="form-message">{inventorySchemesMessage}</p>}
     </section>
   );

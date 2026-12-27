@@ -1,3 +1,4 @@
+import { editInventoryRow } from "./inventory-actions.mjs";
 import { blockExternalRequests, closeBrowser, closeContext } from "./browser-network.mjs";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -50,7 +51,7 @@ try {
     await page.goto(input.base + "/vehicles", { waitUntil: "domcontentloaded" });
     const edit = async () => {
       const row = page.getByRole("row").filter({ has: page.getByRole("cell", { name: before.name, exact: true }) });
-      await row.getByRole("button", { name: de ? "Bearbeiten" : "Edit", exact: true }).click();
+      await editInventoryRow(page, row, de);
     };
     await edit();
     const dialog = page.getByRole("dialog");

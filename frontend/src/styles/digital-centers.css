@@ -3,7 +3,7 @@
   display: grid;
   min-width: 0;
   overflow-x: hidden;
-  gap: 12px;
+  row-gap: var(--workspace-section-gap);
 }
 
 .digital-centers-workspace .sr-only {
@@ -17,7 +17,6 @@
 
 .digital-centers-page-head {
   display: grid;
-  min-height: 110px;
   align-content: start;
 }
 

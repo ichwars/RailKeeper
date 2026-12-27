@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import type { AccessoryArticle } from "../../shared/api";
 import { formatDateTime, useI18n } from "../../shared/i18n";
 import { AccessoryInstallationsPanel } from "./AccessoryInstallationsPanel";
@@ -29,7 +30,7 @@ export function ArticleUsageHistoryTab({ article, resources }: {
     </section>
     <section className="article-editor-section">
       <h3>{t("accessories.editor.usage.history")}</h3>
-      <div className="table-wrap"><table><thead><tr>
+      <OperationalTableScroll label={t("accessories.editor.stock.journal")}><table><thead><tr>
         <th>{t("accessories.editor.stock.date")}</th><th>{t("accessories.editor.usage.event")}</th>
         <th>{t("accessories.field.quantity")}</th><th>{t("accessories.field.target")}</th>
         <th>{t("accessories.field.condition")}</th>
@@ -40,7 +41,7 @@ export function ArticleUsageHistoryTab({ article, resources }: {
         <td>{event.type === "removal" && event.removalDisposition
           ? t(`accessories.disposition.${event.removalDisposition}`)
           : "condition" in event && event.condition ? t(`accessories.condition.${event.condition}`) : "-"}</td>
-      </tr>)}</tbody></table></div>
+      </tr>)}</tbody></table></OperationalTableScroll>
     </section>
   </section>;
 }

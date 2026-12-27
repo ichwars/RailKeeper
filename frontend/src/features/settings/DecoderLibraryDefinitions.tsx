@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { useState } from "react";
 import type { DecoderLibraryProfile } from "../../shared/decoderLibraryModel";
 import { useI18n } from "../../shared/i18n";
@@ -25,7 +26,7 @@ export function DecoderLibraryDefinitions({ profile, profiles }: {
     <p className="decoder-library-note">{t("decoderLibrary.referenceOnly")}</p>
     {!own.length && profile?.id !== "dcc-basics" && <p className="decoder-library-note">{t("decoderLibrary.basicOnly")}</p>}
     <label className="settings-search">{t("decoderLibrary.search")}<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
-    <div className="table-wrap decoder-library-table"><table><thead><tr>
+    <OperationalTableScroll className="decoder-library-table" label={t("decoderLibrary.search")}><table><thead><tr>
       <th>CV</th><th>{t("vehicles.cv.index")}</th><th>{t("vehicles.cv.description")}</th><th>{t("decoderLibrary.valueRange")}</th>
     </tr></thead><tbody>{visible.map(({ definition: d, origin }, i) => <tr key={`${d.cv}-${d.indexCV31}-${d.indexCV32}-${i}`}>
       <td><strong>{d.cv}{d.cvEnd && `–${d.cvEnd}`}</strong>
@@ -44,7 +45,7 @@ export function DecoderLibraryDefinitions({ profile, profiles }: {
         {d.reference && origin && <small><a href={origin.sources[d.reference.sourceIndex].url}
           target="_blank" rel="noreferrer">{d.reference.location}</a></small>}
       </td>
-    </tr>)}</tbody></table></div>
+    </tr>)}</tbody></table></OperationalTableScroll>
     {!visible.length && <p className="empty-state">{t("decoderLibrary.noDefinitions")}</p>}
   </>;
 }

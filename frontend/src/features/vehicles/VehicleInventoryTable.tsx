@@ -1,5 +1,6 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { AppChoiceInput } from "../../shared/ui/AppChoiceInput";
-import { useId, useMemo, type CSSProperties, type ReactNode } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
 import { useExpandedInventoryRows, type ExpandedInventoryRows } from "./useExpandedInventoryRows";
 import {
   ArrowUpDown,
@@ -15,6 +16,7 @@ import {
 import type { Vehicle } from "../../shared/api";
 import { useI18n } from "../../shared/i18n";
 import {
+  compactActionColumnWidth,
   tableColumnWidth,
   tableMinimumWidth,
   type TableColumnWidths
@@ -36,6 +38,8 @@ import { VehicleSetInventoryRow } from "./VehicleSetInventoryRow";
 type VehicleInventoryTableProps = {
   vehicles: Vehicle[];
   virtualized?: boolean;
+  compactActions?: boolean;
+  scrollKey?: string;
   columns: readonly VehicleTableColumn[];
   columnWidths?: TableColumnWidths<VehicleTableColumn>;
   columnWidthsLoading?: boolean;
@@ -66,6 +70,8 @@ type InventoryRow =
 export function VehicleInventoryTable({
   vehicles,
   virtualized = false,
+  compactActions = false,
+  scrollKey,
   columns,
   columnWidths = {},
   columnWidthsLoading = false,
@@ -104,10 +110,11 @@ export function VehicleInventoryTable({
   }), [groups, expandedSetIDs]);
   const rowKeys = useMemo(() => rows.map(row => row.key), [rows]);
   const columnLayout = { columns: [...columns], widths: columnWidths };
+  const actionWidth = compactActions ? compactActionColumnWidth : 122;
   const minimumWidth = tableMinimumWidth(
     columnLayout,
     vehicleTableColumnWidthDefinitions,
-    64 + 122
+    64 + actionWidth
   );
 
   const header = (column: VehicleTableColumn) => {
@@ -224,6 +231,7 @@ export function VehicleInventoryTable({
       <td className="table-fill-cell" aria-hidden="true" />
       <td className="actions-cell">
         <div className="table-actions">
+          {compactActions ? renderQuickMenu(vehicle) : <>
           <button type="button" className="icon-button" onClick={() => onOpenDetail(vehicle)} aria-label={t("exhibition.view")} title={t("exhibition.view")}>
             <Eye size={16} aria-hidden="true" />
           </button>
@@ -238,6 +246,7 @@ export function VehicleInventoryTable({
             </button>
           ) : null}
           {renderQuickMenu(vehicle)}
+          </>}
         </div>
       </td>
     </tr>
@@ -250,6 +259,7 @@ export function VehicleInventoryTable({
       <VehicleSetInventoryRow
         key={row.key}
         group={group}
+        compactActions={compactActions}
         windowRow={rowIndex === undefined ? undefined : { key: row.key, index: rowIndex }}
         columns={columns}
         collapsed={!expandedSetIDs.has(group.id)}
@@ -268,15 +278,51 @@ export function VehicleInventoryTable({
     );
   };
 
+  const tableRef = useRef<HTMLTableElement>(null);
+  useLayoutEffect(() => {
+    const viewport = tableRef.current?.closest<HTMLElement>(".inventory-table-scroll-region");
+    const workspace = viewport?.closest(".vehicle-inventory-workspace");
+    const main = workspace?.closest("main");
+    const pagination = workspace?.querySelector(".table-pagination");
+    if (!viewport || !workspace || !main || !pagination) return;
+
+    const update = () => {
+      const tableBounds = viewport.getBoundingClientRect();
+      // Measure from the start of the scrollable page so page scrolling does not change the limit.
+      const tableTop = tableBounds.top - main.getBoundingClientRect().top + main.scrollTop;
+      const afterTable = pagination.getBoundingClientRect().bottom - tableBounds.bottom;
+      const bottomInset = Number.parseFloat(getComputedStyle(main).paddingBlockEnd) || 0;
+      const available = main.clientHeight - tableTop - afterTable - bottomInset;
+      viewport.style.setProperty("--operational-table-max-height", `${Math.max(128, Math.floor(available))}px`);
+    };
+    let frame = 0;
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(schedule);
+    observer?.observe(main);
+    observer?.observe(workspace);
+    update();
+    return () => {
+      observer?.disconnect();
+      cancelAnimationFrame(frame);
+      viewport.style.removeProperty("--operational-table-max-height");
+    };
+  }, []);
+
   return (
-    <div className="table-wrap inventory-table-scroll-region" role="region" tabIndex={0}
-      aria-label={t("vehicles.table.scrollRegion")} aria-describedby={scrollHelpID}>
+    <>
       <p className="inventory-table-scroll-help" id={scrollHelpID}>{t("vehicles.table.scrollHelp")}</p>
+    <OperationalTableScroll scrollKey={scrollKey} className="inventory-table-scroll-region"
+      label={t("vehicles.table.scrollRegion")} description={scrollHelpID}>
       <table
-        className="inventory-table vehicle-inventory-table"
+        ref={tableRef}
+        className={`inventory-table vehicle-inventory-table${compactActions ? " compact-row-actions" : ""}`}
         aria-rowcount={virtualized ? rows.length + 1 : undefined}
         style={{
           "--vehicle-data-column-count": Math.max(columns.length, 1),
+          "--table-action-column-width": `${actionWidth}px`,
           "--vehicle-table-min-width": `${minimumWidth}px`
         } as CSSProperties}
       >
@@ -294,7 +340,7 @@ export function VehicleInventoryTable({
           <col className="table-fill-cell" style={{
             width: `max(0px, calc(100% - ${minimumWidth}px))`
           }} />
-          <col className="actions-cell" style={{ width: 122, minWidth: 122, maxWidth: 122 }} />
+          <col className="actions-cell" style={{ width: actionWidth, minWidth: actionWidth, maxWidth: actionWidth }} />
         </colgroup>
         <thead>
           <tr aria-rowindex={virtualized ? 1 : undefined}>
@@ -334,7 +380,7 @@ export function VehicleInventoryTable({
               );
             })}
             <th className="table-fill-cell" aria-hidden="true" />
-            <th className="actions-cell">{t("vehicles.actions")}</th>
+            <th className="actions-cell"><span>{t("vehicles.actions")}</span></th>
           </tr>
         </thead>
         {virtualized ? (
@@ -345,6 +391,7 @@ export function VehicleInventoryTable({
           />
         ) : <tbody>{rows.map(row => renderRow(row))}</tbody>}
       </table>
-    </div>
+    </OperationalTableScroll>
+    </>
   );
 }

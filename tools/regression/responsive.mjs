@@ -1,3 +1,4 @@
+import { editInventoryRow } from "./inventory-actions.mjs";
 import assert from "node:assert/strict";
 import { assertPersonalViews } from "./personal-views.mjs";
 import { assertLoginRecoveryLayout } from "./authentication.mjs";
@@ -42,7 +43,7 @@ export async function assertResponsiveWorkspaces(page, { base, username, width, 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(base + "/vehicles", { waitUntil: "domcontentloaded" });
   const row = page.getByRole("row").filter({ has: page.getByRole("cell", { name: "Referenzlok 1", exact: true }) });
-  await row.getByRole("button", { name: de ? "Bearbeiten" : "Edit", exact: true }).click();
+  await editInventoryRow(page, row, de);
   const dialog = page.getByRole("dialog");
   await dialog.locator("nav.modal-tabs").getByRole("button", { name: "Uploads", exact: true }).click();
   await page.setViewportSize({ width, height: 1000 });

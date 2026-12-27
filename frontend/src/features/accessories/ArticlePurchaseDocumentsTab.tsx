@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { Download, FileText, Image as ImageIcon, ShoppingCart, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { observeAction } from "../../shared/asyncAction";
@@ -143,13 +144,13 @@ export function ArticlePurchaseDocumentsTab({ article, resources, disabled, onCh
     <section className="article-editor-section">
       <div className="panel-head"><ShoppingCart size={17} aria-hidden="true" /><h3>{t("accessories.editor.purchase.title")}</h3></div>
       <div className="article-editor-split">
-        <div className="table-wrap"><table><thead><tr>
+        <OperationalTableScroll label={t("accessories.editor.purchase.title")}><table><thead><tr>
           <th>{t("accessories.field.purchaseDate")}</th><th>{t("accessories.editor.purchase.supplier")}</th>
           <th>{t("accessories.field.quantity")}</th><th>{t("accessories.editor.purchase.price")}</th>
         </tr></thead><tbody>{resources.purchases.map((item) => <tr key={item.id}>
           <td>{formatDate(item.purchasedAt, language)}</td><td>{item.supplier || "-"}</td>
           <td>{item.quantity}</td><td>{item.unitPrice ? `${item.unitPrice} ${item.currency || ""}` : "-"}</td>
-        </tr>)}</tbody></table></div>
+        </tr>)}</tbody></table></OperationalTableScroll>
         {!disabled ? <form className="accessory-form" onSubmit={submitPurchase}>
           <h4>{t("accessories.editor.purchase.add")}</h4>
           <label className="app-field"><span className="app-field-label">{t("accessories.field.purchaseDate")}</span>

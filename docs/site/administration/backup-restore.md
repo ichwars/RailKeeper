@@ -27,6 +27,10 @@ Original files can be stored as SQLite blobs in the backed-up records. Preflight
 separate upload files under **Files**. **0 files** therefore does not mean that images, attachments
 or decoder sources are missing. Open the originals on their vehicle after restoring.
 
+Format 30 preserves vehicle set attachments, including file contents and their link to the set.
+Supported older backups can still be restored. A version that supports up to format 29 cannot
+read format 30. To roll back, use the installation backup made before the upgrade.
+
 Format 29 preserves accessory set contents. Restore checks component names and quantities before applying the backup. Articles from older backups start with an empty component list. Add components when the contents are known.
 
 Format 28 adds dated manual vehicle valuations, retaining original entries, corrections,

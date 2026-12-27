@@ -42,7 +42,7 @@ type VehicleImageInput struct {
 type VehicleAttachment struct {
 	Revision      string `json:"revision,omitempty"`
 	ID            string `json:"id"`
-	VehicleID     string `json:"vehicleId"`
+	VehicleID     string `json:"vehicleId,omitempty"`
 	FileName      string `json:"fileName"`
 	OriginalName  string `json:"originalName"`
 	Description   string `json:"description,omitempty"`

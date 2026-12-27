@@ -65,5 +65,5 @@ history.
 
 Use an [application backup](../../administration/backup-restore.md) for restoration. Format 28 and later
 preserve the entire valuation table. Restoring a backup from before format 28 produces an empty valuation
-history. Flat vehicle CSV files are not complete application backups. RailKeeper v0.3.0
-writes format 29. Use a backup compatible with the target version.
+history. Flat vehicle CSV files are not complete application backups. Use a backup compatible with the target
+version. Format 30 also preserves vehicle set attachments and requires a version that supports that format.

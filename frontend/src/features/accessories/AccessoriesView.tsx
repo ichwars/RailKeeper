@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { api, type AccessoryArticleListItem, type MasterDataEntry } from "../../shared/api";
 import { useI18n } from "../../shared/i18n";
 import { useCompactInventory } from "../../shared/useCompactInventory";
+import { TablePagination, useTablePagination } from "../../shared/ui/TablePagination";
 import { ArticleCardGrid } from "./ArticleCardGrid";
 import { ArticleCompactList } from "./ArticleCompactList";
 import { ArticleEditorDialog } from "./ArticleEditorDialog";
@@ -57,6 +58,10 @@ export function AccessoriesView({
   const columnPreferences = useArticleColumnPreferences(setColumnMessage);
   const compactOverview = useCompactInventory();
   const { t } = useI18n();
+  const { page, controls, scrollKey } = useTablePagination("accessories", overview.data.items,
+    JSON.stringify([overview.filters, overview.sort, overview.direction]));
+  const pageSelected = page.length > 0 && page.every(item => selectedArticleIDs.has(item.id));
+
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -181,7 +186,7 @@ export function AccessoriesView({
           <>
             {compactOverview ? (
               <ArticleCompactList
-                items={overview.data.items}
+                items={page}
                 articleTypeEntries={articleTypeEntries}
                 subtypeEntries={subtypeEntries}
                 canEdit={canEdit}
@@ -196,7 +201,7 @@ export function AccessoriesView({
               <div className="article-desktop-content">
                 {viewMode === "cards" ? (
                   <ArticleCardGrid
-                    items={overview.data.items}
+                    items={page}
                     articleTypeEntries={articleTypeEntries}
                     subtypeEntries={subtypeEntries}
                     canEdit={canEdit}
@@ -209,7 +214,10 @@ export function AccessoriesView({
                   />
                 ) : (
                   <ArticleTable
-                    items={overview.data.items}
+                    items={page}
+                    allItems={overview.data.items}
+                    compactActions
+                scrollKey={scrollKey}
                     articleTypeEntries={articleTypeEntries}
                     subtypeEntries={subtypeEntries}
                     sort={overview.sort}
@@ -234,6 +242,15 @@ export function AccessoriesView({
                 )}
               </div>
             )}
+            <TablePagination controls={controls} pageSelected={pageSelected}
+              onTogglePage={compactOverview || viewMode !== "table" ? undefined : () => setSelectedArticleIDs(current => {
+                const next = new Set(current);
+                for (const item of page) {
+                  if (pageSelected) next.delete(item.id);
+                  else next.add(item.id);
+                }
+                return next;
+              })} />
           </>
         )}
       </section>

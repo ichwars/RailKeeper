@@ -36,17 +36,22 @@ describe("MasterDataLifecycleActions", () => {
       />
     );
 
+    await user.click(screen.getByRole("button", { name: "Eigener Hersteller · Aktionen" }));
     await user.click(screen.getByRole("button", { name: "Eigener Hersteller bearbeiten" }));
+    await user.click(screen.getByRole("button", { name: "Eigener Hersteller · Aktionen" }));
     await user.click(screen.getByRole("button", { name: "Eigener Hersteller deaktivieren" }));
+    await user.click(screen.getByRole("button", { name: "Eigener Hersteller · Aktionen" }));
     await user.click(screen.getByRole("button", { name: "Eigener Hersteller endgültig löschen" }));
 
     expect(onEdit).toHaveBeenCalledOnce();
     expect(onDeactivate).toHaveBeenCalledOnce();
     expect(onDelete).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole("button", { name: "Eigener Hersteller · Aktionen" }));
     expect(screen.queryByRole("button", { name: /reaktivieren/i })).not.toBeInTheDocument();
   });
 
-  it("does not infer deletion from a custom origin", () => {
+  it("does not infer deletion from a custom origin", async () => {
+    const user = userEvent.setup();
     render(
       <MasterDataLifecycleActions
         entry={entry(false, { canDeactivate: false, canReactivate: true, canDelete: false })}
@@ -58,6 +63,7 @@ describe("MasterDataLifecycleActions", () => {
       />
     );
 
+    await user.click(screen.getByRole("button", { name: "Verwendeter Hersteller · Aktionen" }));
     expect(screen.getByRole("button", { name: "Verwendeter Hersteller reaktivieren" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /endgültig löschen/i })).not.toBeInTheDocument();
   });

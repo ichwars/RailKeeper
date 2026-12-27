@@ -71,3 +71,12 @@ func (s *VehicleService) imageService() *vehiclemodel.ImageService {
 func (s *VehicleService) attachmentService() *vehiclemodel.AttachmentService {
 	return vehiclemodel.NewAttachmentService(vehicledata.NewAttachmentStore(s.db), func(ctx context.Context, id string) error { _, err := s.Get(ctx, id); return err })
 }
+
+func (s *VehicleService) AttachmentCollection(set bool) *vehiclemodel.AttachmentService {
+	if !set {
+		return s.attachmentService()
+	}
+	return vehiclemodel.NewAttachmentService(vehicledata.NewSetAttachmentStore(s.db), func(ctx context.Context, id string) error {
+		return vehicledata.CheckSetAttachmentParent(ctx, s.db, id)
+	})
+}

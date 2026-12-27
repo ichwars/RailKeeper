@@ -27,6 +27,10 @@ Originaldateien können als SQLite-Blobs in den gesicherten Datensätzen liegen.
 unter **Dateien** nur separate Upload-Dateien. **0 Dateien** bedeutet deshalb nicht, dass Bilder,
 Beilagen oder Decoderquellen fehlen. Prüfe die Originale nach der Wiederherstellung am Fahrzeug.
 
+Format 30 sichert Beilagen von Fahrzeugsets einschließlich Dateiinhalten und Set-Zuordnung.
+Ältere unterstützte Sicherungen lassen sich weiter einspielen. Eine Version mit maximal Format 29
+kann Format 30 nicht einlesen. Für den Rückweg brauchst du die Installationssicherung vor dem Upgrade.
+
 Format 29 sichert den Lieferumfang von Zubehörsets. Vor dem Einspielen werden Bezeichnung und Stückzahl jeder Position geprüft. Artikel aus älteren Sicherungen erhalten eine leere Stückliste, die du bei Bedarf ergänzen kannst.
 
 Format 28 ergänzt datierte manuelle Fahrzeugbewertungen einschließlich unveränderter

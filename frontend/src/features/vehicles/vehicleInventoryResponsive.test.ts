@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(resolve(process.cwd(), "src/styles/vehicle-inventory.css"), "utf8");
+const operationalCss = readFileSync(resolve(process.cwd(), "src/styles/operational-ui.css"), "utf8");
 const appCss = readFileSync(resolve(process.cwd(), "src/app/styles.css"), "utf8");
 const responsiveCss = readFileSync(resolve(process.cwd(), "src/styles/overrides-responsive.css"), "utf8");
 const inventoryResponsiveCss = readFileSync(
@@ -40,20 +41,19 @@ describe("vehicle inventory column layout", () => {
 	});
 
   it("keeps mobile quick menus inside the viewport", () => {
-    expect(css).toMatch(/\.quick-menu\.quick-menu-floating\s*\{[^}]*position:\s*fixed/s);
-    expect(css).toMatch(/\.quick-menu\.quick-menu-floating\s*\{[^}]*max-width:\s*calc\(100vw\s*-\s*16px\)/s);
-    expect(css).toMatch(/\.quick-menu\.quick-menu-floating\s*\{[^}]*overflow-y:\s*auto/s);
+    expect(operationalCss).toMatch(/\.table-row-popover\s*\{[^}]*position:\s*fixed/s);
+    expect(operationalCss).toMatch(/\.table-row-popover\s*\{[^}]*max-width:\s*min\(320px, calc\(100vw - 16px\)\)/s);
+    expect(operationalCss).toMatch(/\.table-row-popover\s*\{[^}]*overflow:\s*auto/s);
   });
 
   it("clips long data cells without clipping the desktop action menu", () => {
     expect(css).toMatch(/\.vehicle-inventory-table td:not\(\.actions-cell\)\s*\{[^}]*overflow:\s*hidden/s);
     expect(css).toMatch(/\.vehicle-inventory-table td\.actions-cell\s*\{[^}]*overflow:\s*visible/s);
-    expect(css).toMatch(/\.vehicle-inventory-table tbody tr:has\(\.quick-menu\)\s*\{[^}]*z-index:\s*5/s);
   });
 
   it("fills the desktop wrapper but preserves configured overflow widths", () => {
     expect(css).toMatch(/\.vehicle-inventory-table\s*\{[^}]*width:\s*max\(100%,\s*var\(--vehicle-table-min-width\)\)[^}]*min-width:\s*var\(--vehicle-table-min-width\)[^}]*table-layout:\s*fixed/s);
-    expect(css).toMatch(/\.vehicle-inventory-table th:not\(\.select-cell\):not\(\.actions-cell\):not\(\.table-fill-cell\)\s*\{[^}]*position:\s*relative/s);
+    expect(operationalCss).toMatch(/\.operational-table-scroll table thead th\s*\{[^}]*position:\s*sticky/s);
     expect(css).toMatch(/\.vehicle-inventory-table \.table-fill-cell\s*\{[^}]*padding:\s*0[^}]*pointer-events:\s*none/s);
     expect(css).not.toMatch(/--vehicle-data-column-count,\s*8/);
   });

@@ -29,6 +29,10 @@ type AttachmentService struct {
 func NewAttachmentService(repository AttachmentRepository, parent func(context.Context, string) error) *AttachmentService {
 	return &AttachmentService{repository: repository, parent: parent}
 }
+func (s *AttachmentService) CheckParent(ctx context.Context, id string) error {
+	return s.parent(ctx, id)
+}
+
 func (s *AttachmentService) GetAttachment(ctx context.Context, id, attachmentID string) (*VehicleAttachment, error) {
 	return s.repository.Attachment(ctx, id, attachmentID)
 }

@@ -57,6 +57,29 @@ describe("AppSelect in a dialog", () => {
     expect(trigger).toHaveFocus();
   });
 
+  it("anchors a compact popup directly above a short footer selector", async () => {
+    vi.stubGlobal("innerWidth", 420);
+    vi.stubGlobal("innerHeight", 378);
+    const menuHeight = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(144);
+    try {
+      render(<AppSelect value="50" aria-label="Einträge pro Seite" popupMinWidth={88}>
+        <option value="15">15</option>
+        <option value="50">50</option>
+      </AppSelect>);
+      const trigger = screen.getByRole("button", { name: "Einträge pro Seite" });
+      vi.spyOn(trigger.closest(".app-select")!, "getBoundingClientRect")
+        .mockReturnValue(new DOMRect(160, 300, 60, 38));
+      await userEvent.click(trigger);
+      const menu = screen.getByRole("listbox");
+      expect(menu.style.top).toBe("auto");
+      expect(menu.style.bottom).toBe("82px");
+      expect(menu.style.left).toBe("160px");
+      expect(menu.style.width).toBe("88px");
+    } finally {
+      menuHeight.mockRestore();
+    }
+  });
+
   it("renders the menu in its supplied dialog layer", async () => {
     const user = userEvent.setup();
     render(<VehicleSelection containMenu onEscape={vi.fn()} />);

@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { useI18n } from "../../shared/i18n";
 import type { ModalTab } from "./vehicleViewModel";
 import type { VehicleSavedAction } from "./useVehicleEditorController";
@@ -25,7 +26,7 @@ export function VehicleSaveState({ tab, saved, conflicts, onResolve, scope = "ve
       </p>}
       {conflicts.length > 0 && <div className="vehicle-refresh-conflicts" role="alert">
         <strong>{t("vehicles.saveState.conflict")}</strong>
-        <div className="table-wrap">
+        <OperationalTableScroll label={t("vehicles.saveState.stored")}>
           <table>
             <thead><tr><th>{t("vehicles.saveState.field")}</th><th>{t("vehicles.saveState.local")}</th>
               <th>{t("vehicles.saveState.stored")}</th></tr></thead>
@@ -34,7 +35,7 @@ export function VehicleSaveState({ tab, saved, conflicts, onResolve, scope = "ve
               <td>{display(conflict.local)}</td><td>{display(conflict.saved)}</td>
             </tr>)}</tbody>
           </table>
-        </div>
+        </OperationalTableScroll>
         <div className="vehicle-refresh-actions">
           <button type="button" className="secondary-button" onClick={() => onResolve("saved")}>
             {t("vehicles.saveState.useStored")}
