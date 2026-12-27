@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { AppChoiceInput } from "../../shared/ui/AppChoiceInput";
 import { Fragment, useState } from "react";
 import { CircleHelp, Pencil, Trash2 } from "lucide-react";
@@ -68,7 +69,7 @@ export function VehicleCVValuesTable({ values, analysisValues = values, pendingI
     <label className="cv-zero-filter"><AppChoiceInput type="checkbox" checked={hideZero} onChange={(event) => { setHideZero(event.target.checked); setPage(0); }} />{t("vehicles.decoder.hideZero")}</label>
     <CVPageControls page={page} total={filtered.length} onChange={setPage} />
     <div className="table-wrap compact-table cv-values-table">
-      <table><thead><tr>
+      <OperationalTableScroll label={t("vehicles.cv.title")}><table><thead><tr>
         <th>CV</th><th>{t("vehicles.cv.description")}</th><th>{t("vehicle.field.value")}</th>
         <th>{t("vehicles.cv.index")}</th><th>{t("vehicle.field.decoderProfile")}</th><th>{t("vehicles.actions")}</th>
       </tr></thead><tbody>
@@ -91,7 +92,7 @@ export function VehicleCVValuesTable({ values, analysisValues = values, pendingI
             <div className="cv-history-list">{value.history.slice(0, 5).map((entry) => <span key={entry.id}>{formatDateTime(entry.changedAt)}: {entry.oldValue} → {entry.newValue}</span>)}</div>
           </details></td></tr>}
         </Fragment>)}
-      </tbody></table>
+      </tbody></table></OperationalTableScroll>
       {!filtered.length && <p className="empty-state compact">{t("vehicles.cv.noMatch")}</p>}
     </div>
   </>;

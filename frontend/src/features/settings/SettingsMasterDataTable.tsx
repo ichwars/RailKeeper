@@ -1,3 +1,5 @@
+import { TablePagination, useTablePagination } from "../../shared/ui/TablePagination";
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import type { ReactNode } from "react";
 import { ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import type { MasterDataEntry } from "../../shared/api";
@@ -213,8 +215,12 @@ export function SettingsMasterDataTable({ controller }: { controller: SettingsMa
     })
     : filteredItems;
 
+  const { page, controls, scrollKey } = useTablePagination("masterData", sortedItems,
+    JSON.stringify([activeType, search, masterDataSort.key, masterDataSort.direction]));
+
   return (
-    <div className={`table-wrap master-data-table master-data-table-${activeType}`}>
+    <div className="paginated-table">
+    <OperationalTableScroll className={`master-data-table master-data-table-${activeType}`} label={t("settings.data.title")} compactActions scrollKey={scrollKey}>
       <table>
         <thead>
           <tr>
@@ -263,7 +269,7 @@ export function SettingsMasterDataTable({ controller }: { controller: SettingsMa
               <td colSpan={masterDataColumns.length} className="loading-cell">{t("settings.data.noEntries")}</td>
             </tr>
           ) : (
-            sortedItems.map((entry) => (
+            page.map((entry) => (
               <tr key={entry.id} className={entry.active ? "" : "muted-row"}>
                 {masterDataColumns.map((column) => {
                   const className = [
@@ -278,6 +284,8 @@ export function SettingsMasterDataTable({ controller }: { controller: SettingsMa
           )}
         </tbody>
       </table>
+    </OperationalTableScroll>
+    {!loading && <TablePagination controls={controls} />}
     </div>
   );
 }

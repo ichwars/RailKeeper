@@ -1,3 +1,4 @@
+import { editInventoryRow } from "./inventory-actions.mjs";
 import { blockExternalRequests, closeBrowser, closeContext } from "./browser-network.mjs";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -62,7 +63,7 @@ try {
     }
     await page.goto(input.base + "/vehicles", { waitUntil: "domcontentloaded" });
     const row = page.getByRole("row").filter({ has: page.getByRole("cell", { name: "Referenzlok 1", exact: true }) });
-    const edit = () => row.getByRole("button", { name: de ? "Bearbeiten" : "Edit", exact: true }).click();
+    const edit = (target = row) => editInventoryRow(page, target, de);
     await edit();
     let dialog = page.getByRole("dialog");
     const localImageUrl = `/api/v1/vehicles/${input.fixture.vehicleId}/images/${input.fixture.imageId}/file`;
@@ -95,7 +96,7 @@ try {
     await dialog.waitFor({ state: "hidden" });
     await page.getByRole("cell", { name: "Referenzlok gespeichert", exact: true }).waitFor();
     const changed = page.getByRole("row").filter({ has: page.getByRole("cell", { name: "Referenzlok gespeichert", exact: true }) });
-    await changed.getByRole("button", { name: de ? "Bearbeiten" : "Edit", exact: true }).click();
+    await edit(changed);
     await page.getByRole("dialog").getByRole("textbox", { name: label }).fill("Referenzlok 1");
     const restored = page.waitForResponse((response) => response.request().method() === "PUT"
       && response.url() === input.base + "/api/v1/vehicles/" + input.fixture.vehicleId);

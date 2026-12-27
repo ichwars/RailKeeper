@@ -2,13 +2,14 @@ import type {
   CreateVehicleRequest, CreateVehicleSetRequest, OverviewValuation, Vehicle, VehicleAttachment,
   VehicleAttachmentUpdateInput, VehicleCatalogBackfillReport, VehicleExternalMapping,
   VehicleExternalMappingInput, VehicleImageCreation, VehicleImageImportInput, VehicleSet, VehicleSetInput,
-  VehicleSetMainImageMode
+  VehicleSetMainImageMode, VehicleSetAttachment
 } from "./apiInventoryModels";
 import type {
   ArticleSearchInput, ArticleSearchResponse, InventoryNumberScheme, InventoryNumberSchemeCreateInput,
   InventoryNumberSchemeInput, VehicleAttachmentImportInput
 } from "./apiMasterDataModels";
 import type { APIRequest } from "./apiTransport";
+
 
 export function createInventoryAPI(request: APIRequest) {
   return {
@@ -46,6 +47,24 @@ export function createInventoryAPI(request: APIRequest) {
         method: "PATCH",
         body: JSON.stringify(input)
       }),
+    vehicleSetAttachments: (setId: string, signal?: AbortSignal) =>
+      request<VehicleSetAttachment[]>(`/vehicle-sets/${encodeURIComponent(setId)}/attachments`, { signal }),
+    uploadVehicleSetAttachment: (setId: string, file: File, category: string, description: string) => {
+      const body = new FormData();
+      body.append("file", file);
+      body.append("category", category);
+      body.append("description", description);
+      return request<VehicleSetAttachment>(`/vehicle-sets/${encodeURIComponent(setId)}/attachments`, { method: "POST", body }, { timeoutMs: 30000 });
+    },
+    updateVehicleSetAttachment: (setId: string, id: string, input: VehicleAttachmentUpdateInput) =>
+      request<VehicleSetAttachment>(`/vehicle-sets/${encodeURIComponent(setId)}/attachments/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(input) }),
+    deleteVehicleSetAttachment: (setId: string, id: string, revision?: string) =>
+      request<void>(`/vehicle-sets/${encodeURIComponent(setId)}/attachments/${encodeURIComponent(id)}` + (revision ? `?expectedRevision=${encodeURIComponent(revision)}` : ""), {
+        method: "DELETE"
+      }),
+    vehicleSetAttachmentDownloadUrl: (setId: string, id: string) => `/api/v1/vehicle-sets/${encodeURIComponent(setId)}/attachments/${encodeURIComponent(id)}/download`,
+    vehicleSetAttachmentArchiveUrl: (setId: string, ids: string[]) =>
+      `/api/v1/vehicle-sets/${encodeURIComponent(setId)}/attachment-archive?${new URLSearchParams(ids.map(id => ["file", id]))}`,
     setVehicleSetMainImage: (id: string, input: { mode: VehicleSetMainImageMode; memberImageId?: string }) =>
       request<VehicleSet>(`/vehicle-sets/${encodeURIComponent(id)}/main-image`, {
         method: "PUT",
@@ -133,6 +152,11 @@ export function createInventoryAPI(request: APIRequest) {
       `/api/v1/vehicles/${encodeURIComponent(vehicleId)}/attachment-archive?${new URLSearchParams(ids.map(id => ["file", id]))}`,
     vehicleAttachmentDownloadUrl: (vehicleId: string, attachmentId: string) =>
       `/api/v1/vehicles/${encodeURIComponent(vehicleId)}/attachments/${encodeURIComponent(attachmentId)}/download`,
+    importVehicleSetAttachmentFromUrl: (setId: string, input: VehicleAttachmentImportInput) =>
+      request<VehicleSetAttachment>(`/vehicle-sets/${encodeURIComponent(setId)}/attachments/import-url`, {
+        method: "POST",
+        body: JSON.stringify(input)
+      }),
     importVehicleAttachmentFromUrl: (vehicleId: string, input: VehicleAttachmentImportInput) =>
       request<VehicleAttachment>(`/vehicles/${encodeURIComponent(vehicleId)}/attachments/import-url`, {
         method: "POST",

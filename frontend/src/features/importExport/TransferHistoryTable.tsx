@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { CheckCircle2, ChevronRight, CircleAlert, History, Trash2, XCircle } from "lucide-react";
 import type { KeyboardEvent } from "react";
 
@@ -42,7 +43,7 @@ export function TransferHistoryTable({
       <header className="data-transfer-panel-head">
         <h2><History size={20} aria-hidden="true" />{t("importExport.dashboard.history.title")}</h2>
       </header>
-      <div className="data-transfer-table-wrap">
+      <OperationalTableScroll className="data-transfer-table-wrap" label={t("importExport.dashboard.history.title")} pinActions>
         <table className="data-transfer-table transfer-history-table">
           <thead>
             <tr>
@@ -104,7 +105,7 @@ export function TransferHistoryTable({
             ))}
           </tbody>
         </table>
-      </div>
+      </OperationalTableScroll>
     </section>
   );
 }

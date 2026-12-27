@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { useState } from "react";
 import {
   ChevronLeft, ChevronRight, Circle, Filter, MoreHorizontal, RefreshCw, Search, Settings2
@@ -88,7 +89,7 @@ export function LocomotiveWorklist({
           </span>
         </div>
       </div>
-      <div className="digital-worklist-table-wrap">
+      <OperationalTableScroll className="digital-worklist-table-wrap" label={t("digitalCenters.worklist.title")} pinActions>
         <table className="digital-worklist-table">
           <thead><tr>
             <th>{t("digitalCenters.worklist.columnName")}</th>
@@ -120,7 +121,7 @@ export function LocomotiveWorklist({
             ))}
           </tbody>
         </table>
-      </div>
+      </OperationalTableScroll>
       <footer className="digital-worklist-pagination">
         <div className="digital-worklist-page-size"><span>{t("digitalCenters.worklist.pageSize")}</span>
           <AppSelect aria-label={t("digitalCenters.worklist.pageSize")} value={String(page.pageSize)}

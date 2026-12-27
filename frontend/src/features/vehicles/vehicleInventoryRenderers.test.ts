@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  quickMenuFloatingPosition,
-  quickMenuShouldOpenAbove
-} from "./vehicleInventoryRenderers";
+  tableRowMenuFloatingPosition,
+  tableRowMenuShouldOpenAbove
+} from "../../shared/ui/tableRowMenuPlacement";
 
 describe("vehicle inventory quick menu placement", () => {
   it("opens upward when a lower row has insufficient space below", () => {
-    expect(quickMenuShouldOpenAbove({
+    expect(tableRowMenuShouldOpenAbove({
       anchorTop: 900,
       anchorBottom: 930,
       menuHeight: 286,
@@ -16,7 +16,7 @@ describe("vehicle inventory quick menu placement", () => {
   });
 
   it("keeps opening downward when the menu fits below the row", () => {
-    expect(quickMenuShouldOpenAbove({
+    expect(tableRowMenuShouldOpenAbove({
       anchorTop: 470,
       anchorBottom: 530,
       menuHeight: 286,
@@ -25,7 +25,7 @@ describe("vehicle inventory quick menu placement", () => {
   });
 
   it("keeps every action accessible in a short viewport", () => {
-    expect(quickMenuFloatingPosition({
+    expect(tableRowMenuFloatingPosition({
       anchorTop: 149,
       anchorBottom: 181,
       anchorRight: 464,

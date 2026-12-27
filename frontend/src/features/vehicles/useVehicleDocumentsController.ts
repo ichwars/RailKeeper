@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { api, type ArticleSearchDocument, type Vehicle } from "../../shared/api";
+import { observeAction } from "../../shared/asyncAction";
+import { api, captureSessionGuard, type ArticleSearchDocument, type Vehicle, type VehicleSet, type VehicleSetAttachment, type VehicleAttachmentImportInput } from "../../shared/api";
 import { categoryForWebDocument, uniqueWebDocuments, webDocumentKey } from "./vehicleDocuments";
 import { vehicleToForm } from "./vehicleTransforms";
 import {
@@ -15,14 +16,17 @@ type Translate = (key: string, values?: Record<string, string | number>) => stri
 
 type UseVehicleDocumentsControllerOptions = {
   selected: Vehicle | null;
+  set?: VehicleSet;
+  setAttachments?: VehicleSetAttachment[];
+  importSetAttachment?: (attachment: VehicleSetAttachment) => void;
   setSaving: (saving: boolean) => void;
   onMessage: (message: string) => void;
-  refreshSelectedVehicle: (vehicleId?: string) => Promise<void>;
+  refreshSelectedVehicle?: (vehicleId?: string) => Promise<void>;
   t: Translate;
 };
 
 export function useVehicleDocumentsController({
-  selected,
+  selected, set, setAttachments, importSetAttachment,
   setSaving,
   onMessage,
   refreshSelectedVehicle,
@@ -34,6 +38,21 @@ export function useVehicleDocumentsController({
   const [documents, setDocuments] = useState<ArticleSearchDocument[]>([]);
   const [selectedDocuments, setSelectedDocuments] = useState<Record<string, boolean>>({});
 
+  const targetId = set?.id ?? selected?.id;
+  const scope = useRef({ generation: 0 });
+  const importing = useRef(false);
+  useEffect(() => {
+    const token = scope.current;
+    return () => { token.generation++; };
+  }, [targetId]);
+
+  const captureScope = () => {
+    const token = scope.current;
+    const generation = token.generation;
+    const validSession = captureSessionGuard();
+    return () => generation === token.generation && validSession();
+  };
+
   const reset = () => {
     setLoading(false);
     setError("");
@@ -43,18 +62,19 @@ export function useVehicleDocumentsController({
   };
 
   const search = async () => {
-    if (!selected) return;
+    if (!targetId) return;
     if (!articleSearchEnabled()) {
       setError("Die Artikeldaten-Websuche ist in den Einstellungen deaktiviert.");
       setRan(true);
       return;
     }
-    const searchForm = vehicleToForm(selected);
-    if (!hasArticleSearchCriteria(searchForm)) {
+    const searchForm = selected ? vehicleToForm(selected) : set;
+    if (!searchForm || !hasArticleSearchCriteria(searchForm)) {
       setError(t("vehicles.articleSearch.missingInput"));
       setRan(true);
       return;
     }
+    const isCurrent = captureScope();
     setLoading(true);
     setError("");
     setRan(true);
@@ -69,41 +89,54 @@ export function useVehicleDocumentsController({
         searchSources: articleSearchSources(),
         fields: vehicleFieldsForSearch(searchForm)
       }));
-      setDocuments(uniqueWebDocuments(response.results.flatMap((result) => result.documents || [])));
+      if (isCurrent()) setDocuments(uniqueWebDocuments(response.results.flatMap((result) => result.documents || [])));
     } catch (searchError) {
-      setError(searchError instanceof Error ? searchError.message : String(searchError));
+      if (isCurrent()) setError(searchError instanceof Error ? searchError.message : String(searchError));
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   };
 
   const importDocuments = (requestedDocuments: ArticleSearchDocument[]) => {
-    if (!selected) return;
-    const importable = requestedDocuments.filter((document) => document.url);
-    if (importable.length === 0) return;
+    if (!targetId || importing.current) return;
+    const existing = (setAttachments ?? selected?.attachments ?? []).map(attachment => attachment.description || "");
+    const importable = requestedDocuments.filter(document => document.url && !existing.some(note => note.includes(document.url)));
+    if (!importable.length) return;
+    const isCurrent = captureScope();
+    importing.current = true;
     setSaving(true);
     onMessage("");
-    (async () => {
-      for (const document of importable) {
-        await api.importVehicleAttachmentFromUrl(selected.id, {
-          url: document.url,
-          title: document.title || "Dokument",
-          description: `Quelle: ${document.source || document.url}\n${document.url}`,
-          category: categoryForWebDocument(document),
-          maintenanceId: ""
-        });
-      }
-    })()
-      .then(() => refreshSelectedVehicle(selected.id))
-      .then(() => {
+    observeAction((async () => {
+      try {
+        for (const document of importable) {
+          if (!isCurrent()) return;
+          const input: VehicleAttachmentImportInput = {
+            url: document.url,
+            title: document.title || t("vehicles.uploads.webDocument"),
+            description: `Quelle: ${document.source || document.url}\n${document.url}`,
+            category: categoryForWebDocument(document),
+            maintenanceId: ""
+          };
+          if (set) {
+            const attachment = await api.importVehicleSetAttachmentFromUrl(targetId, input);
+            if (isCurrent()) importSetAttachment?.(attachment);
+          } else {
+            await api.importVehicleAttachmentFromUrl(targetId, input);
+          }
+        }
+        if (!isCurrent()) return;
+        if (!set) await refreshSelectedVehicle?.(targetId);
+        if (!isCurrent()) return;
         setSelectedDocuments({});
-        const messageKey = importable.length === 1
-          ? "vehicles.uploads.webDocumentImported"
-          : "vehicles.uploads.webDocumentsImported";
-        onMessage(t(messageKey, { count: importable.length }));
-      })
-      .catch((importError: Error) => onMessage(importError.message))
-      .finally(() => setSaving(false));
+        onMessage(t(importable.length === 1 ? "vehicles.uploads.webDocumentImported"
+          : "vehicles.uploads.webDocumentsImported", { count: importable.length }));
+      } catch (reason) {
+        if (isCurrent()) onMessage(reason instanceof Error ? reason.message : String(reason));
+      } finally {
+        importing.current = false;
+        if (isCurrent()) setSaving(false);
+      }
+    })());
   };
 
   const toggle = (document: ArticleSearchDocument, index: number, checked: boolean) => {
@@ -122,7 +155,7 @@ export function useVehicleDocumentsController({
       return;
     }
     const existingDescriptions = new Set(
-      (selected?.attachments || []).map((attachment) => attachment.description || "")
+      (setAttachments ?? selected?.attachments ?? []).map((attachment) => attachment.description || "")
     );
     setSelectedDocuments(Object.fromEntries(documents.flatMap((document, index) => {
       const alreadyImported = document.url && Array.from(existingDescriptions)

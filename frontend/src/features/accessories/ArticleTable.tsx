@@ -1,3 +1,5 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
+import { TableRowActions } from "../../shared/ui/TableRowActions";
 import { AppChoiceInput } from "../../shared/ui/AppChoiceInput";
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
@@ -10,6 +12,7 @@ import type {
 } from "../../shared/api";
 import { useI18n } from "../../shared/i18n";
 import {
+  compactActionColumnWidth,
   tableColumnWidth,
   tableMinimumWidth,
   type TableColumnWidths
@@ -27,6 +30,9 @@ import { formatAccessoryMoney } from "./accessoryMoney";
 
 type ArticleTableProps = {
   items: AccessoryArticleListItem[];
+  allItems?: AccessoryArticleListItem[];
+  compactActions?: boolean;
+  scrollKey?: string;
   subtypeEntries?: MasterDataEntry[];
   articleTypeEntries?: MasterDataEntry[];
   sort: AccessoryArticleSort;
@@ -62,10 +68,13 @@ const tableColumns: Record<ArticleTableColumn, { sort?: AccessoryArticleSort }> 
   storage: { sort: "storage" }
 };
 
-const fixedTableWidth = 44 + 136;
+
 
 export function ArticleTable({
   items,
+  allItems = items,
+  compactActions = false,
+  scrollKey,
   subtypeEntries = [],
   articleTypeEntries = [],
   sort,
@@ -89,11 +98,13 @@ export function ArticleTable({
 }: ArticleTableProps) {
   const selectAllRef = useRef<HTMLInputElement | null>(null);
   const { language, t } = useI18n();
-  const allSelected = items.length > 0 && items.every((item) => selectedIDs.has(item.id));
-  const someSelected = items.some((item) => selectedIDs.has(item.id));
+  const allSelected = allItems.length > 0 && allItems.every((item) => selectedIDs.has(item.id));
+  const someSelected = allItems.some((item) => selectedIDs.has(item.id));
   const layout = { columns: [...columns], widths: columnWidths };
-  const minimumWidth = tableMinimumWidth(layout, articleTableColumnWidthDefinitions, fixedTableWidth);
+  const actionWidth = compactActions ? compactActionColumnWidth : 136;
+  const minimumWidth = tableMinimumWidth(layout, articleTableColumnWidthDefinitions, 44 + actionWidth);
   const tableStyle = {
+    "--table-action-column-width": `${actionWidth}px`,
     "--article-table-min-width": `${minimumWidth}px`
   } as CSSProperties;
 
@@ -204,9 +215,14 @@ export function ArticleTable({
     }
   };
 
+  const actionsFor = (article: AccessoryArticleListItem) => (
+    <ArticleActions article={article} canEdit={canEdit} canDelete={canDelete} onView={onView} onEdit={onEdit}
+      onArchive={onArchive} onRestore={onRestore} onDelete={onDelete} />
+  );
+
   return (
-    <div className="table-wrap article-table-wrap">
-      <table className="inventory-table article-table" style={tableStyle}>
+    <OperationalTableScroll scrollKey={scrollKey} className="article-table-wrap" label={t("accessories.table.scrollRegion")}>
+      <table className={`inventory-table article-table${compactActions ? " compact-row-actions" : ""}`} style={tableStyle}>
         <colgroup>
           <col className="select-cell" style={{ width: 44, minWidth: 44, maxWidth: 44 }} />
           {columns.map((column) => <col key={column} data-column={column} style={{
@@ -215,7 +231,7 @@ export function ArticleTable({
           <col className="table-fill-cell" style={{
             width: `max(0px, calc(100% - ${minimumWidth}px))`
           }} />
-          <col className="actions-cell" style={{ width: 136, minWidth: 136, maxWidth: 136 }} />
+          <col className="actions-cell" style={{ width: actionWidth, minWidth: actionWidth, maxWidth: actionWidth }} />
         </colgroup>
         <thead>
           <tr>
@@ -228,7 +244,7 @@ export function ArticleTable({
             </th>
             {columns.map(renderHeader)}
             <th className="table-fill-cell" aria-hidden="true" />
-            <th className="actions-cell">{t("accessories.table.actions")}</th>
+            <th className="actions-cell"><span>{t("accessories.table.actions")}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -247,14 +263,16 @@ export function ArticleTable({
               {columns.map((column) => renderCell(article, column))}
               <td className="table-fill-cell" aria-hidden="true" />
               <td className="actions-cell">
-                <ArticleActions article={article} canEdit={canEdit} canDelete={canDelete}
-                  onView={onView} onEdit={onEdit} onArchive={onArchive} onRestore={onRestore}
-                  onDelete={onDelete} />
+                {compactActions ? (
+                  <TableRowActions label={`${article.name} · ${t("accessories.table.actions")}`}>
+                    {actionsFor(article)}
+                  </TableRowActions>
+                ) : actionsFor(article)}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+    </OperationalTableScroll>
   );
 }

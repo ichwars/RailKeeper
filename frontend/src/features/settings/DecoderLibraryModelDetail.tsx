@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { useId, useState } from "react";
 import { ArrowLeft, ExternalLink, FileCheck2 } from "lucide-react";
 import type { DecoderInventory, DecoderLibraryProfile, DecoderModel, DecoderSource } from "../../shared/decoderLibraryModel";
@@ -59,13 +60,13 @@ export function DecoderLibraryModelDetail({ model, inventory, profiles, roles, s
         {model?.documentStatus && <p className="decoder-library-note">{t(`decoderLibrary.documentStatus.${model.documentStatus}`)}</p>}
         {!!model?.variants?.length && <section className="decoder-model-variants" aria-label={t("decoderLibrary.variants")}>
           <h5>{t("decoderLibrary.variants")}</h5>
-          <div className="table-wrap decoder-variant-table"><table><thead><tr>
+          <OperationalTableScroll className="decoder-variant-table" label={t("decoderLibrary.articleNumbers")}><table><thead><tr>
             <th>{t("decoderLibrary.articleNumber")}</th><th>{t("decoderLibrary.interfaces")}</th><th>{t("decoderLibrary.tab.sources")}</th>
           </tr></thead><tbody>{model.variants.map(variant => <tr key={variant.articleNumber}>
             <td>{variant.articleNumber}</td><td>{variant.interface}</td><td>
               <a href={variant.source.url} target="_blank" rel="noreferrer">{variant.source.title}<ExternalLink size={13} aria-hidden="true" /></a>
               <small>{variant.source.version}</small></td>
-          </tr>)}</tbody></table></div>
+          </tr>)}</tbody></table></OperationalTableScroll>
         </section>}
         {model?.brandOnly && <p className="decoder-library-note">{t("decoderLibrary.brandOnly")}</p>}
         {maker?.coverage && <p className="decoder-library-note">{maker.coverage[language]}</p>}

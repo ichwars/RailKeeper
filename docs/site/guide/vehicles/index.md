@@ -87,10 +87,14 @@ address. The result counter always reports the number after every active filter.
 
 ## Choose a view and sort
 
-On desktop, choose **Table**, **Fast table**, or **Cards**. The fast table renders rows near the
-visible area in large collections. Selection, sets, sorting, and **Search inventory** still use the
-full filtered inventory. Choose **Table** to search the full contents with your browser's Find command.
+On desktop, choose **Table**, **Fast table**, or **Cards**. The fast table renders only the rows
+near the visible area on the current page. **Search inventory** and sorting use the full filtered inventory.
 RailKeeper saves the view in the current browser. Narrow screens use compact, expandable vehicle cards.
+
+Use **Items per page** to choose 15, 30, 50, or 100 items. The controls show the displayed range
+and current page. Use the arrows to go to the first, previous, next, or last page. RailKeeper saves
+the page size to your account. A set counts as one item. In the regular **Table** view,
+your browser's Find command searches the loaded page.
 
 Use **Choose table columns** to control visible columns and their order. The default selection is
 Image, Inventory number, Manufacturer, Article number, Designation, Gauge, Epoch, and Exhibition
@@ -116,8 +120,9 @@ localization limitation, not a different operation.
 
 ## Select vehicles
 
-Table checkboxes select vehicles for reports. The header checkbox selects or clears all vehicles
-currently visible after search and filters. Selection can remain in memory when a later filter hides
+Table checkboxes select vehicles for reports. The header checkbox selects or clears all vehicles in
+the filtered inventory. **Select this page** limits the action to the current page. Selection can
+remain in memory when a later filter hides
 a row, but the report's **Selection** scope uses only selected vehicles that are still visible.
 
 Card and compact mobile layouts do not show selection checkboxes. Switch to table view when building

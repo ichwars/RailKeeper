@@ -121,14 +121,13 @@
   }
 }
 
-:root[data-theme="dark"] th,
-:root[data-theme="dark"] .inventory-list-head {
+.inventory-list-head {
   background: transparent;
 }
 
 :root[data-theme="dark"] .inventory-table tbody tr:hover,
 :root[data-theme="dark"] .master-data-table tbody tr:hover {
-  background: rgba(165, 236, 96, 0.12);
+  background: var(--accent-soft);
   color: var(--accent-strong);
 }
 
@@ -163,59 +162,6 @@
 
 :root[data-theme="dark"] .pending-image-card.primary {
   background: color-mix(in srgb, var(--accent-bright) 16%, var(--panel-subtle));
-}
-
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] input:not([type="checkbox"]):not([type="radio"]),
-  :root[data-theme="system"] select,
-  :root[data-theme="system"] textarea {
-    background: var(--input-bg);
-    color: var(--text);
-  }
-
-  :root[data-theme="system"] th,
-  :root[data-theme="system"] .inventory-list-head {
-    background: transparent;
-  }
-
-  :root[data-theme="system"] .inventory-table tbody tr:hover,
-  :root[data-theme="system"] .master-data-table tbody tr:hover {
-    background: rgba(165, 236, 96, 0.12);
-    color: var(--accent-strong);
-  }
-
-  :root[data-theme="system"] .sort-button:hover,
-  :root[data-theme="system"] .sort-button.active {
-    background: transparent;
-    color: var(--accent-strong);
-  }
-
-  :root[data-theme="system"] th:hover .sort-button {
-    background: transparent;
-    color: inherit;
-  }
-
-  :root[data-theme="system"] .article-search-dialog {
-    background: var(--panel);
-  }
-
-  :root[data-theme="system"] .article-result-card,
-  :root[data-theme="system"] .article-field-group,
-  :root[data-theme="system"] .article-field-group table,
-  :root[data-theme="system"] .article-field-group tbody tr,
-  :root[data-theme="system"] .pending-image-card {
-    background: var(--panel-subtle);
-    color: var(--text);
-  }
-
-  :root[data-theme="system"] .article-field-group tr.conflict,
-  :root[data-theme="system"] .article-field-row.conflict {
-    background: color-mix(in srgb, var(--warm) 14%, var(--panel-subtle));
-  }
-
-  :root[data-theme="system"] .pending-image-card.primary {
-    background: color-mix(in srgb, var(--accent-bright) 16%, var(--panel-subtle));
-  }
 }
 
 @media (max-width: 900px) {
@@ -458,7 +404,7 @@
     z-index: 6;
     display: block;
     border: 0;
-    background: rgba(0, 0, 0, 0.42);
+    background: var(--dialog-backdrop);
   }
 
   .brand {
@@ -536,7 +482,7 @@
   }
 
   .main {
-    padding: 28px 18px;
+    padding-inline: 18px;
   }
 
   .feedback-button {
@@ -587,12 +533,11 @@
 
 @media (max-width: 640px) {
   .main {
-    padding: 22px 14px;
+    padding-inline: 14px;
   }
 
   .page-head,
-  .overview-head,
-  .settings-head {
+  .overview-head {
     gap: 12px;
     margin-bottom: 16px;
   }

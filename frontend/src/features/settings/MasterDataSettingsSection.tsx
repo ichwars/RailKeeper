@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { Plus, X } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { api, type MasterDataEntry, type MasterDataInput } from "../../shared/api";
@@ -267,7 +268,7 @@ export function MasterDataSettingsSection({
         busy={busy}
         onDeactivate={requestBulkDeactivate}
       />}
-      <div className="table-wrap article-master-data-table">
+      <OperationalTableScroll className="article-master-data-table" label={t("settings.articleManagement.actions")} compactActions={canEdit}>
         <table>
           <thead>
             <tr>
@@ -314,7 +315,7 @@ export function MasterDataSettingsSection({
             })}
           </tbody>
         </table>
-      </div>
+      </OperationalTableScroll>
     </section>
   );
 }

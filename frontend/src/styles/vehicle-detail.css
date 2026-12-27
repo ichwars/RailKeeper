@@ -7,7 +7,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(17, 24, 39, 0.62);
+  background: var(--dialog-backdrop);
 }
 
 .vehicle-modal {
@@ -19,7 +19,7 @@
   border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
   border-radius: 8px;
   background: var(--panel);
-  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.32);
+  box-shadow: var(--shadow);
 }
 
 .vehicle-read-modal-shell {

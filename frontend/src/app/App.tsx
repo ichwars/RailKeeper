@@ -6,7 +6,7 @@ import { ApiError, Session, api } from "../shared/api";
 import type { SetupStatus } from "../shared/apiAuthModels";
 import { observeAction } from "../shared/asyncAction";
 import { useI18n } from "../shared/i18n";
-import { applyThemePreference, readThemePreference } from "../shared/theme";
+import { watchSystemTheme } from "../shared/theme";
 import { Shell } from "./Shell";
 import { availableStartView } from "./navigationAvailability";
 import { clearSetupWelcome, markSetupWelcome, readSetupWelcome } from "./setupWelcome";
@@ -99,9 +99,7 @@ export function App() {
   const [navigationRevision, setNavigationRevision] = useState(0);
   const { t } = useI18n();
 
-  useEffect(() => {
-    applyThemePreference(readThemePreference());
-  }, []);
+  useEffect(watchSystemTheme, []);
 
   useEffect(() => {
     const syncView = () => {

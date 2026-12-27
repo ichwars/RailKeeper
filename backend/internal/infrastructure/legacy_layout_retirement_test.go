@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"railkeeper/backend/internal/application"
+	backuppkg "railkeeper/backend/internal/backup"
 	"railkeeper/backend/internal/infrastructure"
 	"railkeeper/backend/migrations"
 )
@@ -87,7 +88,7 @@ func TestLegacyBackupRestoreRetiresAllocationsOnceAndKeepsArchive(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if current.Version != 29 || len(current.Tables["retired_allocation_records"]) != 4 {
+	if current.Version != backuppkg.Version || len(current.Tables["retired_allocation_records"]) != 4 {
 		t.Fatalf("archive absent from current backup: version %d", current.Version)
 	}
 	for range 2 {

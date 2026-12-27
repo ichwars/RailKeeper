@@ -47,7 +47,7 @@ describe("Settings preservation across module boundaries", () => {
     expect(api.updateProfileSettings).toHaveBeenCalledWith({ "railkeeper.settings.defaultView": "vehicles" });
     expect(localStorage.getItem("railkeeper.settings.defaultView")).toBe("vehicles");
     await user.click(screen.getByRole("button", { name: "Darstellung" }));
-    await user.click(screen.getByRole("radio", { name: /^Dunkel/ }));
+    await user.click(screen.getByRole("button", { name: "Dunkel" }));
     expect(api.updateProfileSettings).toHaveBeenCalledWith({ "railkeeper.theme": "dark" });
     await user.click(screen.getByRole("button", { name: "Allgemein" }));
     expect(await screen.findByRole("button", { name: /Standardansicht/ })).toHaveTextContent("Fahrzeugbestand");
@@ -156,7 +156,8 @@ describe("Settings preservation across module boundaries", () => {
     vi.spyOn(api, "updateMasterData").mockResolvedValue(entry);
     render(<SettingsView username="admin" />);
     const row = (await screen.findByText(entry.label)).closest("tr")!;
-    await user.click(within(row).getByRole("button", { name: /bearbeiten/i }));
+    await user.click(within(row).getByRole("button", { name: `${entry.label} · Aktionen` }));
+    await user.click(screen.getByRole("button", { name: `${entry.label} bearbeiten` }));
     const name = screen.getByDisplayValue(entry.label);
     await user.clear(name);
     await user.type(name, "Renamed maker");

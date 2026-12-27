@@ -40,10 +40,11 @@ type AppSelectProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" |
   required?: boolean;
   triggerRef?: Ref<HTMLButtonElement>;
   portalContainerRef?: RefObject<HTMLElement | null>;
+  popupMinWidth?: number;
 };
 
 export function AppSelect({ value, children, onChange, className = "", disabled, required, triggerRef,
-  portalContainerRef, ...buttonProps }: AppSelectProps) {
+  portalContainerRef, popupMinWidth = 220, ...buttonProps }: AppSelectProps) {
   const listID = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -95,23 +96,23 @@ export function AppSelect({ value, children, onChange, className = "", disabled,
     if (!open) return;
     const updateFloatingPosition = () => {
       const root = rootRef.current;
-      if (!root) return;
+      const list = listRef.current;
+      if (!root || !list) return;
       const rect = root.getBoundingClientRect();
       const viewportGap = 8;
       const optionGap = 4;
-      const minWidth = 220;
       const spaceBelow = window.innerHeight - rect.bottom - viewportGap - optionGap;
       const spaceAbove = rect.top - viewportGap - optionGap;
-      const opensAbove = spaceBelow < 180 && spaceAbove > spaceBelow;
+      const listBorderHeight = list.offsetHeight - list.clientHeight;
+      const desiredHeight = Math.min(260, list.scrollHeight + listBorderHeight);
+      const opensAbove = spaceBelow < desiredHeight && spaceAbove > spaceBelow;
       const availableHeight = opensAbove ? spaceAbove : spaceBelow;
       const maxHeight = Math.max(1, Math.min(260, availableHeight, window.innerHeight - 2 * viewportGap));
-      const popupWidth = Math.min(Math.max(rect.width, minWidth), window.innerWidth - 2 * viewportGap);
+      const popupWidth = Math.min(Math.max(rect.width, popupMinWidth), window.innerWidth - 2 * viewportGap);
       setFloatingStyle({
         position: "fixed",
-        top: Math.max(viewportGap, Math.min(
-          opensAbove ? rect.top - maxHeight - optionGap : rect.bottom + optionGap,
-          window.innerHeight - maxHeight - viewportGap
-        )),
+        top: opensAbove ? "auto" : Math.max(viewportGap, rect.bottom + optionGap),
+        bottom: opensAbove ? Math.max(viewportGap, window.innerHeight - rect.top + optionGap) : "auto",
         left: Math.max(viewportGap, Math.min(rect.left, window.innerWidth - popupWidth - viewportGap)),
         width: popupWidth,
         maxHeight,
@@ -125,7 +126,7 @@ export function AppSelect({ value, children, onChange, className = "", disabled,
       window.removeEventListener("resize", updateFloatingPosition);
       window.removeEventListener("scroll", updateFloatingPosition, true);
     };
-  }, [open]);
+  }, [open, options.length, popupMinWidth]);
 
   useEffect(() => {
     setActiveIndex(currentIndex);

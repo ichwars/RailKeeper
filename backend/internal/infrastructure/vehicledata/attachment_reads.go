@@ -10,47 +10,85 @@ import (
 	vehiclemodel "railkeeper/backend/internal/inventory/vehicle"
 )
 
-type attachmentStore struct{ db *sql.DB }
-type attachmentMutation struct{ tx *sql.Tx }
+type attachmentTable struct {
+	table string
+	owner string
+	set   bool
+}
+
+var vehicleAttachmentTable = attachmentTable{table: "vehicle_attachments", owner: "vehicle_id"}
+var setAttachmentTable = attachmentTable{table: "vehicle_set_attachments", owner: "vehicle_set_id", set: true}
+
+type attachmentStore struct {
+	db *sql.DB
+	attachmentTable
+}
+
+type attachmentMutation struct {
+	tx *sql.Tx
+	attachmentTable
+}
 
 func NewAttachmentStore(db *sql.DB) vehiclemodel.AttachmentRepository {
-	return &attachmentStore{db: db}
+	return &attachmentStore{db: db, attachmentTable: vehicleAttachmentTable}
 }
+
+func NewSetAttachmentStore(db *sql.DB) vehiclemodel.AttachmentRepository {
+	return &attachmentStore{db: db, attachmentTable: setAttachmentTable}
+}
+
+func CheckSetAttachmentParent(ctx context.Context, db *sql.DB, id string) error {
+	var exists bool
+	if err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM vehicle_sets WHERE id=?)`, id).Scan(&exists); err != nil {
+		return fmt.Errorf("check attachment set: %w", err)
+	}
+	if !exists {
+		return vehiclemodel.ErrVehicleSetNotFound
+	}
+	return nil
+}
+
 func (s *attachmentStore) BeginAttachments(ctx context.Context) (vehiclemodel.AttachmentMutation, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
 	}
-	return &attachmentMutation{tx: tx}, nil
+	return &attachmentMutation{tx: tx, attachmentTable: s.attachmentTable}, nil
 }
 func (m *attachmentMutation) Commit() error   { return m.tx.Commit() }
 func (m *attachmentMutation) Rollback() error { return m.tx.Rollback() }
 func (s *attachmentStore) MaintenanceBelongs(ctx context.Context, id, maintenanceID string) (bool, error) {
+	if s.set {
+		return false, nil
+	}
 	return MaintenanceBelongsToVehicle(ctx, s.db, id, maintenanceID)
 }
 func (m *attachmentMutation) MaintenanceBelongs(ctx context.Context, id, maintenanceID string) (bool, error) {
+	if m.set {
+		return false, nil
+	}
 	return MaintenanceBelongsToVehicle(ctx, m.tx, id, maintenanceID)
 }
 func (s *attachmentStore) Attachment(ctx context.Context, id, attachmentID string) (*vehiclemodel.VehicleAttachment, error) {
-	return ReadAttachment(ctx, s.db, id, attachmentID)
+	return s.readAttachment(ctx, s.db, id, attachmentID)
 }
 func (m *attachmentMutation) Attachment(ctx context.Context, id, attachmentID string) (*vehiclemodel.VehicleAttachment, error) {
-	return ReadAttachment(ctx, m.tx, id, attachmentID)
+	return m.readAttachment(ctx, m.tx, id, attachmentID)
 }
 
 func (s *attachmentStore) Attachments(ctx context.Context, vehicleID string) ([]vehiclemodel.VehicleAttachment, error) {
-	return readAttachments(ctx, s.db, "vehicle_id=?", vehicleID)
+	return s.readAttachments(ctx, s.db, s.owner+"=?", vehicleID)
 }
 
 func ReadAttachmentsForVehicles(ctx context.Context, query vehicleMediaQuery, vehicleIDsJSON string) ([]vehiclemodel.VehicleAttachment, error) {
-	return readAttachments(ctx, query, "vehicle_id IN (SELECT value FROM json_each(?))", vehicleIDsJSON)
+	return vehicleAttachmentTable.readAttachments(ctx, query, "vehicle_id IN (SELECT value FROM json_each(?))", vehicleIDsJSON)
 }
 
-func readAttachments(ctx context.Context, query vehicleMediaQuery, filter string, arg string) ([]vehiclemodel.VehicleAttachment, error) {
+func (t attachmentTable) readAttachments(ctx context.Context, query vehicleMediaQuery, filter string, arg string) ([]vehiclemodel.VehicleAttachment, error) {
 	rows, err := query.QueryContext(ctx, `
-SELECT id, vehicle_id, file_name, original_name, COALESCE(description, ''), COALESCE(category, ''),
+SELECT id, `+t.owner+`, file_name, original_name, COALESCE(description, ''), COALESCE(category, ''),
        COALESCE(mime_type, ''), size_bytes, storage_path, COALESCE(blob_id, ''), COALESCE(maintenance_id, ''), created_at, updated_at
-FROM vehicle_attachments
+FROM `+t.table+`
 WHERE `+filter+`
 ORDER BY created_at ASC
 `, arg)
@@ -87,13 +125,13 @@ ORDER BY created_at ASC
 	}
 	return attachments, nil
 }
-func ReadAttachment(ctx context.Context, query queryRower, vehicleID, attachmentID string) (*vehiclemodel.VehicleAttachment, error) {
+func (t attachmentTable) readAttachment(ctx context.Context, query queryRower, vehicleID, attachmentID string) (*vehiclemodel.VehicleAttachment, error) {
 	var attachment vehiclemodel.VehicleAttachment
 	err := query.QueryRowContext(ctx, `
-SELECT id, vehicle_id, file_name, original_name, COALESCE(description, ''), COALESCE(category, ''),
+SELECT id, `+t.owner+`, file_name, original_name, COALESCE(description, ''), COALESCE(category, ''),
        COALESCE(mime_type, ''), size_bytes, storage_path, COALESCE(blob_id, ''), COALESCE(maintenance_id, ''), created_at, updated_at
-FROM vehicle_attachments
-WHERE id=? AND vehicle_id=?
+FROM `+t.table+`
+WHERE id=? AND `+t.owner+`=?
 `, strings.TrimSpace(attachmentID), strings.TrimSpace(vehicleID)).Scan(
 		&attachment.ID,
 		&attachment.VehicleID,

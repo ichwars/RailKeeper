@@ -37,7 +37,8 @@ describe("Authentication settings with the real controller", () => {
     const update = vi.spyOn(api, "updateUser").mockRejectedValueOnce(new Error("Änderung abgelehnt")).mockResolvedValue({ ...account, roles: ["Viewer", "Editor"] });
     const user = await open();
     const row = within(screen.getByRole("row", { name: new RegExp(account.email!) }));
-    await user.click(row.getByRole("button", { name: "Bearbeiten" }));
+    await user.click(row.getByRole("button", { name: `${account.username} · Aktionen` }));
+    await user.click(screen.getByRole("button", { name: "Bearbeiten" }));
     const dialog = within(screen.getByRole("dialog", { name: "Benutzer bearbeiten" }));
     expect(dialog.getByLabelText("Passwort", { exact: true })).toHaveValue("");
     await user.click(dialog.getByRole("checkbox", { name: "Editor" }));
@@ -114,14 +115,17 @@ describe("Authentication settings with the real controller", () => {
     const revoke = vi.spyOn(api, "revokeSession").mockResolvedValue(undefined);
     const user = await open();
     const row = within(screen.getByRole("row", { name: new RegExp(account.email!) }));
-    await user.click(row.getByRole("button", { name: "Löschen" }));
+    await user.click(row.getByRole("button", { name: `${account.username} · Aktionen` }));
+    await user.click(screen.getByRole("button", { name: "Löschen" }));
     expect(remove).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Verwerfen" }));
     expect(remove).not.toHaveBeenCalled();
-    await user.click(row.getByRole("button", { name: "Löschen" }));
+    await user.click(row.getByRole("button", { name: `${account.username} · Aktionen` }));
+    await user.click(screen.getByRole("button", { name: "Löschen" }));
     await user.click(screen.getByRole("button", { name: "Bestätigen" }));
     expect(await screen.findByText("Letzter Administrator geschützt")).toBeInTheDocument();
-    await user.click(row.getByRole("button", { name: "Löschen" }));
+    await user.click(row.getByRole("button", { name: `${account.username} · Aktionen` }));
+    await user.click(screen.getByRole("button", { name: "Löschen" }));
     await user.click(screen.getByRole("button", { name: "Bestätigen" }));
     await waitFor(() => expect(remove).toHaveBeenCalledTimes(2));
     await user.click(screen.getByRole("button", { name: "Sitzung widerrufen" }));
@@ -134,14 +138,17 @@ describe("Authentication settings with the real controller", () => {
   it("confirms login recovery, retains credentials and reports a rejected recovery", async () => {
     const reset = vi.spyOn(api, "resetLoginBudget").mockRejectedValueOnce(new Error("Freigabe abgelehnt")).mockResolvedValue(undefined);
     const user = await open();
+    await user.click(screen.getByRole("button", { name: `${account.username} · Aktionen` }));
     await user.click(screen.getByRole("button", { name: "Anmeldung freigeben" }));
     expect(reset).not.toHaveBeenCalled();
     expect(screen.getByText(/Gespeicherte Browserbelege werden widerrufen/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Verwerfen" }));
     expect(reset).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: `${account.username} · Aktionen` }));
     await user.click(screen.getByRole("button", { name: "Anmeldung freigeben" }));
     await user.click(screen.getByRole("button", { name: "Bestätigen" }));
     expect(await screen.findByText("Freigabe abgelehnt")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: `${account.username} · Aktionen` }));
     await user.click(screen.getByRole("button", { name: "Anmeldung freigeben" }));
     await user.click(screen.getByRole("button", { name: "Bestätigen" }));
     expect(await screen.findByText(/Anmeldung freigegeben/)).toBeInTheDocument();

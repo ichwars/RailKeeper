@@ -12,13 +12,16 @@ import {
 } from "./vehicleUploadBatch";
 
 type Options = {
-  selected: Vehicle | null;
+  selected: Pick<Vehicle, "id" | "inventoryNumber" | "name" | "imagesRevision"> | null;
   readonly: boolean;
   saving: boolean;
   setSaving: (value: boolean) => void;
   onMessage: (message: string) => void;
   onStatus: (message: string) => void;
-  onImageStored: (image: VehicleImage) => void;
+  onImageStored?: (image: VehicleImage) => void;
+  uploadAttachment?: (
+    id: string, file: File, category: string, description: string, maintenanceId: string
+  ) => Promise<{ id: string }>;
   refreshSaved: (vehicleId: string, kind: VehicleUploadKind) => Promise<void>;
   reload: (vehicleId: string) => Promise<void>;
   workingGroup?: CVWorkingGroupOptions;
@@ -57,7 +60,7 @@ export function useVehicleUploads(options: Options) {
       ? metadata.workspaceId
         ? await api.uploadVehicleCVFile(vehicleId, item.file, metadata.decoderProfile || "", metadata.description || "", metadata.workspaceId, metadata.expectedWorkspaceRevision)
         : await api.uploadVehicleCVFile(vehicleId, item.file, metadata.decoderProfile || "", metadata.description || "")
-      : await api.uploadVehicleAttachment(vehicleId, item.file,
+      : await (optionsRef.current.uploadAttachment ?? api.uploadVehicleAttachment)(vehicleId, item.file,
         metadata.category || attachmentCategoryForFile(item.file), metadata.description || "", metadata.maintenanceId || "");
     return { id: record.id, image: undefined, imagesRevision: undefined };
   };
@@ -88,7 +91,7 @@ export function useVehicleUploads(options: Options) {
           if (!stored.id) throw new Error(t("vehicles.mediaUpload.incomplete"));
           patchItem(item.key, { status: "saved", storedId: stored.id }); saved++;
           if (stored.image) {
-            optionsRef.current.onImageStored(stored.image);
+            optionsRef.current.onImageStored?.(stored.image);
             if (!validImagesRevision(stored.imagesRevision)) {
               setBatch(value => value ? { ...value, needsReview: true, notice: t("vehicles.mediaUpload.missingRevision") } : value);
               break;

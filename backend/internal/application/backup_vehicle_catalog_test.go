@@ -3,6 +3,7 @@ package application_test
 import (
 	"encoding/json"
 	"errors"
+	backuppkg "railkeeper/backend/internal/backup"
 	"reflect"
 	"sort"
 	"testing"
@@ -91,7 +92,7 @@ ON CONFLICT(vehicle_set_id) DO UPDATE SET revision_id=excluded.revision_id, over
 
 func TestVehicleCatalogBackupRoundTripPreservesRevisionsLinksAndIndividualOverrides(t *testing.T) {
 	service, doc := catalogBackupFixture(t)
-	if doc.Version != 29 {
+	if doc.Version != backuppkg.Version {
 		t.Fatalf("version=%d", doc.Version)
 	}
 	validation, err := service.Validate(t.Context(), doc)
@@ -257,8 +258,8 @@ func TestVehicleCatalogBackupVersion25PreservesPendingCatalogAuthorityAndAllOrig
 			}
 		}
 	}
-	// Formats 27/28 add only these empty model tables to this historical catalog fixture.
-	for _, table := range []string{"decoder_instances", "decoder_installations", "decoder_cv_workspaces", "decoder_cv_snapshots", "decoder_cv_snapshot_sources", "vehicle_valuations"} {
+	// Later formats add only these empty model tables to this historical catalog fixture.
+	for _, table := range []string{"decoder_instances", "decoder_installations", "decoder_cv_workspaces", "decoder_cv_snapshots", "decoder_cv_snapshot_sources", "vehicle_valuations", "vehicle_set_attachments"} {
 		doc.Tables[table] = []map[string]any{}
 	}
 	if !reflect.DeepEqual(catalogBackupTableSnapshot(t, doc), catalogBackupTableSnapshot(t, after)) || !reflect.DeepEqual(doc.Files, after.Files) {

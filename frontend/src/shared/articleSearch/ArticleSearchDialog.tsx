@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../ui/OperationalTableScroll";
 import { AppChoiceInput } from "../ui/AppChoiceInput";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -208,8 +209,7 @@ export function ArticleSearchDialog({
                       <section key={group.key} className="article-field-group">
                         <h3>{group.label}</h3>
                         <p className="article-field-scroll-hint">{t("importReview.article.scroll")}</p>
-                        <div className="article-field-table-scroll" role="region" tabIndex={0}
-                          aria-label={t("importReview.article.table", { title: result.title, group: group.label })}>
+                        <OperationalTableScroll className="article-field-table-scroll" label={t("importReview.article.table", { title: result.title, group: group.label })}>
                           <table>
                             <thead>
                               <tr>
@@ -260,7 +260,7 @@ export function ArticleSearchDialog({
                               })}
                             </tbody>
                           </table>
-                        </div>
+                        </OperationalTableScroll>
                       </section>
                     );
                   })}

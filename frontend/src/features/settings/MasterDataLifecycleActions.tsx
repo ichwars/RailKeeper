@@ -1,3 +1,4 @@
+import { TableRowActions } from "../../shared/ui/TableRowActions";
 import { Archive, ArchiveRestore, Pencil, Trash2 } from "lucide-react";
 
 import type { MasterDataEntry } from "../../shared/api";
@@ -30,6 +31,7 @@ export function MasterDataLifecycleActions({
   const deleteLabel = t("settings.master.deletePermanently");
 
   return (
+    <TableRowActions label={`${displayLabel} · ${t("settings.data.actions")}`} disabled={disabled}>
     <div className="table-actions master-data-lifecycle-actions">
       <button type="button" className="icon-button" onClick={onEdit} disabled={disabled}
         aria-label={actionLabel(editLabel)} title={editLabel}>
@@ -54,5 +56,6 @@ export function MasterDataLifecycleActions({
         </button>
       )}
     </div>
+    </TableRowActions>
   );
 }

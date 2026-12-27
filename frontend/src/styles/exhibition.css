@@ -205,7 +205,7 @@
   display: grid;
   width: 100%;
   min-width: 0;
-  gap: 14px;
+  row-gap: var(--workspace-section-gap);
 }
 
 .exhibition-page-head,
@@ -221,7 +221,6 @@
 }
 
 .exhibition-page-head {
-  min-height: 102px;
   align-items: flex-start;
 }
 
@@ -385,9 +384,9 @@
 }
 
 .exhibition-pill.info {
-  border-color: color-mix(in srgb, #419ef5 55%, var(--line));
-  background: color-mix(in srgb, #419ef5 10%, transparent);
-  color: #419ef5;
+  border-color: color-mix(in srgb, var(--info) 55%, var(--line));
+  background: color-mix(in srgb, var(--info) 10%, transparent);
+  color: var(--info);
 }
 
 .exhibition-pill.status-open,
@@ -1587,7 +1586,7 @@
   padding: 20px;
   border-radius: 8px;
   background: var(--panel);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--shadow);
 }
 
 .confirm-card p {

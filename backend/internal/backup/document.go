@@ -8,7 +8,7 @@ import (
 
 const (
 	backupFormat  = "railkeeper-backup"
-	backupVersion = 29
+	backupVersion = 30
 )
 
 var (

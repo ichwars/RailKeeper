@@ -2658,6 +2658,37 @@ components:
         updatedAt:
           type: string
           format: date-time
+    VehicleSetAttachment:
+      type: object
+      required: [id, vehicleSetId, fileName, originalName, sizeBytes, createdAt, updatedAt]
+      properties:
+        revision:
+          type: string
+          pattern: "^[0-9a-f]{64}$"
+          readOnly: true
+        id:
+          type: string
+        vehicleSetId:
+          type: string
+        fileName:
+          type: string
+        originalName:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        mimeType:
+          type: string
+        sizeBytes:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
     VehicleImageImportInput:
       type: object
       required: [url]
@@ -3950,6 +3981,8 @@ components:
         version:
           type: integer
           minimum: 1
+          description: The current export format is 30. It includes vehicle set attachments and their set ownership.
+          example: 30
         createdAt:
           type: string
           format: date-time
@@ -8856,7 +8889,7 @@ paths:
     get:
       tags: [Vehicles]
       summary: Download the complete valuation history as JSON
-      description: Viewer, Editor or Admin required. A single read transaction preserves every history row, identity, source, date and correction relationship. Complete installation-independent restoration uses application backup format 29.
+      description: Viewer, Editor or Admin required. A single read transaction preserves every history row, identity, source, date and correction relationship. Application backups from format 28 onward preserve the complete valuation history.
       parameters:
         - name: id
           in: path
@@ -9316,6 +9349,223 @@ paths:
           description: Vehicle deleted
         "404":
           description: Vehicle not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /vehicle-sets/{setID}/attachments:
+    get:
+      tags: [Vehicles]
+      parameters:
+        - {name: setID, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Attachments of the vehicle set
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/VehicleSetAttachment"}
+        "404": {description: Vehicle set not found}
+    post:
+      tags: [Vehicles]
+      parameters:
+        - name: setID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                category:
+                  type: string
+                description:
+                  type: string
+      responses:
+        "201":
+          description: Attachment uploaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleSetAttachment"
+        "400":
+          description: Invalid attachment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: Vehicle set not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /vehicle-sets/{setID}/attachments/import-url:
+    post:
+      tags: [Vehicles]
+      summary: Import a remote document URL as an attachment owned by a vehicle set
+      parameters:
+        - name: setID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/VehicleAttachmentImportInput"}
+      responses:
+        "201":
+          description: Set attachment imported
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/VehicleSetAttachment"}
+        "400":
+          description: Invalid URL or unsupported attachment type
+        "404":
+          description: Vehicle set not found
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
+        "502":
+          description: Remote document could not be downloaded
+  /vehicle-sets/{setID}/attachments/{attachmentID}:
+    put:
+      tags: [Vehicles]
+      parameters:
+        - name: setID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: attachmentID
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleAttachmentUpdateRequest"
+      responses:
+        "409":
+          description: The confirmed revision changed; no requested changes were stored.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Problem"}
+        "200":
+          description: Attachment updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleSetAttachment"
+        "404":
+          description: Attachment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "413":
+          $ref: "#/components/responses/JSONBodyTooLarge"
+    delete:
+      tags: [Vehicles]
+      parameters:
+        - name: expectedRevision
+          in: query
+          required: false
+          description: Optional revision of the confirmed media record; omitted by legacy clients.
+          schema: {type: string, pattern: "^[0-9a-f]{64}$"}
+        - name: setID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: attachmentID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "409":
+          description: The confirmed revision changed; no requested changes were stored.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Problem"}
+        "204":
+          description: Attachment deleted
+        "404":
+          description: Attachment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /vehicle-sets/{setID}/attachment-archive:
+    get:
+      tags: [Vehicles]
+      summary: Download selected vehicle attachments as a ZIP archive (up to 256 MiB)
+      parameters:
+        - { name: setID, in: path, required: true, schema: { type: string } }
+        - name: file
+          in: query
+          required: true
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 100
+            uniqueItems: true
+            items: { type: string }
+      responses:
+        "200":
+          description: Selected attachments in ZIP format
+          content:
+            application/zip:
+              schema: { type: string, format: binary }
+        "400": { description: Invalid selection }
+        "404": { description: Selected attachment not found on this vehicle set }
+        "413": { description: Selection exceeds archive size limit }
+  /vehicle-sets/{setID}/attachments/{attachmentID}/download:
+    get:
+      tags: [Vehicles]
+      description: Serves the stored bytes as a download or a supported inline preview based on the content.
+      parameters:
+        - name: inline
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: setID
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: attachmentID
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Attachment file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Attachment not found
           content:
             application/json:
               schema:

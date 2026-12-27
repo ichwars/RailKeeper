@@ -1,3 +1,4 @@
+import { editInventoryRow } from "./inventory-actions.mjs";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 
@@ -12,7 +13,7 @@ export async function assertSetCatalogWorkflow(page, input, de, { actor, csrfTok
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(input.base + "/vehicles", { waitUntil: "domcontentloaded" });
   const row = page.locator(".vehicle-set-inventory-row").filter({ hasText: before.inventoryNumber });
-  await row.getByRole("button", { name: de ? "Bearbeiten" : "Edit", exact: true }).click();
+  await editInventoryRow(page, row, de);
   const editor = page.locator(".vehicle-set-editor-dialog"), panel = editor.locator(".vehicle-catalog-panel");
   const general = () => editor.getByRole("tab", { name: de ? "Allgemein" : "General", exact: true }).click();
   const name = () => editor.getByRole("textbox", { name: de ? "Bezeichnung" : "Designation", exact: true });
@@ -26,7 +27,7 @@ export async function assertSetCatalogWorkflow(page, input, de, { actor, csrfTok
   await panel.getByRole("checkbox", { name: de ? "Übernehmen: Bezeichnung" : "Adopt: Designation", exact: true }).check();
   const note = () => panel.getByRole("textbox", { name: de ? "Notiz zur neuen Revision" : "Note for the new revision", exact: true });
   await note().fill(`Synthetic set catalog revision ${language}`);
-  await editor.getByRole("tab", { name: "Upload", exact: true }).click(); await general();
+  await editor.getByRole("tab", { name: "Uploads", exact: true }).click(); await general();
   assert.equal(await note().inputValue(), `Synthetic set catalog revision ${language}`);
   checks.push(`${language}:set-catalog-draft-survives-tab-switch`);
   let release = () => undefined, started;

@@ -6,7 +6,7 @@ import { api } from "../shared/api";
 import type { BugReportCapability } from "../shared/apiBugReports";
 import { observeAction } from "../shared/asyncAction";
 import { useI18n } from "../shared/i18n";
-import { applyThemePreference, readThemePreference, themePreferenceKey, type ThemePreference } from "../shared/theme";
+import { applyThemeSetting, beginThemeProfile, saveThemeSetting, themePreferenceKey, useAppearance } from "../shared/theme";
 import type { AppView } from "./App";
 import { SidebarAdditionalNavigation } from "./SidebarAdditionalNavigation";
 import { followAppLink } from "./appNavigation";
@@ -71,7 +71,7 @@ export function Shell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuButton = useRef<HTMLButtonElement>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(readSidebarCollapsed);
-  const [theme, setTheme] = useState<ThemePreference>(readThemePreference);
+  const { mode: theme } = useAppearance();
   const [orderedNavItems, setOrderedNavItems] = useState(() => readNavItems(roles, username));
   const sidebarRevision = useRef(0);
   const mainRef = useRef<HTMLElement>(null);
@@ -120,6 +120,7 @@ export function Shell({
     let cancelled = false;
     const requestedSidebarRevision = sidebarRevision.current;
     const sidebarReadCurrent = captureSidebarRead(username);
+    const applyProfileTheme = beginThemeProfile(username);
     api
       .profileSettings()
       .then(({ settings }) => {
@@ -129,11 +130,7 @@ export function Shell({
           window.localStorage.setItem(sidebarPrefsKey(username), sidebarValue);
           setOrderedNavItems(readNavItems(roles, username));
         }
-        const themeValue = settings[themePreferenceKey];
-        if (themeValue === "system" || themeValue === "light" || themeValue === "dark") {
-          setTheme(themeValue);
-          applyThemePreference(themeValue);
-        }
+        applyProfileTheme(settings);
       })
       .catch(() => undefined);
     return () => {
@@ -209,10 +206,9 @@ export function Shell({
   }, [bugReportCapability?.enabled, refreshBugReportCapability]);
 
   function toggleTheme() {
-    const nextTheme: ThemePreference = theme === "dark" ? "light" : theme === "light" ? "system" : "dark";
-    setTheme(nextTheme);
-    applyThemePreference(nextTheme);
-    void api.updateProfileSettings({ [themePreferenceKey]: nextTheme }).catch(() => undefined);
+    const nextTheme = theme === "dark" ? "light" : theme === "light" ? "system" : "dark";
+    applyThemeSetting(themePreferenceKey, nextTheme);
+    void saveThemeSetting(themePreferenceKey, nextTheme).catch(() => undefined);
   }
 
   function toggleSidebarCollapsed() {

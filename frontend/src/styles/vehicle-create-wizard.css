@@ -191,7 +191,7 @@
   height: 58px;
   object-fit: contain;
   border-radius: 5px;
-  background: #fff;
+  background: var(--media-surface);
 }
 
 .vehicle-create-result-card h4,
@@ -228,7 +228,7 @@
   padding: 0 11px;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
-  box-shadow: 0 3px 8px rgba(65, 147, 16, 0.14);
+  box-shadow: var(--card-shadow);
 }
 
 .vehicle-create-results-heading-actions .secondary-button {
@@ -482,7 +482,7 @@
   width: 74px;
   height: 58px;
   object-fit: contain;
-  background: #fff;
+  background: var(--media-surface);
 }
 
 .vehicle-review-back-results,
@@ -782,7 +782,7 @@
   flex: 0 0 auto;
   background: var(--accent-strong);
   color: var(--panel);
-  box-shadow: 0 4px 10px rgba(65, 147, 16, 0.16);
+  box-shadow: var(--card-shadow);
 }
 
 @media (max-width: 700px) {

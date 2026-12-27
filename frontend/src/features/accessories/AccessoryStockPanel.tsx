@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRightLeft, Boxes, PackageCheck, SquarePen } from "lucide-react";
 
@@ -123,11 +124,11 @@ export function AccessoryStockPanel({ article, stock, movements, assets, locatio
     <div className="article-stock-sections">
       <section className="article-editor-section">
         <div className="panel-head"><Boxes size={17} aria-hidden="true" /><h3>{t("accessories.stock.title")}</h3></div>
-        <div className="table-wrap"><table><thead><tr>
+        <OperationalTableScroll label={t("accessories.stock.title")}><table><thead><tr>
           <th>{t("accessories.field.location")}</th><th>{t("accessories.field.quantity")}</th>
         </tr></thead><tbody>{(stock?.locations || []).map((level) => <tr key={level.locationId}>
           <td>{level.locationName}</td><td>{level.quantity}</td>
-        </tr>)}</tbody></table></div>
+        </tr>)}</tbody></table></OperationalTableScroll>
         {canEdit && supportsQuantity ? <div className="article-stock-commands">
           <form className="accessory-form article-stock-form" onSubmit={submitAdjustment}>
             <h4>{t("accessories.stock.adjust")}</h4>
@@ -161,7 +162,7 @@ export function AccessoryStockPanel({ article, stock, movements, assets, locatio
 
       {supportsAssets ? <section className="article-editor-section">
         <div className="panel-head"><PackageCheck size={17} aria-hidden="true" /><h3>{t("accessories.assets.title")}</h3></div>
-        <div className="table-wrap"><table><thead><tr>
+        <OperationalTableScroll label={t("accessories.assets.title")} pinActions><table><thead><tr>
           <th>{t("accessories.field.inventoryNumber")}</th><th>{t("accessories.field.condition")}</th>
           <th>{t("accessories.field.lifecycle")}</th>
           <th><span className="sr-only">{t("accessories.field.actions")}</span></th>
@@ -172,7 +173,7 @@ export function AccessoryStockPanel({ article, stock, movements, assets, locatio
             ? <button type="button" className="icon-button"
             aria-label={t("accessories.assets.editNamed", { name: item.inventoryNumber || item.serialNumber || item.id })}
             onClick={() => editAsset(item)}><SquarePen size={15} aria-hidden="true" /></button> : null}</td>
-        </tr>)}</tbody></table></div>
+        </tr>)}</tbody></table></OperationalTableScroll>
         {canEdit ? <><h4>{editingAssetId ? t("accessories.assets.edit")
           : article.inventoryStrategy === "quantity_later_individual"
             ? t("accessories.editor.stock.individualize") : t("accessories.assets.create")}</h4>
@@ -183,14 +184,14 @@ export function AccessoryStockPanel({ article, stock, movements, assets, locatio
 
       <section className="article-editor-section">
         <h3>{t("accessories.editor.stock.journal")}</h3>
-        <div className="table-wrap"><table><thead><tr>
+        <OperationalTableScroll label={t("accessories.editor.stock.journal")}><table><thead><tr>
           <th>{t("accessories.editor.stock.date")}</th><th>{t("accessories.editor.stock.movement")}</th>
           <th>{t("accessories.field.quantity")}</th><th>{t("accessories.field.notes")}</th>
         </tr></thead><tbody>{movements.map((movement) => <tr key={movement.id}>
           <td>{formatDate(movement.createdAt, language)}</td>
           <td>{t(`accessories.editor.movement.${movement.movementType}`)}</td>
           <td>{movement.quantity}</td><td>{movement.note || "-"}</td>
-        </tr>)}</tbody></table></div>
+        </tr>)}</tbody></table></OperationalTableScroll>
       </section>
     </div>
     {action ? <AccessoryConfirmDialog action={action} onClose={() => setAction(null)} /> : null}

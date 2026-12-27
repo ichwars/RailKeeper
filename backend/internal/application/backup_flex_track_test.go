@@ -2,6 +2,7 @@ package application_test
 
 import (
 	"database/sql"
+	backuppkg "railkeeper/backend/internal/backup"
 	"testing"
 
 	"railkeeper/backend/internal/application"
@@ -31,8 +32,8 @@ INSERT INTO plan_track_objects(
 	if err != nil {
 		t.Fatal(err)
 	}
-	if backup.Version != 29 {
-		t.Fatalf("expected version 29 export, got %d", backup.Version)
+	if backup.Version != backuppkg.Version {
+		t.Fatalf("expected current backup version export, got %d", backup.Version)
 	}
 	if _, err := db.ExecContext(ctx, `
 UPDATE layouts SET minimum_flex_radius_mm=NULL WHERE id='layout-1';

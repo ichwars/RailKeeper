@@ -2,6 +2,7 @@ package application_test
 
 import (
 	"database/sql"
+	backuppkg "railkeeper/backend/internal/backup"
 	"strings"
 	"testing"
 
@@ -23,8 +24,8 @@ func TestBackupVersionFourteenRestoresLegacyTrackGeometrySnapshots(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if backup.Version != 29 {
-		t.Fatalf("expected version 29 export, got %d", backup.Version)
+	if backup.Version != backuppkg.Version {
+		t.Fatalf("expected current backup version export, got %d", backup.Version)
 	}
 	legacy := cloneBackupWithoutTrackGeometrySnapshots(backup)
 	if _, err := service.Import(ctx, legacy); err != nil {

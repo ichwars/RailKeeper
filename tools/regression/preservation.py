@@ -107,6 +107,15 @@ def backup_manifest(document):
 
 
 def expected_backup_upgrade(document, target_version, catalog_backfill=None, catalog_authority=False, decoder_model=False, decoder_backfill=False):
+    if target_version == 30:
+        if document["version"] == 30:
+            return copy.deepcopy(document)
+        expected = expected_backup_upgrade(document, 29, catalog_backfill, catalog_authority, decoder_model, decoder_backfill)
+        if expected["tables"].get("vehicle_set_attachments"):
+            raise AssertionError("Older backup unexpectedly contains set attachments")
+        expected["tables"]["vehicle_set_attachments"] = []
+        expected["version"] = 30
+        return expected
     if target_version == 29:
         if document["version"] == 29:
             return copy.deepcopy(document)

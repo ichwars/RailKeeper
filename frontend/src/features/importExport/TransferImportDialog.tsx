@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { CheckCircle2, FileUp, ShieldCheck, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { createPortal } from "react-dom";
@@ -391,7 +392,7 @@ export function TransferImportDialog({
             <section className="transfer-mapping-section">
               <header><div><p className="eyebrow">{copy.serverPreview}</p><h3>{copy.mappingTitle}</h3></div></header>
               <p>{copy.mappingExplanation}</p>
-              <div className="transfer-mapping-table-wrap">
+              <OperationalTableScroll className="transfer-mapping-table-wrap" label={copy.mappingTitle}>
                 <table className="data-transfer-table transfer-mapping-table">
                   <thead><tr><th>{copy.sourceColumn}</th><th>{copy.targetField}</th><th>{copy.mappingSource}</th></tr></thead>
                   <tbody>{csvMapping.map((column) => (
@@ -419,7 +420,7 @@ export function TransferImportDialog({
                     </tr>
                   ))}</tbody>
                 </table>
-              </div>
+              </OperationalTableScroll>
               {csvMapping.length === 0 ? <p>{copy.legacyMapping}</p> : null}
               {!mappingReady ? <p className="form-message error" role="status">{copy.mappingIncomplete}</p> : null}
               {job?.profileId && csvMapping.length > 0 ? (

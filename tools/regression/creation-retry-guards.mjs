@@ -1,3 +1,4 @@
+import { editInventoryRow } from "./inventory-actions.mjs";
 import assert from "node:assert/strict";
 
 export async function assertCreationRetryGuards(page, input, de, reference) {
@@ -67,7 +68,7 @@ export async function assertCreationRetryGuards(page, input, de, reference) {
       await wizard.locator(".vehicle-create-head button").click();
       const originalResponse = await actor.get("/api/v1/vehicles/" + original.id), originalDetail = await originalResponse.json();
       const row = page.getByRole("row").filter({ has: page.getByRole("cell", { name: original.name, exact: true }) });
-      await row.getByRole("button", { name: de ? "Bearbeiten" : "Edit", exact: true }).click();
+      await editInventoryRow(page, row, de);
       const editor = page.locator(".vehicle-edit-modal");
       const designation = editor.getByRole("textbox", { name: de ? /^Bezeichnung/ : /^Designation/ });
       const retained = `Retained after ${kind} reply ${language}`; await designation.fill(retained);

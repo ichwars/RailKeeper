@@ -144,7 +144,7 @@
   border-radius: 7px;
   background: var(--function-symbol-bg);
   box-shadow: var(--function-symbol-shadow);
-  color: #111;
+  color: var(--text);
   box-sizing: border-box;
 }
 
@@ -289,7 +289,7 @@
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 0 10px;
-  background: #fff;
+  background: var(--input-bg);
   color: var(--text);
   font: inherit;
   font-size: var(--font-size-md);
@@ -596,7 +596,7 @@
 }
 
 .speed-chart-bg {
-  fill: color-mix(in srgb, var(--panel-subtle) 82%, #fff);
+  fill: var(--panel-subtle);
   stroke: var(--line);
 }
 
@@ -789,7 +789,7 @@
 }
 
 .cv-import-badges .danger {
-  color: #b42318;
+  color: var(--danger);
 }
 
 .cv-import-table {
@@ -798,7 +798,7 @@
 }
 
 .cv-import-changed td {
-  background: color-mix(in srgb, #fca311 11%, var(--panel));
+  background: color-mix(in srgb, var(--warm) 11%, var(--panel));
 }
 
 .cv-import-new td {
@@ -810,8 +810,8 @@
 }
 
 .cv-import-invalid td {
-  color: #b42318;
-  background: color-mix(in srgb, #b42318 8%, var(--panel));
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--panel));
 }
 
 .decoder-profile-list {
@@ -880,7 +880,7 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 0 10px;
-  background: #fff;
+  background: var(--input-bg);
   color: var(--text);
   font: inherit;
   font-size: var(--font-size-md);
@@ -939,8 +939,8 @@
 }
 
 .maintenance-card.due {
-  border-color: color-mix(in srgb, #fca311 54%, var(--line));
-  background: color-mix(in srgb, #fca311 8%, var(--panel));
+  border-color: color-mix(in srgb, var(--warm) 54%, var(--line));
+  background: color-mix(in srgb, var(--warm) 8%, var(--panel));
 }
 
 .maintenance-card-head {
@@ -982,12 +982,12 @@
 }
 
 .maintenance-badge.faellig {
-  background: color-mix(in srgb, #fca311 18%, #fff);
-  color: #8a5200;
+  background: color-mix(in srgb, var(--warm) 18%, var(--panel));
+  color: var(--warning-text);
 }
 
 .maintenance-badge.erledigt {
-  background: color-mix(in srgb, var(--accent) 16%, #fff);
+  background: color-mix(in srgb, var(--accent) 16%, var(--panel));
   color: var(--accent-strong);
 }
 
@@ -1168,7 +1168,7 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   padding: 0 10px;
-  background: #fff;
+  background: var(--input-bg);
   color: var(--text);
   font: inherit;
   font-size: var(--font-size-md);
@@ -1281,8 +1281,8 @@
 }
 
 .availability-icon.limited {
-  color: #d6a21f;
-  background: #d6a21f;
+  color: var(--warm);
+  background: var(--warm);
 }
 
 .availability-icon.unavailable {

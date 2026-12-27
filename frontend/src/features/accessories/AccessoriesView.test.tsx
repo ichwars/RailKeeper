@@ -99,6 +99,10 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+async function openArticleActions(user = userEvent.setup(), name = "Gerades Modellgleis") {
+  await user.click(await screen.findByRole("button", { name: new RegExp(`^${name} · (Aktionen|Actions)$`) }));
+}
+
 describe("AccessoriesView", () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -125,6 +129,7 @@ describe("AccessoriesView", () => {
     render(<AccessoriesView roles={["Editor"]} />);
     await screen.findByText("Gerades Modellgleis");
 
+    await openArticleActions();
     expect(screen.queryByRole("button", { name: /Artikel löschen:/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Artikel archivieren:/ })).toBeInTheDocument();
   });
@@ -134,6 +139,7 @@ describe("AccessoriesView", () => {
     render(<AccessoriesView roles={["Admin"]} />);
     await screen.findByText("Gerades Modellgleis");
 
+    await openArticleActions(user);
     await user.click(screen.getByRole("button", { name: /Artikel löschen:/ }));
     const dialog = screen.getByRole("dialog", { name: "Artikel endgültig löschen" });
     expect(within(dialog).getByText(/RK-ART-000001/)).toBeInTheDocument();
@@ -154,6 +160,7 @@ describe("AccessoriesView", () => {
     render(<AccessoriesView roles={["Admin"]} />);
     await screen.findByText("Gerades Modellgleis");
 
+    await openArticleActions(user);
     await user.click(screen.getByRole("button", { name: /Artikel löschen:/ }));
     await user.click(screen.getByRole("button", { name: "Endgültig löschen" }));
 
@@ -168,6 +175,7 @@ describe("AccessoriesView", () => {
     render(<AccessoriesView roles={["Admin"]} />);
     await screen.findByText("Gerades Modellgleis");
 
+    await openArticleActions(user);
     await user.click(screen.getByRole("button", { name: /Delete article:/ }));
 
     const dialog = screen.getByRole("dialog", { name: "Permanently delete article" });
@@ -451,6 +459,7 @@ describe("AccessoriesView", () => {
     );
     await screen.findByText("Gerades Modellgleis");
     await user.click(screen.getByRole("button", { name: "Neuer Artikel" }));
+    await openArticleActions(user);
     await user.click(screen.getByRole("button", { name: "Artikel bearbeiten: Gerades Modellgleis" }));
     expect(onCreateArticle).toHaveBeenCalledOnce();
     expect(onOpenArticle).toHaveBeenCalledWith("article-1", "edit");
@@ -467,6 +476,7 @@ describe("AccessoriesView", () => {
     await screen.findByText("Gerades Modellgleis");
     expect(screen.queryByRole("button", { name: "Neuer Artikel" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /bearbeiten/i })).not.toBeInTheDocument();
+    await openArticleActions(user);
     expect(screen.getByRole("button", { name: "Artikel ansehen: Gerades Modellgleis" })).toBeInTheDocument();
     expect(screen.getByText("Schreibgeschützter Zugriff: Sie können Artikel ansehen, aber nicht ändern."))
       .toBeInTheDocument();
@@ -478,6 +488,7 @@ describe("AccessoriesView", () => {
     await screen.findByText("Gerades Modellgleis");
 
     expect(screen.getByRole("button", { name: "Neuer Artikel" })).toBeInTheDocument();
+    await openArticleActions(user);
     expect(screen.getByRole("button", { name: /Artikel ansehen/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Artikel bearbeiten/ })).toBeInTheDocument();
     expect(screen.getByText("Gerades Modellgleis").closest("button")).not.toBeNull();
@@ -651,6 +662,7 @@ describe("AccessoriesView", () => {
     await user.click(screen.getByRole("button", { name: "Artikel anlegen" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Artikel anlegen" })).not.toBeInTheDocument());
 
+    await openArticleActions(user, "TT Modellgleis");
     await user.click(await screen.findByRole("button", { name: "Artikel bearbeiten: TT Modellgleis" }));
     await screen.findByRole("dialog", { name: "Artikel bearbeiten" });
     await user.click(screen.getByRole("tab", { name: "Kauf & Dokumente" }));

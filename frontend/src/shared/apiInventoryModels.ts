@@ -17,6 +17,8 @@ export type VehicleSetMainImageMode = components["schemas"]["VehicleSetMainImage
 
 export type VehicleSetMainImage = components["schemas"]["VehicleSetMainImage"];
 
+export type VehicleSetAttachment = components["schemas"]["VehicleSetAttachment"];
+
 export type VehicleSetImage = components["schemas"]["VehicleSetImage"];
 
 export type ECoSDecoderProfileEvidence = components["schemas"]["ECoSDecoderProfileEvidence"];

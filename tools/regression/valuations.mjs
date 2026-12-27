@@ -1,3 +1,4 @@
+import { editInventoryRow } from "./inventory-actions.mjs";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 
@@ -21,7 +22,7 @@ export async function assertValuations(page, input, de, { actor, csrfToken }) {
   const open = async () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(input.base + "/vehicles", { waitUntil: "domcontentloaded" });
-    await row().getByRole("button", { name: de ? "Bearbeiten" : "Edit", exact: true }).click();
+    await editInventoryRow(page, row(), de);
   };
   const field = (german, english) => panel.getByLabel(new RegExp(`^${de ? german : english}`));
   const amount = () => field("Betrag", "Amount");
@@ -115,7 +116,7 @@ export async function assertValuations(page, input, de, { actor, csrfToken }) {
     assert.equal(await amount().isDisabled(), true, "dismissal lost the uncertain request identity");
     assert.equal(await source().inputValue(), "Lost acknowledgment, original source ä");
     await page.reload({ waitUntil: "domcontentloaded" });
-    await row().getByRole("button", { name: de ? "Bearbeiten" : "Edit", exact: true }).click();
+    await editInventoryRow(page, row(), de);
     await tab(de ? "Wertentwicklung" : "Value history");
     assert.equal(await amount().isDisabled(), true, "document reload lost the uncertain request identity");
     await panel.getByRole("button", { name: de ? "Gespeicherten Stand prüfen" : "Check saved state", exact: true }).click();

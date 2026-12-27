@@ -101,7 +101,7 @@ export function SettingsView({ username }: { username: string }) {
         <SettingsDigitalTab canManageUsers={canManageUsers} formatDateTime={formatDateTime} username={username} />
       )}
 
-      {activeSettingsTab === "appearance" && <SettingsAppearanceTab preferences={preferences} />}
+      {activeSettingsTab === "appearance" && <SettingsAppearanceTab />}
 
       {activeSettingsTab === "auth" && (
         <SettingsAuthTab controller={auth} />

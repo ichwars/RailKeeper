@@ -37,12 +37,12 @@ it("retains set drafts across tabs and delayed catalog confirmation, then requir
   const price = screen.getByRole("textbox", { name: "Preis" });
   await userEvent.clear(price); await userEvent.type(price, "321");
   await userEvent.type(screen.getByRole("textbox", { name: "Notiz zur neuen Revision" }), "Keep article draft");
-  await userEvent.click(screen.getByRole("tab", { name: "Upload" }));
+  await userEvent.click(screen.getByRole("tab", { name: "Uploads" }));
   await userEvent.click(screen.getByRole("tab", { name: "Allgemein" }));
   expect(screen.getByRole("textbox", { name: "Notiz zur neuen Revision" })).toHaveValue("Keep article draft");
   await userEvent.click(screen.getByRole("button", { name: "Revision erstellen und Auswahl speichern" }));
   expect(screen.getByRole("button", { name: "Speichern" })).toBeDisabled();
-  await userEvent.click(screen.getByRole("tab", { name: "Upload" }));
+  await userEvent.click(screen.getByRole("tab", { name: "Uploads" }));
   await act(async () => finish({ ...context, currentFields: catalogFieldsFrom(changed) }));
   await userEvent.click(screen.getByRole("tab", { name: "Allgemein" }));
   expect(screen.getByRole("textbox", { name: "Bezeichnung" })).toHaveValue("Unsent set name");

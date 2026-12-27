@@ -95,8 +95,6 @@ describe("VehicleModelTab operational fields", () => {
     };
     const renderers = createVehicleInventoryRenderers({
       sort: { key: "inventoryNumber", direction: "asc" },
-      quickMenuVehicleID: "",
-      setQuickMenuVehicleID: vi.fn(),
       toggleSort: vi.fn(),
       openDetail: vi.fn(),
       openEdit: vi.fn(),

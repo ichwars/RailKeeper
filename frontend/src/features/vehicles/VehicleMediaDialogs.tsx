@@ -7,7 +7,7 @@ import { retryableUploadItem, vehicleUploadCounts, type VehicleUploadBatch } fro
 import type { VehicleMediaDeletion } from "./useVehicleMediaDeletion";
 import { decoderProfileLabel } from "./decoderProfileLabel";
 
-function MediaDialog({ title, busy, onClose, children, actions }: {
+export function MediaDialog({ title, busy, onClose, children, actions }: {
   title: string; busy: boolean; onClose: () => void; children: ReactNode; actions: ReactNode;
 }) {
   const { t } = useI18n();
@@ -30,9 +30,10 @@ function MediaDialog({ title, busy, onClose, children, actions }: {
     </div>, document.body)}</>;
 }
 
-export function VehicleMediaUploadDialog({ batch, onClose, onConfirm, onSkip, onReview }: {
+export function VehicleMediaUploadDialog({ batch, onClose, onConfirm, onSkip, onReview, scope = "vehicle" }: {
   batch: VehicleUploadBatch; onClose: () => void; onConfirm: () => void; onSkip: (key: string) => void;
   onReview?: () => void;
+  scope?: "vehicle" | "set";
 }) {
   const { t } = useI18n();
   const busy = batch.phase === "uploading" || batch.phase === "reviewing", confirmation = batch.phase === "confirm";
@@ -50,8 +51,8 @@ export function VehicleMediaUploadDialog({ batch, onClose, onConfirm, onSkip, on
     </button>}
   </>}>
     <p><strong>{batch.vehicleLabel}</strong></p>
-    <p>{t(`vehicles.mediaUpload.scope.${batch.kind}`, { count: counts.total })}</p>
-    <p>{t("vehicles.mediaUpload.independent")}</p>
+    <p>{t(scope === "set" ? "vehicles.set.mediaUpload.scope" : `vehicles.mediaUpload.scope.${batch.kind}`, { count: counts.total })}</p>
+    <p>{t(scope === "set" ? "vehicles.set.uploads.independent" : "vehicles.mediaUpload.independent")}</p>
     {metadata.category && <p>{t("vehicles.mediaUpload.category")}: {metadata.category}</p>}
     {metadata.description && <p>{t("vehicles.mediaUpload.description")}: {metadata.description}</p>}
     {metadata.decoderProfile && <p>{t("vehicles.mediaUpload.profile")}: {decoderProfileLabel(metadata.decoderProfile, t("decoderConfig.noProfile"))}</p>}

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"railkeeper/backend/internal/application"
+	vehiclemodel "railkeeper/backend/internal/inventory/vehicle"
 )
 
 const maxAttachmentArchiveBytes int64 = 256 << 20
@@ -34,13 +35,14 @@ func (a *App) downloadVehicleAttachmentArchive(w http.ResponseWriter, r *http.Re
 	archive := zip.NewWriter(file)
 	remaining := maxAttachmentArchiveBytes
 	seen := make(map[string]bool, len(ids))
+	service, ownerID := a.attachmentTarget(r)
 	for index, id := range ids {
 		if id == "" || seen[id] {
 			respondProblem(w, http.StatusBadRequest, "attachment_archive_selection", "Invalid or duplicate attachment.")
 			return
 		}
 		seen[id] = true
-		size, err := a.archiveAttachment(r.Context(), archive, r.PathValue("id"), id, index+1, remaining)
+		size, err := a.archiveAttachment(r.Context(), archive, service, ownerID, id, index+1, remaining)
 		if err != nil {
 			switch {
 			case errors.Is(err, application.ErrVehicleNotFound):
@@ -64,8 +66,8 @@ func (a *App) downloadVehicleAttachmentArchive(w http.ResponseWriter, r *http.Re
 	http.ServeContent(w, r, "RailKeeper-Unterlagen.zip", time.Time{}, file)
 }
 
-func (a *App) archiveAttachment(ctx context.Context, archive *zip.Writer, vehicleID, id string, index int, remaining int64) (int64, error) {
-	attachment, err := a.vehicleService.GetAttachment(ctx, vehicleID, id)
+func (a *App) archiveAttachment(ctx context.Context, archive *zip.Writer, service *vehiclemodel.AttachmentService, vehicleID, id string, index int, remaining int64) (int64, error) {
+	attachment, err := service.GetAttachment(ctx, vehicleID, id)
 	if err != nil {
 		return 0, err
 	}

@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	backuppkg "railkeeper/backend/internal/backup"
 	"reflect"
 	"testing"
 
@@ -119,7 +120,7 @@ UPDATE vehicle_cv_values SET value=-1 WHERE cv_number=257 AND index_cv31 IS NULL
 
 func TestDecoderConfigurationBackupRoundTripPreservesUnknownHardwareIndicesSourcesAndHistory(t *testing.T) {
 	db, service, doc := decoderConfigurationFixture(t)
-	if doc.Version != 29 {
+	if doc.Version != backuppkg.Version {
 		t.Fatalf("version=%d", doc.Version)
 	}
 	for _, query := range []string{

@@ -155,7 +155,7 @@
   border: 0;
   border-bottom: 1px solid var(--line);
   border-radius: 8px 8px 0 0;
-  background: #fff;
+  background: var(--media-surface);
   cursor: pointer;
 }
 
@@ -283,7 +283,7 @@
   border: 1px solid var(--line);
   border-radius: 5px;
   padding: 0;
-  background: #fff;
+  background: var(--media-surface);
   cursor: pointer;
 }
 

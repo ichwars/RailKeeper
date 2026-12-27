@@ -1,3 +1,4 @@
+import { editInventoryRow } from "./inventory-actions.mjs";
 import assert from "node:assert/strict";
 
 export async function assertDecoderManagement(page, input, de, { actor, csrfToken }) {
@@ -10,7 +11,7 @@ export async function assertDecoderManagement(page, input, de, { actor, csrfToke
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(input.base + "/vehicles", { waitUntil: "domcontentloaded" });
   const row = page.getByRole("row").filter({ has: page.getByRole("cell", { name: before.name, exact: true }) });
-  await row.getByRole("button", { name: de ? "Bearbeiten" : "Edit", exact: true }).click();
+  await editInventoryRow(page, row, de);
   const editor = page.locator(".vehicle-edit-modal"), panel = editor.locator(".decoder-configurations"), command = panel.locator(".decoder-command");
   const tab = name => editor.getByRole("button", { name, exact: true }).click();
   const designation = () => editor.getByRole("textbox", { name: de ? /^Bezeichnung/ : /^Designation/ });

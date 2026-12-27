@@ -1,3 +1,5 @@
+import { TableRowActions } from "../../shared/ui/TableRowActions";
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { Archive, ArchiveRestore, MapPin, Pencil, X } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { observeAction } from "../../shared/asyncAction";
@@ -91,14 +93,16 @@ export function StorageLocationsSettings({ locations, canEdit, onChanged }: {
         <h3>{t("settings.articleManagement.locations.title")}</h3>
       </div>
       {message ? <p className="form-message" role="alert">{message}</p> : null}
-      <div className="table-wrap"><table><thead><tr><th>{t("accessories.field.location")}</th>
+      <OperationalTableScroll label={t("accessories.field.location")} compactActions={canEdit}><table><thead><tr><th>{t("accessories.field.location")}</th>
         <th>{t("accessories.field.status")}</th>{canEdit && <th className="is-right">
           {t("settings.articleManagement.actions")}</th>}</tr></thead><tbody>
         {locations.map((location) => <tr key={location.id} className={location.archived ? "muted-row" : ""}>
           <td>{storageLocationPath(location, locations)}</td>
           <td>{t(location.archived ? "settings.articleManagement.locations.archived" :
             "settings.articleManagement.locations.active")}</td>
-          {canEdit && <td className="is-right"><div className="settings-card-actions">
+          {canEdit && <td className="is-right">
+            <TableRowActions label={`${location.name} · ${t("settings.articleManagement.actions")}`} disabled={busy}>
+            <div className="table-actions">
             <button type="button" className="icon-button" onClick={() => startEditing(location)}
               aria-label={t("settings.articleManagement.edit", { label: location.name })}
               title={t("settings.articleManagement.editShort")}>
@@ -113,9 +117,9 @@ export function StorageLocationsSettings({ locations, canEdit, onChanged }: {
               {location.archived ? <ArchiveRestore size={15} aria-hidden="true" /> :
                 <Archive size={15} aria-hidden="true" />}
             </button>
-          </div></td>}
+          </div></TableRowActions></td>}
         </tr>)}
-      </tbody></table></div>
+      </tbody></table></OperationalTableScroll>
     </section>
     {canEdit ? <section className="panel storage-location-form-panel">
       <div className="panel-head"><MapPin size={17} aria-hidden="true" />

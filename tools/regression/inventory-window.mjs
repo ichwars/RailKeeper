@@ -2,15 +2,26 @@ import assert from "node:assert/strict";
 
 const windowedTable = ".vehicle-inventory-table[aria-rowcount]";
 const mountedRows = `${windowedTable} tbody tr[data-inventory-row]`;
+const scroller = ".inventory-table-scroll-region";
+
+export async function showInventoryPage(page, number) {
+  const pagination = page.getByRole("navigation", { name: "Seitennavigation" });
+  await pagination.getByText(/^Seite [12] von 2$/).waitFor();
+  const target = pagination.getByText(`Seite ${number} von 2`, { exact: true });
+  if (!await target.isVisible()) {
+    await pagination.getByRole("button", { name: number === 1 ? "Erste Seite" : "Letzte Seite" }).click();
+  }
+  await target.waitFor();
+}
 
 async function scrollInventory(page, fraction) {
-  await page.locator("main").evaluate((main, value) => {
-    main.scrollTop = (main.scrollHeight - main.clientHeight) * value;
+  await page.locator(scroller).evaluate((table, value) => {
+    table.scrollTop = (table.scrollHeight - table.clientHeight) * value;
   }, fraction);
 }
 
 async function checkTabAtWindowEdge(page, reverse) {
-  await page.locator("main").evaluate(main => main.focus({ preventScroll: true }));
+  await page.locator(scroller).evaluate(table => table.focus({ preventScroll: true }));
   await scrollInventory(page, reverse ? 0.68 : 0.38);
   await page.waitForFunction(({ selector, table }) => {
     const rows = Array.from(document.querySelectorAll(selector));
@@ -23,8 +34,9 @@ async function checkTabAtWindowEdge(page, reverse) {
   const index = await page.evaluate(({ selector, reverse }) => {
     const rows = [...document.querySelectorAll(selector)];
     const row = reverse ? rows[0] : rows.at(-1);
-    const stops = [...row.querySelectorAll("button,input")]
-      .filter(element => element.tabIndex >= 0 && !element.disabled && element.getClientRects().length > 0);
+    const stops = [...row.querySelectorAll("a[href],button,input,select,textarea,[tabindex]")]
+      .filter(element => element.tabIndex >= 0 && !element.matches(":disabled") &&
+        element.getClientRects().length > 0 && getComputedStyle(element).visibility === "visible");
     const destination = reverse ? stops[0] : stops.at(-1);
     destination.focus({ preventScroll: true });
     return Number(row.getAttribute("aria-rowindex"));
@@ -37,7 +49,7 @@ async function checkTabAtWindowEdge(page, reverse) {
     next, "Tab must reach the adjacent logical row across the window edge");
 }
 
-export async function checkInventoryWindow(page, imageCount) {
+export async function checkInventoryWindow(page, imageCount, pageSize) {
   await page.setViewportSize({ width: 1440, height: 900 });
   const fast = page.getByRole("button", { name: "Schnelle Tabellenansicht", exact: true });
   const full = page.getByRole("button", { name: "Tabellenansicht", exact: true });
@@ -52,14 +64,21 @@ export async function checkInventoryWindow(page, imageCount) {
   await fast.press("Space");
   await windowed.waitFor();
   assert.equal(await fast.getAttribute("aria-pressed"), "true");
-  assert.equal(await windowed.getAttribute("aria-rowcount"), String(imageCount + 4));
-  assert.ok(await page.locator(mountedRows).count() < imageCount / 2, "Render only the window and overscan");
+  assert.equal(await windowed.getAttribute("aria-rowcount"), String(pageSize + 1));
+  assert.ok(await page.locator(mountedRows).count() < pageSize / 2, "Render only the window and overscan");
   assert.ok(await first.isChecked(), "Switching table mode must preserve the existing selection");
 
   await first.focus();
   await scrollInventory(page, 1);
-  await tableSet.waitFor();
+  await page.locator(`${mountedRows}[aria-rowindex="${pageSize + 1}"]`).waitFor();
   assert.ok(await first.evaluate(input => input === document.activeElement), "Scrolling away must preserve row focus");
+  await checkTabAtWindowEdge(page, false);
+  await checkTabAtWindowEdge(page, true);
+
+  await showInventoryPage(page, 2);
+  await scrollInventory(page, 1);
+  await tableSet.waitFor();
+  assert.equal(await windowed.getAttribute("aria-rowcount"), String(imageCount - pageSize + 4));
   assert.equal(await tableSet.getAttribute("aria-expanded"), "true", "Expanded sets must survive virtualization");
   const members = page.locator(".vehicle-set-child-row .inventory-name-link");
   assert.deepEqual(await members.allTextContents(), ["Performance set A", "Performance set B"]);
@@ -72,14 +91,13 @@ export async function checkInventoryWindow(page, imageCount) {
   await report.getByRole("radio", { name: "Markierung (4)", exact: true }).waitFor();
   await report.getByRole("button", { name: "Abbrechen", exact: true }).click();
 
-  await checkTabAtWindowEdge(page, false);
-  await checkTabAtWindowEdge(page, true);
-
   await full.press("Space");
   await page.locator(".vehicle-inventory-table:not([aria-rowcount])").waitFor();
-  assert.equal(await page.locator(".vehicle-inventory-table tbody tr").count(), imageCount + 3);
-  assert.ok(await first.isChecked() && await last.isChecked(), "Full view must retain selections across the window");
+  assert.equal(await page.locator(".vehicle-inventory-table tbody tr").count(), imageCount - pageSize + 3);
+  assert.ok(await last.isChecked(), "Full view must retain the selection on the last page");
   assert.equal(await tableSet.getAttribute("aria-expanded"), "true");
+  await showInventoryPage(page, 1);
+  assert.ok(await first.isChecked(), "Full view must retain the selection on the first page");
   await fast.press("Space");
   await page.reload();
   await windowed.waitFor();

@@ -14,7 +14,8 @@
   flex-wrap: wrap;
 }
 
-.decoder-archive-filterbar label { flex: 1; min-inline-size: 0; display: grid; gap: var(--space-xs); }
+.decoder-archive-filterbar { align-items: end; justify-content: start; }
+.decoder-archive-filterbar label { flex: 1 1 220px; min-inline-size: 0; max-inline-size: 32rem; display: grid; gap: var(--space-xs); }
 .decoder-archive input { inline-size: 100%; min-block-size: 44px; font-size: var(--font-size-lg); font-weight: var(--font-weight-regular); }
 .decoder-archive .secondary-button, .decoder-archive-pages button { min-block-size: 44px; }
 .decoder-archive-pages { margin-block: var(--space-md); color: var(--muted); font-size: var(--font-size-sm); }
@@ -67,7 +68,7 @@
 .decoder-archive-values td small { margin-block-start: var(--space-xs); color: var(--muted); }
 .decoder-archive-values summary { min-block-size: 44px; padding-block: var(--space-sm); cursor: pointer; }
 .decoder-archive-layer { padding: var(--space-md); }
-.decoder-archive-dialog { display: flex; flex-direction: column; inline-size: 100%; max-inline-size: none; max-block-size: calc(100dvh - 32px); }
+.decoder-archive-dialog { display: flex; flex-direction: column; inline-size: min(100%, 1280px); max-block-size: calc(100dvh - 32px); }
 .decoder-archive-dialog .modal-body { min-block-size: 0; overflow: auto; padding: var(--space-lg); }
 .decoder-archive-dialog .modal-head h2 { display: flex; align-items: center; gap: var(--space-sm); }
 .decoder-archive-dialog .icon-button { min-inline-size: 44px; min-block-size: 44px; }

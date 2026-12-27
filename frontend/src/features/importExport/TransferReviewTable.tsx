@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { AlertTriangle, CheckCircle2, CircleAlert } from "lucide-react";
 import { observeAction } from "../../shared/asyncAction";
 
@@ -48,7 +49,7 @@ export function TransferReviewTable({ busy, issues, language, onResolve, records
       choose: "Choose action", row: "Row", ready: "Ready", warning: "Warning", error: "Error" };
 
   return (
-    <div className="data-transfer-table-wrap transfer-review-wrap">
+    <OperationalTableScroll className="data-transfer-table-wrap transfer-review-wrap" label={copy.issue}>
       <table className="data-transfer-table transfer-review-table">
         <thead>
           <tr>
@@ -111,7 +112,7 @@ export function TransferReviewTable({ busy, issues, language, onResolve, records
           })}
         </tbody>
       </table>
-    </div>
+    </OperationalTableScroll>
   );
 }
 

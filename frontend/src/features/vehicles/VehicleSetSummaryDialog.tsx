@@ -4,6 +4,7 @@ import { Copy, Pencil, X } from "lucide-react";
 import { api, type VehicleSet } from "../../shared/api";
 import { useI18n } from "../../shared/i18n";
 import { vehicleSetDuplicatePrefill, type VehicleCreatePrefill } from "./vehicleSetDuplicate";
+import { VehicleSetAttachments } from "./VehicleSetAttachments";
 import { VehicleCatalogPanel } from "./VehicleCatalogPanel";
 import { catalogFieldsFrom } from "./vehicleCatalogModel";
 
@@ -30,6 +31,7 @@ export function VehicleSetSummaryDialog({
 	const { t } = useI18n();
 	const [vehicleSet, setVehicleSet] = useState<VehicleSet | null>(null);
 	const [error, setError] = useState("");
+	const [attachmentsOpen, setAttachmentsOpen] = useState(false);
 
 	useEffect(() => {
 		let active = true;
@@ -62,6 +64,10 @@ export function VehicleSetSummaryDialog({
 						{vehicleSet.mainImage && <figure className="vehicle-set-summary-image">
 							<img src={vehicleSet.mainImage.thumbnailUrl || vehicleSet.mainImage.url} alt={vehicleSet.name} />
 						</figure>}
+						<details onToggle={event => setAttachmentsOpen(event.currentTarget.open)}>
+							<summary>{t("vehicles.uploads.attachmentsTitle")}</summary>
+							{attachmentsOpen && <VehicleSetAttachments key={setId} setId={setId} readonly />}
+						</details>
 						<VehicleCatalogPanel targetType="set" targetId={setId} targetName={vehicleSet.name}
 							savedFields={catalogFieldsFrom(vehicleSet)} readonly captureScope={captureScope} />
 						<dl className="detail-grid">

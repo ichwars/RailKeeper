@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"railkeeper/backend/internal/infrastructure/blobdata"
 	vehiclemodel "railkeeper/backend/internal/inventory/vehicle"
 )
 
@@ -45,11 +46,38 @@ func (m *deleteMutation) DeleteVehicle(ctx context.Context, id string) (int64, e
 	return affected, nil
 }
 func (m *deleteMutation) RemoveEmptySet(ctx context.Context, id string) error {
+	rows, err := m.tx.QueryContext(ctx, `
+SELECT DISTINCT blob_id FROM vehicle_set_attachments
+WHERE vehicle_set_id=? AND NOT EXISTS (SELECT 1 FROM vehicle_set_members WHERE vehicle_set_id=?)
+`, id, id)
+	if err != nil {
+		return fmt.Errorf("list attachments of empty set: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var blobs []string
+	for rows.Next() {
+		var blob string
+		if err := rows.Scan(&blob); err != nil {
+			return err
+		}
+		blobs = append(blobs, blob)
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
 	if _, err := m.tx.ExecContext(ctx, `
 DELETE FROM vehicle_sets
 WHERE id=? AND NOT EXISTS (SELECT 1 FROM vehicle_set_members WHERE vehicle_set_id=?)
 `, id, id); err != nil {
 		return fmt.Errorf("delete empty vehicle set: %w", err)
+	}
+	for _, blob := range blobs {
+		if err := blobdata.DeleteIfUnreferenced(ctx, m.tx, blob); err != nil {
+			return err
+		}
 	}
 	return nil
 }

@@ -1,3 +1,5 @@
+export const compactActionColumnWidth = 72;
+
 export type TableColumnWidthDefinition = {
   defaultWidth: number;
   minWidth: number;

@@ -1,7 +1,3 @@
-.accessory-head {
-  margin-bottom: 20px;
-}
-
 .article-create-button {
   display: inline-flex;
   align-items: center;
@@ -10,7 +6,7 @@
 }
 
 .article-read-only-note {
-  margin: -2px 0 12px;
+  margin: 0 0 var(--space-md);
   border-left: 3px solid var(--accent);
   padding: 8px 11px;
   background: color-mix(in srgb, var(--accent) 7%, transparent);
@@ -20,7 +16,6 @@
 
 .article-metrics {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-bottom: 18px;
 }
 
 .article-metric {
@@ -95,10 +90,6 @@
 
 .article-table td.article-listPrice-cell {
   white-space: nowrap;
-}
-
-.article-table th:not(.select-cell):not(.actions-cell):not(.table-fill-cell) {
-  position: relative;
 }
 
 .article-table .table-fill-cell {

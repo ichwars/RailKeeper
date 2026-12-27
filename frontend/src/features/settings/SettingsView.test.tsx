@@ -205,6 +205,7 @@ describe("SettingsView data navigation", () => {
     expect(await screen.findByRole("columnheader", { name: "Status" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Herkunft" })).toBeInTheDocument();
     expect(screen.getByText("RailKeeper")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tillig · Aktionen" }));
     await user.click(screen.getByRole("button", { name: "Tillig deaktivieren" }));
 
     expect(screen.getByRole("dialog", { name: "Stammdateneintrag deaktivieren" }))

@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { Database, FileDown, FileUp, MoreVertical, Plus } from "lucide-react";
 import type { KeyboardEvent } from "react";
 
@@ -43,7 +44,7 @@ export function TransferProfilesTable({
           </button>
         )}
       </header>
-      <div className="data-transfer-table-wrap">
+      <OperationalTableScroll className="data-transfer-table-wrap" label={t("importExport.dashboard.profiles.title")} pinActions>
         <table className="data-transfer-table transfer-profiles-table">
           <thead>
             <tr>
@@ -118,7 +119,7 @@ export function TransferProfilesTable({
             })}
           </tbody>
         </table>
-      </div>
+      </OperationalTableScroll>
     </section>
   );
 }

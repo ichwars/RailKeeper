@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { useEffect, useRef, useState } from "react";
 import { api, type ECoSFunctionSnapshot, type MasterDataEntry, type VehicleFunctionInput } from "../../shared/api";
 import { observeAction } from "../../shared/asyncAction";
@@ -66,7 +67,7 @@ export function ECoSFunctionImport({ vehicleID, objectID, analysis, mappings, sy
         match={analysis.libraryMatch} vehicleDecoderType={analysis.vehicleDecoderType} />
       <p>{snapshot.host} · {t("ecosFunctions.source", { id: snapshot.objectId, at: snapshot.readAt })}</p>
       {rows.length === 0 ? <p role="status">{t("ecosFunctions.empty")}</p> : <>
-        <div className="ecos-function-table" role="region" aria-label={t("ecosFunctions.title")} tabIndex={0}>
+        <OperationalTableScroll className="ecos-function-table" label={t("ecosFunctions.title")}>
           <table><thead><tr><th>{t("vehicles.functions.key")}</th><th>RailKeeper</th><th>ECoS</th>
             <th>{t("decoderLibrary.title")}</th><th>{t("ecosFunctions.proposal")}</th></tr></thead>
             <tbody>{rows.map(row => <tr key={row.key}>
@@ -92,7 +93,7 @@ export function ECoSFunctionImport({ vehicleID, objectID, analysis, mappings, sy
                     `vehicles.functions.${key === "symbolKey" ? "symbol" : key}`)).join(", ") })}</small>
               </> : t(`ecosFunctions.${row.status}`)}</td>
             </tr>)}</tbody></table>
-        </div>
+        </OperationalTableScroll>
         <div className="cv-toolbar">
           <button type="button" className="secondary-button" disabled={blocked}
             onClick={() => setSelected(rows.filter(row => row.status === "ready").map(row => row.key))}>

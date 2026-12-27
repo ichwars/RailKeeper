@@ -1,3 +1,4 @@
+import { OperationalTableScroll } from "../../shared/ui/OperationalTableScroll";
 import { Fragment, useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { api, type DecoderCVSnapshot, type DecoderRecordedCVValue } from "../../shared/api";
@@ -87,7 +88,7 @@ function RecordedCVValues({ snapshot }: { snapshot: DecoderCVSnapshot }) {
     <label className="decoder-archive-search app-text-input">{t("common.search")}<input type="search" value={search}
       onChange={event => { setSearch(event.target.value); setPage(0); }} /></label>
     <CVPageControls page={page} total={rows.length} onChange={setPage} />
-    <div className="table-wrap compact-table"><table><thead><tr>
+    <div><OperationalTableScroll className="compact-table" label={t("decoderConfig.archive")}><table><thead><tr>
       <th>CV</th><th>{t("vehicle.field.value")}</th><th>{t("vehicles.cv.index")}</th>
       <th>{t("vehicles.cv.description")}</th><th>{t("decoderConfig.source")}</th>
     </tr></thead><tbody>{rows.slice(page * cvPageSize, (page + 1) * cvPageSize).map(value => <Fragment key={value.id}>
@@ -99,7 +100,7 @@ function RecordedCVValues({ snapshot }: { snapshot: DecoderCVSnapshot }) {
         <summary>{t("decoderConfig.history", { count: value.history.length })}</summary>
         <ol>{value.history.map(entry => <li key={entry.id}>{formatDateTime(entry.changedAt)}: {displayValue(entry.oldValue)} → {displayValue(entry.newValue)}</li>)}</ol>
       </details></td></tr>}
-    </Fragment>)}</tbody></table>
+    </Fragment>)}</tbody></table></OperationalTableScroll>
       {!rows.length && <p className="empty-state compact">{t("vehicles.cv.noMatch")}</p>}
     </div>
   </section>;

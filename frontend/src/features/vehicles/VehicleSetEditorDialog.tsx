@@ -5,6 +5,7 @@ import { type MasterDataEntry, type VehicleSet } from "../../shared/api";
 import { useI18n } from "../../shared/i18n";
 import { AppSelect } from "../../shared/ui/AppSelect";
 import { VehicleOwnershipFields } from "./VehicleFormFields";
+import { VehicleSetAttachments } from "./VehicleSetAttachments";
 import { VehicleSetMainImageEditor } from "./VehicleSetMainImageEditor";
 import { emptyOptions, gattungenForCategory, type MasterDataOptions } from "./vehicleViewModel";
 import { VehicleCatalogPanel } from "./VehicleCatalogPanel";
@@ -153,12 +154,14 @@ export function VehicleSetEditorDialog({
 						</div>
 					)}
 					{!loading && activeTab === "upload" && vehicleSet && (
-						<div id="vehicle-set-panel-upload" role="tabpanel" aria-labelledby="vehicle-set-tab-upload">
+						<div id="vehicle-set-panel-upload" role="tabpanel" aria-labelledby="vehicle-set-tab-upload" className="uploads-tab set-uploads-tab">
+                            <div className="vehicle-save-state"><p>{t("vehicles.set.uploads.independent")}</p></div>
 							<VehicleSetMainImageEditor vehicleSet={vehicleSet}
 								onChange={(updated) => {
 									model.accept(updated);
 									onImageChanged?.(updated);
 								}} onError={model.setError} />
+							<VehicleSetAttachments key={vehicleSet.id} setId={vehicleSet.id} vehicleSet={vehicleSet} />
 						</div>
 					)}
 				</div>

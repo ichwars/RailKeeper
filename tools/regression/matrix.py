@@ -11,9 +11,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-# All 223 v0.2.0 method/path/access triples are retained. The two read operations
-# added since then are vehicle report data and the selected vehicle attachment archive.
-ROUTES_SHA256 = "1bde3b3e0f7fa756646695c4eb918c1c2e895f74cf67f2eac37d00c45509ff7e"
+# Includes the seven reviewed vehicle-set attachment routes, including document URL import.
+ROUTES_SHA256 = "503536298753d56b79449c472f5f13dee234cba0b3f46c761b7cd80925795eeb"
 
 # Longest matching prefix wins. New top-level areas must be classified explicitly.
 FEATURES = {
@@ -49,11 +48,13 @@ FEATURES = {
                   "backend/internal/api/vehicle_valuations_test.go", "frontend/src/features/vehicles/useVehicleValuations.test.tsx"],
     },
     "media": {
-        "prefixes": ["/vehicles/{id}/images", "/vehicles/{id}/attachments", "/vehicles/{id}/attachment-archive"],
+        "prefixes": ["/vehicles/{id}/images", "/vehicles/{id}/attachments", "/vehicles/{id}/attachment-archive",
+                     "/vehicle-sets/{setID}/attachments", "/vehicle-sets/{setID}/attachment-archive"],
         "ui": "Uploads, Vorschau, Download, Hauptbild, Verknüpfungen",
-        "storage": "vehicle_images, vehicle_attachments, file_blobs and referenced files",
+        "storage": "vehicle_images, vehicle_attachments, vehicle_set_attachments, file_blobs and referenced files",
         "tests": ["backend/internal/application/vehicles_test.go", "backend/internal/application/backup_test.go",
-                  "backend/internal/api/vehicle_attachment_archive_test.go"],
+                  "backend/internal/api/vehicle_attachment_archive_test.go",
+                  "backend/internal/api/vehicle_set_attachment_test.go"],
     },
     "vehicle-catalog": {
         "prefixes": ["/catalog"],

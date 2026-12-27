@@ -45,12 +45,13 @@ export function VehicleInventoryWindow({ rowKeys, columnCount, renderRow }: {
   useLayoutEffect(() => {
     const body = bodyRef.current;
     if (!body) return;
-    const scroller = body.closest("main");
+    const scroller = body.closest(".inventory-table-scroll-region");
+    const header = body.parentElement?.querySelector("thead");
     let frame = 0;
     const update = () => {
       const bodyTop = body.getBoundingClientRect().top;
       const viewport = scroller?.getBoundingClientRect();
-      const top = Math.max(0, viewport?.top ?? 0) - bodyTop;
+      const top = Math.max(0, (viewport?.top ?? 0) + (header?.getBoundingClientRect().height ?? 0)) - bodyTop;
       const bottom = Math.min(window.innerHeight, viewport?.bottom ?? window.innerHeight) - bodyTop;
       const start = Math.max(0, firstOffsetAfter(offsets, top) - 1 - overscan);
       const end = Math.min(rowKeys.length, firstOffsetAfter(offsets, bottom) + overscan);
