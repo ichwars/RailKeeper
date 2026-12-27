@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const css = readFileSync(resolve(process.cwd(), "src/styles/vehicle-inventory.css"), "utf8");
 const operationalCss = readFileSync(resolve(process.cwd(), "src/styles/operational-ui.css"), "utf8");
+const cardsCss = readFileSync(resolve(process.cwd(), "src/styles/forms-controls.css"), "utf8");
 const appCss = readFileSync(resolve(process.cwd(), "src/app/styles.css"), "utf8");
 const responsiveCss = readFileSync(resolve(process.cwd(), "src/styles/overrides-responsive.css"), "utf8");
 const inventoryResponsiveCss = readFileSync(
@@ -44,6 +45,13 @@ describe("vehicle inventory column layout", () => {
     expect(operationalCss).toMatch(/\.table-row-popover\s*\{[^}]*position:\s*fixed/s);
     expect(operationalCss).toMatch(/\.table-row-popover\s*\{[^}]*max-width:\s*min\(320px, calc\(100vw - 16px\)\)/s);
     expect(operationalCss).toMatch(/\.table-row-popover\s*\{[^}]*overflow:\s*auto/s);
+  });
+
+  it("keeps the card tracks in the grid and clips centered, full-bleed images at the rounded frame", () => {
+    expect(cardsCss).toMatch(/\.inventory-card-grid\s*\{[^}]*minmax\(min\(100%,\s*260px\),\s*1fr\)/s);
+    expect(cardsCss).toMatch(/\.inventory-card\s*\{[^}]*overflow:\s*hidden[^}]*border-radius:\s*var\(--radius-md\)/s);
+    expect(cardsCss).toMatch(/\.inventory-card-media\s*\{[^}]*position:\s*relative[^}]*padding:\s*0/s);
+    expect(cardsCss).toMatch(/\.inventory-card-media img\s*\{[^}]*inset:\s*0[^}]*object-fit:\s*cover[^}]*object-position:\s*center center/s);
   });
 
   it("clips long data cells without clipping the desktop action menu", () => {
