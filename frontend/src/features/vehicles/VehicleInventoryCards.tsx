@@ -22,11 +22,19 @@ export function VehicleInventoryCards({
     <div className="inventory-card-grid">
       {groups.map((group) => {
         if (group.kind === "set") {
+          const imageUrl = previewImageUrl(group.set.mainImage);
           return (
             <article key={group.id} className="inventory-card inventory-set-card">
-              <div className="inventory-set-card-head">
-                <span className="vehicle-type-badge set"><Layers3 size={15} />{t("vehicles.set.type")}</span>
-                <span className="inventory-card-gauge">{group.set.gauge || "-"}</span>
+              <div className="inventory-card-media">
+                {imageUrl ? (
+                  <img loading="lazy" src={imageUrl} alt="" />
+                ) : (
+                  <span className="image-placeholder">{t("exhibition.noPreview")}</span>
+                )}
+                <div className="inventory-set-card-head">
+                  <span className="vehicle-type-badge set"><Layers3 size={15} />{t("vehicles.set.type")}</span>
+                  <span className="inventory-card-gauge">{group.set.gauge || "-"}</span>
+                </div>
               </div>
               <div className="inventory-card-body">
                 <div className="inventory-card-title">
@@ -65,7 +73,7 @@ export function VehicleInventoryCards({
               {image ? (
                 <img loading="lazy" src={previewImageUrl(image)} alt="" />
               ) : (
-                <div className="image-placeholder">{t("exhibition.noPreview")}</div>
+                <span className="image-placeholder">{t("exhibition.noPreview")}</span>
               )}
             </button>
             <div className="inventory-card-body">

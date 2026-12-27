@@ -53,9 +53,6 @@
     grid-template-rows: 130px auto;
   }
 
-  .inventory-card-media {
-    height: 130px;
-  }
 }
 
 @media (max-width: 640px) {
@@ -121,7 +118,6 @@
     padding: 8px;
   }
 
-  .inventory-card,
   .inventory-mobile-list article {
     border-radius: 8px;
   }

@@ -322,10 +322,21 @@
 }
 
 .inventory-set-card-head {
+  position: absolute;
+  inset-inline: var(--space-md);
+  inset-block-start: var(--space-sm);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  padding: 12px 14px 0;
+  gap: var(--space-sm);
+}
+
+.inventory-set-card-head .vehicle-type-badge {
+  background: var(--panel);
+}
+
+.inventory-set-card dl {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
 }
 
 .vehicle-type-badge {
