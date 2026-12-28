@@ -45,6 +45,7 @@ dokumentiert den ersten Release-Versuch, der bei der Windows-Qualifikation endet
 
 - Der Windows-Bestandserhalt-Test berücksichtigt Backupformat 30 als unterstütztes Format.
   Die reguläre CI prüft die Bestandserhalt-Vergleiche bereits vor dem Release.
+- Der Browsertest öffnet die schreibgeschützte Wertentwicklung über das aktuelle Kurzmenü.
 
 - Lucide React wurde auf 1.96.0, Vite auf 8.4.6 und das Vite-Plug-in für React auf 6.4.0
   aktualisiert. [#506]

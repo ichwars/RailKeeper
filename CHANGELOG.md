@@ -43,6 +43,7 @@ records the first release attempt, which stopped at Windows qualification.
 
 - Windows data preservation tests recognize backup format 30 as supported. Regular CI
   runs the data preservation comparisons before release.
+- The browser test opens read-only value history through the current inventory quick menu.
 
 - Updated Lucide React to 1.96.0, Vite to 8.4.6 and the React plug-in for Vite to 6.4.0. [#506]
 - Updated the GitHub Action used by the Go lint job to 10.0.0. The qualified Go linter remains
