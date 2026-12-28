@@ -102,6 +102,11 @@ vorherigen, nächsten oder letzten Seite. RailKeeper speichert die Seitengröße
 Ein Set zählt als ein Eintrag. In der normalen **Tabelle** durchsucht die Seitensuche des Browsers
 die geladene Seite.
 
+In beiden Tabellen bleibt **Aktionen** beim horizontalen Scrollen rechts sichtbar.
+Wenn vertikales Scrollen nötig ist, erscheint der Scrollbalken bei Mausinteraktion
+oder Fokus unter der Kopfzeile. In **Karten** entspricht das Setbild dem Bild in der
+Tabelle. Fahrzeug- und Setbilder füllen die Bildfläche mit einem mittigen Ausschnitt.
+
 Über **Tabellenspalten auswählen** bestimmst du sichtbare Spalten und deren Reihenfolge. Die
 Standardauswahl umfasst Bild, Inventarnummer, Hersteller, Artikelnummer, Bezeichnung, Spurweite,
 Epoche und Ausstellungsstatus. Weitere kurze Fahrzeugfelder lassen sich nach fachlichen Gruppen

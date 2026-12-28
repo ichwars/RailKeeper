@@ -3,8 +3,8 @@ title: Ein Wagenset anlegen und ändern
 description: Ein Wagenset anlegen und ändern.
 audience: user
 status: stable
-reviewedVersion: 0.3.0
-lastReviewed: 2026-11-20
+reviewedVersion: 0.3.4
+lastReviewed: 2026-12-28
 ---
 
 # Ein Wagenset anlegen und ändern
@@ -34,7 +34,7 @@ Suche im Bestand nach **Demo-Wagenset** und klappe die Setzeile am Pfeil auf.
 <GuideFigure name="set-members" alt="Aufgeklapptes Demo-Wagenset mit beiden einzeln geführten Wagen." caption="Das tatsächliche Zweier-Set in der Bestandsliste. Die Suche nach dem Setnamen hält die zugehörigen Mitglieder zusammen." />
 
 Öffne einen Wagen, wenn du seine Fahrzeugnummer oder individuelle Technik prüfen möchtest.
-Auf schmaleren Ansichten kann die Aktionstabelle seitlich gescrollt werden.
+Im Fahrzeugbestand bleibt **Aktionen** beim seitlichen Scrollen sichtbar.
 
 ## 3. Gemeinsame Angaben ändern
 
@@ -50,7 +50,7 @@ unterschiedlichen Fahrzeugnummern. Diese gemeinsame Änderung wurde in der Demo 
 | --- | --- |
 | Gemeinsame Artikelnummer, EAN, Kauf- und Verpackungsangaben | Set |
 | Fahrzeugnummer oder individuelle technische Besonderheit | Betreffendes Fahrzeug |
-| Darstellung des Sets | Upload im Setdialog |
+| Setbild und gemeinsame Beilagen | **Uploads** im Setdialog |
 | Bilder eines Wagens | Uploads des betreffenden Fahrzeugs |
 
 ## 4. Artikelrevisionen vergleichen und übernehmen
@@ -60,7 +60,7 @@ Wähle **Bearbeiten**, um unter **Allgemein** eine Revision oder einen neuen Art
 Markiere nur die Felder, die du jetzt übernehmen möchtest. Individuelle Angaben bleiben zunächst geschützt.
 Die Bestätigung speichert ausschließlich den Artikelstand des Sets, ohne Mitgliedsfahrzeuge zu ändern.
 
-Offene Setangaben und der Artikelentwurf bleiben beim Wechsel zu **Upload** erhalten.
+Offene Setangaben und der Artikelentwurf bleiben beim Wechsel zu **Uploads** erhalten.
 Ändert die Bestätigung ein Feld, das du selbst gerade bearbeitest, zeigt der Dialog beide Werte.
 Wähle ausdrücklich die gespeicherten Werte oder deinen Entwurf, bevor du die Setangaben speicherst.
 **Abbrechen** verwirft offene Setangaben; bestätigte Artikel- und Bildaktionen bleiben gespeichert.
@@ -70,7 +70,18 @@ Nach einem unbekannten Speicherergebnis oder fehlgeschlagenem Nachladen bleibt *
 Prüfe danach gegebenenfalls den Artikelvergleich erneut.
 [Auswahl und Artikelrevisionen](./index#artikelrevisionen-gezielt-übernehmen).
 
-## 5. Zusammengehörige Daten übertragen
+## 5. Gemeinsame Beilagen verwalten
+
+Öffne **Set bearbeiten > Uploads**. Unter dem Setbild kannst du eine Anleitung, einen
+Kaufbeleg oder andere Beilagen hochladen oder ablegen. Ergänze bei Bedarf Kategorie und
+Bemerkung. Die Setansicht bietet Vorschau und Download. Der Editor kann ausgewählte
+Beilagen als ZIP herunterladen, löschen oder gefundene Web-Dokumente am Set speichern.
+
+Bestätigte Uploads und Löschungen sowie gespeicherte Beilagenangaben werden direkt
+gespeichert. Beim Löschen des letzten Fahrzeugs weist RailKeeper darauf hin, dass das
+Set und seine Beilagen ebenfalls gelöscht werden.
+
+## 6. Zusammengehörige Daten übertragen
 
 Ein CSV-/JSON-Transfer kann die Setstruktur übertragen, enthält aber keine Medien und nicht alle
 Fahrzeug-Unterdaten. Für einen vollständigen kompatiblen Umzug verwende eine Anwendungssicherung.

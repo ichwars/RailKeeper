@@ -4,6 +4,48 @@
 
 Diese Datei dokumentiert alle wesentlichen Änderungen an RailKeeper.
 
+## [0.3.4] - 2026-12-28
+
+### Darstellung und Tabellen
+
+- RailKeeper verwendet appweit dieselben Schriftgrößen, Zeilenhöhen und Abstände.
+  Die Kennzahlen im Fahrzeugbestand setzen Zahlen und Beschriftungen klarer voneinander ab.
+  Das RailKeeper-Symbol erscheint wieder im Browser-Tab. [#504]
+- Unter **Einstellungen > Darstellung** lassen sich Hintergrund, Akzent und Stil für Hell und
+  Dunkel getrennt festlegen. Der Systemmodus folgt dem Betriebssystem. Die Auswahl wirkt sofort
+  auf Seiten, Dialoge und Bedienelemente und wird im Benutzerprofil gespeichert. [#504]
+- Tabellen verwenden gemeinsame Kopfzeilen, Aktionsspalten und Seitensteuerungen. Im
+  Fahrzeugbestand bleibt **Aktionen** beim horizontalen Scrollen rechts sichtbar. Der vertikale
+  Scrollbalken erscheint bei Mausinteraktion oder Fokus unter dem Tabellenkopf, ohne die
+  Tabellenbreite zu verändern. Paginierte Listen bieten je nach Ansicht 15, 30, 50 oder 100
+  Einträge pro Seite. [#504]
+- Das Drei-Punkte-Menü bei Sets und Einzelfahrzeugen unterstützt die Tastatur. Escape schließt
+  das Menü und gibt den Fokus an die Schaltfläche zurück. [#504]
+- Fahrzeug- und Setbilder füllen ihren Kartenbereich mit einem mittigen Ausschnitt. Die Bilder
+  bleiben innerhalb der abgerundeten Rahmen. Karten nutzen einheitliche Breiten. In der Karten-
+  und Tabellenansicht erscheint dasselbe Setbild. [#505]
+
+### Fahrzeugsets und Sicherungen
+
+- Gemeinsame Beilagen liegen unter **Set bearbeiten > Uploads** unterhalb des Setbilds. Dateien
+  lassen sich hochladen, per Drag-and-drop ablegen, kategorisieren, beschriften, als Vorschau
+  anzeigen und herunterladen. Mehrere Beilagen lassen sich als ZIP herunterladen oder nach
+  Bestätigung gemeinsam löschen. Passende Web-Dokumente lassen sich als Set-Beilage übernehmen.
+  [#503], [#504]
+- Beim Löschen des letzten Fahrzeugs eines Sets weist der Bestätigungsdialog darauf hin, dass
+  RailKeeper auch das Set und seine Beilagen entfernt. [#504]
+- SQLite-Migration 0089 ergänzt die Tabelle für Set-Beilagen. Backupformat 30 sichert ihre
+  Metadaten, Dateiinhalte und Set-Zuordnung. Kompatible ältere Sicherungen lassen sich weiterhin
+  wiederherstellen. [#504]
+
+### Abhängigkeiten und CI
+
+- Lucide React wurde auf 1.96.0, Vite auf 8.4.6 und das Vite-Plug-in für React auf 6.4.0
+  aktualisiert. [#506]
+- Die GitHub-Action für den Go-Lintjob verwendet Version 10.0.0. Der geprüfte Go-Linter bleibt
+  auf Version 2.14.0. [#507]
+- Die getrennte Frontend-Lint-Umgebung verwendet typescript-eslint 8.77.0. [#508]
+
 ## [0.3.3] - 2026-12-22
 
 ### Anmeldung, Konten und Ersteinrichtung
@@ -743,6 +785,7 @@ Diese Datei dokumentiert alle wesentlichen Änderungen an RailKeeper.
 [#466]: https://github.com/ichwars/RailKeeper/pull/466
 [#467]: https://github.com/ichwars/RailKeeper/pull/467
 
+[0.3.4]: https://github.com/ichwars/RailKeeper/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/ichwars/RailKeeper/compare/v0.3.2...v0.3.3
 [#469]: https://github.com/ichwars/RailKeeper/pull/469
 [#470]: https://github.com/ichwars/RailKeeper/pull/470
@@ -776,3 +819,9 @@ Diese Datei dokumentiert alle wesentlichen Änderungen an RailKeeper.
 [#498]: https://github.com/ichwars/RailKeeper/pull/498
 [#499]: https://github.com/ichwars/RailKeeper/pull/499
 [#500]: https://github.com/ichwars/RailKeeper/pull/500
+[#503]: https://github.com/ichwars/RailKeeper/issues/503
+[#504]: https://github.com/ichwars/RailKeeper/pull/504
+[#505]: https://github.com/ichwars/RailKeeper/pull/505
+[#506]: https://github.com/ichwars/RailKeeper/pull/506
+[#507]: https://github.com/ichwars/RailKeeper/pull/507
+[#508]: https://github.com/ichwars/RailKeeper/pull/508

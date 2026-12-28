@@ -4,6 +4,45 @@
 
 All notable changes to RailKeeper are documented in this file.
 
+## [0.3.4] - 2026-12-28
+
+### Appearance and tables
+
+- RailKeeper uses consistent font sizes, line heights and spacing across the app. Inventory
+  metrics distinguish values and labels more clearly. The RailKeeper icon is back in the
+  browser tab. [#504]
+- **Settings > Appearance** lets you configure the background, accent and style separately for
+  Light and Dark. System mode follows the operating system. Changes apply immediately to pages,
+  dialogs and controls and are saved to the user profile. [#504]
+- Tables share header, action-column and pagination controls. In inventory, **Actions** stays
+  visible on the right while scrolling horizontally. The vertical scrollbar appears below the
+  header on pointer interaction or focus without changing table width. Paginated lists offer
+  15, 30, 50 or 100 items per page where supported. [#504]
+- The three-dot menus for sets and individual vehicles support keyboard navigation. Escape
+  closes the menu and returns focus to its button. [#504]
+- Vehicle and set photos fill the card's image area with a centered crop within its rounded
+  frame. Cards have consistent widths. Set cards show the same image as the inventory table.
+  [#505]
+
+### Vehicle sets and backups
+
+- Shared attachments are available below the set image in **Edit set > Uploads**. Upload or
+  drop files, set categories and notes, preview files and download them. Selected attachments
+  can be downloaded as a ZIP or deleted after confirmation. Matching web documents can be saved
+  as set attachments. [#503], [#504]
+- Deleting the last vehicle in a set prompts a warning that RailKeeper will also remove the set
+  and its attachments. [#504]
+- SQLite migration 0089 adds the table for set attachments. Backup format 30 includes their
+  metadata, file contents and set associations. Compatible older backups can still be restored.
+  [#504]
+
+### Dependencies and CI
+
+- Updated Lucide React to 1.96.0, Vite to 8.4.6 and the React plug-in for Vite to 6.4.0. [#506]
+- Updated the GitHub Action used by the Go lint job to 10.0.0. The qualified Go linter remains
+  at 2.14.0. [#507]
+- Updated typescript-eslint to 8.77.0 in the separate frontend lint environment. [#508]
+
 ## [0.3.3] - 2026-12-22
 
 ### Sign-in, accounts and first-time setup
@@ -712,6 +751,7 @@ All notable changes to RailKeeper are documented in this file.
 [#466]: https://github.com/ichwars/RailKeeper/pull/466
 [#467]: https://github.com/ichwars/RailKeeper/pull/467
 
+[0.3.4]: https://github.com/ichwars/RailKeeper/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/ichwars/RailKeeper/compare/v0.3.2...v0.3.3
 [#469]: https://github.com/ichwars/RailKeeper/pull/469
 [#470]: https://github.com/ichwars/RailKeeper/pull/470
@@ -745,3 +785,9 @@ All notable changes to RailKeeper are documented in this file.
 [#498]: https://github.com/ichwars/RailKeeper/pull/498
 [#499]: https://github.com/ichwars/RailKeeper/pull/499
 [#500]: https://github.com/ichwars/RailKeeper/pull/500
+[#503]: https://github.com/ichwars/RailKeeper/issues/503
+[#504]: https://github.com/ichwars/RailKeeper/pull/504
+[#505]: https://github.com/ichwars/RailKeeper/pull/505
+[#506]: https://github.com/ichwars/RailKeeper/pull/506
+[#507]: https://github.com/ichwars/RailKeeper/pull/507
+[#508]: https://github.com/ichwars/RailKeeper/pull/508

@@ -96,6 +96,11 @@ and current page. Use the arrows to go to the first, previous, next, or last pag
 the page size to your account. A set counts as one item. In the regular **Table** view,
 your browser's Find command searches the loaded page.
 
+In both table views, **Actions** stays visible on the right when scrolling horizontally.
+When vertical scrolling is needed, the scrollbar appears below the header on pointer
+interaction or focus. In **Cards**, the set preview matches the table image. Vehicle and
+set images fill the card's image area with a centered crop.
+
 Use **Choose table columns** to control visible columns and their order. The default selection is
 Image, Inventory number, Manufacturer, Article number, Designation, Gauge, Epoch, and Exhibition
 status. Additional short vehicle fields are available in domain groups. RailKeeper stores this
@@ -114,9 +119,6 @@ The initial order is Inventory number ascending with numeric-aware comparison, s
 before `...10`. Select the active header again to reverse its direction. Card and mobile layouts
 follow the current table sort but do not expose separate sort controls. Mobile cards use the
 configured column selection and reveal additional fields in the configured order when expanded.
-
-In the English locale, the table/card and refresh tooltips remain German currently. This is a
-localization limitation, not a different operation.
 
 ## Select vehicles
 
