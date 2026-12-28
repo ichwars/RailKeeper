@@ -108,8 +108,24 @@ class PreservationTests(unittest.TestCase):
         self.assertEqual(original["version"], 26)
         with self.assertRaises(AssertionError):
             expected_backup_upgrade(original, 27)
-        with self.assertRaises(AssertionError):
-            expected_backup_upgrade(original, 30, decoder_model=True)
+        with self.assertRaisesRegex(AssertionError, "No checked reference rule"):
+            expected_backup_upgrade(original, 31, decoder_model=True)
+
+    def test_set_attachment_upgrade_adds_an_empty_table_and_preserves_backup_data(self):
+        original = {"format": "railkeeper-backup", "version": 29,
+                    "tables": {"vehicle_sets": [{"id": "set", "name": "Keep"}]},
+                    "files": [{"path": "uploads/set.png"}]}
+        expected = copy.deepcopy(original)
+        expected["version"] = 30
+        expected["tables"]["vehicle_set_attachments"] = []
+        self.assertEqual(expected_backup_upgrade(original, 30), expected)
+        self.assertEqual(expected_backup_upgrade(expected, 30), expected)
+        self.assertEqual(original["version"], 29)
+        self.assertNotIn("vehicle_set_attachments", original["tables"])
+
+        original["tables"]["vehicle_set_attachments"] = [{"id": "unexpected", "vehicle_set_id": "set"}]
+        with self.assertRaisesRegex(AssertionError, "Older backup unexpectedly contains set attachments"):
+            expected_backup_upgrade(original, 30)
 
     def test_decoder_upgrade_does_not_accept_unknown_or_accidentally_prefilled_data(self):
         original = {"version": 26, "tables": {"decoder_instances": [{"id": "unexpected"}]}}

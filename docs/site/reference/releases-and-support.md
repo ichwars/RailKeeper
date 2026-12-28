@@ -3,7 +3,7 @@ title: Versions and help
 description: Versions and help.
 audience: reference
 status: stable
-reviewedVersion: 0.3.4
+reviewedVersion: 0.3.5
 lastReviewed: 2026-12-28
 ---
 
@@ -22,11 +22,11 @@ application data. An old server without build metadata keeps its existing versio
 A page's visible **editorial review** date records content review. **Last updated** at the bottom is its Git modification date. Neither alone proves testing with real hardware. The [coverage overview](coverage) explains the evidence.
 
 Handbook pictures show **v0.3.0**. Capture version and editorial review scope are recorded separately.
-The complete [German changelog](https://github.com/ichwars/RailKeeper/blob/main/CHANGELOG.de.md#034---2026-12-28)
-and [English changelog](https://github.com/ichwars/RailKeeper/blob/main/CHANGELOG.md#034---2026-12-28)
+The complete [German changelog](https://github.com/ichwars/RailKeeper/blob/main/CHANGELOG.de.md#035---2026-12-28)
+and [English changelog](https://github.com/ichwars/RailKeeper/blob/main/CHANGELOG.md#035---2026-12-28)
 describe this release's changes.
 
-The [v0.3.4 release evidence](https://github.com/ichwars/RailKeeper/blob/main/docs/releases/v0.3.4.md#go-tests-and-coverage)
+The [v0.3.5 release evidence](https://github.com/ichwars/RailKeeper/blob/main/docs/releases/v0.3.5.md#go-tests-and-coverage)
 links the successful Go test run and permanently retained coverage reports.
 
 ## Upgrading from the previous stable release

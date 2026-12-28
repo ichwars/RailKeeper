@@ -3,7 +3,7 @@ title: Create and edit a coach set
 description: Create and edit a coach set.
 audience: user
 status: stable
-reviewedVersion: 0.3.4
+reviewedVersion: 0.3.5
 lastReviewed: 2026-12-28
 ---
 

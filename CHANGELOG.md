@@ -4,7 +4,10 @@
 
 All notable changes to RailKeeper are documented in this file.
 
-## [0.3.4] - 2026-12-28
+## [0.3.5] - 2026-12-28
+
+This release includes the changes since the published v0.3.3 release. The v0.3.4 tag
+records the first release attempt, which stopped at Windows qualification.
 
 ### Appearance and tables
 
@@ -37,6 +40,10 @@ All notable changes to RailKeeper are documented in this file.
   [#504]
 
 ### Dependencies and CI
+
+- Windows data preservation tests recognize backup format 30 as supported. Regular CI
+  runs the data preservation comparisons before release.
+- The browser test opens read-only value history through the current inventory quick menu.
 
 - Updated Lucide React to 1.96.0, Vite to 8.4.6 and the React plug-in for Vite to 6.4.0. [#506]
 - Updated the GitHub Action used by the Go lint job to 10.0.0. The qualified Go linter remains
@@ -751,7 +758,7 @@ All notable changes to RailKeeper are documented in this file.
 [#466]: https://github.com/ichwars/RailKeeper/pull/466
 [#467]: https://github.com/ichwars/RailKeeper/pull/467
 
-[0.3.4]: https://github.com/ichwars/RailKeeper/compare/v0.3.3...v0.3.4
+[0.3.5]: https://github.com/ichwars/RailKeeper/compare/v0.3.3...v0.3.5
 [0.3.3]: https://github.com/ichwars/RailKeeper/compare/v0.3.2...v0.3.3
 [#469]: https://github.com/ichwars/RailKeeper/pull/469
 [#470]: https://github.com/ichwars/RailKeeper/pull/470

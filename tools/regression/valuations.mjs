@@ -1,4 +1,4 @@
-import { editInventoryRow } from "./inventory-actions.mjs";
+import { editInventoryRow, viewInventoryRow } from "./inventory-actions.mjs";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 
@@ -170,7 +170,7 @@ export async function assertValuations(page, input, de, { actor, csrfToken }) {
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(input.base + "/vehicles", { waitUntil: "domcontentloaded" });
-    await row().getByRole("button", { name: de ? "Ansehen" : "View", exact: true }).click();
+    await viewInventoryRow(page, row(), de);
     const readonly = page.locator(".vehicle-read-view .vehicle-valuations");
     await readonly.getByText("125.00 EUR", { exact: true }).waitFor();
     assert.equal(await readonly.locator("input,textarea").count(), 0);

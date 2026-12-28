@@ -21,6 +21,8 @@ jobs:
         run: python3 .github/scripts/test_release_workflow.py
       - name: Verify registered API routes and access against the reviewed baseline
         run: python3 tools/regression/matrix.py
+      - name: Test release data preservation comparisons
+        run: python3 -m unittest discover -s tools/regression -p 'test_*.py'
       - name: Check release compiler alignment
         run: python3 .github/scripts/check_go_toolchain.py
       - name: Test compiler drift rejection
