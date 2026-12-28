@@ -1,8 +1,8 @@
 # Roadmap
 
-Stable baseline: v0.3.4
+Stable baseline: v0.3.5
 
-Reviewed on 2026-12-28. The [v0.3.4 release notes](releases/v0.3.4.md) cover the appearance,
+Reviewed on 2026-12-28. The [v0.3.5 release notes](releases/v0.3.5.md) cover the appearance,
 inventory and vehicle-set changes since v0.3.3. The handbook retains the independently recorded
 v0.3.0 screenshot baseline.
 
@@ -126,7 +126,7 @@ v0.3.0 screenshot baseline.
 - Private command-station targets, an optional destination allowlist and bounded protocol replies.
 - A minimal Docker runtime and updated build, validation and security tooling.
 
-## Included in v0.3.4
+## Included in v0.3.5
 
 - App-wide appearance profiles, consistent typography, and shared table controls.
 - Centered vehicle and set preview images within consistent card frames.

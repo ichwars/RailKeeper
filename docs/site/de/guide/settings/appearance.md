@@ -3,7 +3,7 @@ title: Darstellung
 description: Designmodus wählen und helle sowie dunkle Varianten getrennt konfigurieren.
 audience: user
 status: stable
-reviewedVersion: 0.3.4
+reviewedVersion: 0.3.5
 lastReviewed: 2026-12-28
 ---
 

@@ -3,7 +3,7 @@ title: Ersteinrichtung und Anmeldung
 description: Ersten Administrator anlegen, sicher anmelden und den Zugang zu RailKeeper wiederherstellen.
 audience: user
 status: stable
-reviewedVersion: 0.3.4
+reviewedVersion: 0.3.5
 lastReviewed: 2026-12-28
 ---
 
@@ -15,7 +15,7 @@ lastReviewed: 2026-12-28
 
 Dieses Kapitel erklärt das erste Administratorkonto, die normale Anmeldung und Anmeldung mit
 Zwei-Faktor-Code, die Abmeldung sowie die Passwort-Wiederherstellung. Es beschreibt den stabilen
-RailKeeper-Stand **v0.3.4**.
+RailKeeper-Stand **v0.3.5**.
 
 ## Voraussetzungen
 

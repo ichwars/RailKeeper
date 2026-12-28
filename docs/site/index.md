@@ -4,7 +4,7 @@ title: Manage your model railway collection locally
 description: Vehicles, pictures, documents, maintenance and decoder data in one place. RailKeeper for Windows and Docker, with an English and German handbook.
 audience: reference
 status: stable
-reviewedVersion: 0.3.4
+reviewedVersion: 0.3.5
 lastReviewed: 2026-12-28
 hero:
   name: RailKeeper
@@ -71,8 +71,8 @@ Use the [handbook](guide/) for the next tasks and the
 [Code signing policy for Windows](reference/code-signing-policy)
 
 The pictures show **v0.3.0** with synthetic demo data. See the
-[release notes](https://github.com/ichwars/RailKeeper/releases/tag/v0.3.4) and
-[changelog](https://github.com/ichwars/RailKeeper/blob/main/CHANGELOG.md#034---2026-12-28) for the current stable release.
+[release notes](https://github.com/ichwars/RailKeeper/releases/tag/v0.3.5) and
+[changelog](https://github.com/ichwars/RailKeeper/blob/main/CHANGELOG.md#035---2026-12-28) for the current stable release.
 
 ## How is RailKeeper tested?
 

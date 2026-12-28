@@ -3,7 +3,7 @@ title: Ein Wagenset anlegen und ändern
 description: Ein Wagenset anlegen und ändern.
 audience: user
 status: stable
-reviewedVersion: 0.3.4
+reviewedVersion: 0.3.5
 lastReviewed: 2026-12-28
 ---
 

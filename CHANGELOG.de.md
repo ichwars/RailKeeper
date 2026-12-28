@@ -4,7 +4,10 @@
 
 Diese Datei dokumentiert alle wesentlichen Änderungen an RailKeeper.
 
-## [0.3.4] - 2026-12-28
+## [0.3.5] - 2026-12-28
+
+Dieses Release bündelt die Änderungen seit dem veröffentlichten v0.3.3. Der Tag v0.3.4
+dokumentiert den ersten Release-Versuch, der bei der Windows-Qualifikation endete.
 
 ### Darstellung und Tabellen
 
@@ -39,6 +42,9 @@ Diese Datei dokumentiert alle wesentlichen Änderungen an RailKeeper.
   wiederherstellen. [#504]
 
 ### Abhängigkeiten und CI
+
+- Der Windows-Bestandserhalt-Test berücksichtigt Backupformat 30 als unterstütztes Format.
+  Die reguläre CI prüft die Bestandserhalt-Vergleiche bereits vor dem Release.
 
 - Lucide React wurde auf 1.96.0, Vite auf 8.4.6 und das Vite-Plug-in für React auf 6.4.0
   aktualisiert. [#506]
@@ -785,7 +791,7 @@ Diese Datei dokumentiert alle wesentlichen Änderungen an RailKeeper.
 [#466]: https://github.com/ichwars/RailKeeper/pull/466
 [#467]: https://github.com/ichwars/RailKeeper/pull/467
 
-[0.3.4]: https://github.com/ichwars/RailKeeper/compare/v0.3.3...v0.3.4
+[0.3.5]: https://github.com/ichwars/RailKeeper/compare/v0.3.3...v0.3.5
 [0.3.3]: https://github.com/ichwars/RailKeeper/compare/v0.3.2...v0.3.3
 [#469]: https://github.com/ichwars/RailKeeper/pull/469
 [#470]: https://github.com/ichwars/RailKeeper/pull/470
