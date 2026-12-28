@@ -3,8 +3,8 @@ title: Create and edit a coach set
 description: Create and edit a coach set.
 audience: user
 status: stable
-reviewedVersion: 0.3.0
-lastReviewed: 2026-11-20
+reviewedVersion: 0.3.4
+lastReviewed: 2026-12-28
 ---
 
 # Create and edit a coach set
@@ -34,7 +34,7 @@ Search inventory for **Demo-Wagenset** and expand its row using the arrow.
 <GuideFigure name="set-members" alt="Expanded demo coach set with its two individually managed members." caption="The actual two-coach set in inventory. Searching by set name keeps its members together." />
 
 Open an individual coach to inspect its vehicle number or technical details.
-On narrower views, scroll the action table horizontally if needed.
+In inventory, **Actions** stays visible when scrolling horizontally.
 
 ## 3. Change shared information
 
@@ -50,7 +50,7 @@ numbers. This shared change was actually saved in the demo.
 | --- | --- |
 | Shared article number, EAN, purchase and packaging | Set |
 | Vehicle number or individual technical detail | Individual vehicle |
-| Set presentation image | Set dialog Upload |
+| Set image and shared attachments | **Uploads** in the set dialog |
 | Individual coach images | That vehicle's Uploads |
 
 ## 4. Compare and adopt catalog revisions
@@ -60,7 +60,7 @@ Select **Edit** to review a revision or draft a new article in **General**. Sele
 you want to adopt now. Individual values are initially protected. Confirmation saves the set's
 article revision without changing its member vehicles.
 
-Unsaved set details and the article draft survive switching to **Upload**. If confirmation changes
+Unsaved set details and the article draft survive switching to **Uploads**. If confirmation changes
 a field you are also editing, the dialog shows both values. Explicitly choose the saved values or
 your draft before saving set details. **Cancel** discards unsaved set details; confirmed article
 and image actions remain saved.
@@ -69,7 +69,18 @@ After an unknown save result or a failed refresh, **Save** remains disabled. **R
 reads the current set without repeating confirmation. Refresh the article comparison afterwards
 if necessary. [Field selection and article revisions](./index#adopt-selected-article-revision-values).
 
-## 5. Transfer related data
+## 5. Manage shared attachments
+
+Open **Edit set > Uploads**. Below the set image, upload or drop a manual, receipt or
+other attachment. Add a category and note if needed. The set view offers preview and
+download. The editor can download selected attachments as a ZIP, delete them or save
+matching web documents to the set.
+
+RailKeeper saves confirmed uploads and deletions and saved attachment details directly
+to the set. Deleting its last vehicle opens a warning that the set and its attachments
+will be deleted too.
+
+## 6. Transfer related data
 
 CSV/JSON transfer can carry set structure, but contains no media and not all vehicle subrecords.
 For a complete compatible move, use an application backup.
