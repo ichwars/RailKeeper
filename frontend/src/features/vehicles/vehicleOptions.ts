@@ -9,6 +9,7 @@ export const adapterOptions = [
   "PluX22",
   "MTC21",
   "Next18",
+  "E24",
   "8-polig",
   "21-polig"
 ];
