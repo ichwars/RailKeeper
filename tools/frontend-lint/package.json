@@ -10,6 +10,6 @@
   },
   "overrides": {
     "cross-spawn": "7.1.1",
-    "minimatch": "11.0.12"
+    "minimatch": "11.0.25"
   }
 }
